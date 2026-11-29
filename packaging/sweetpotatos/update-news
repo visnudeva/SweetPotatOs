@@ -1,3 +1,6 @@
+@2026.10.3-303
+What changed: Settings Add-ons tab (renamed from Install) has Install and Remove, and buttons clear the scrollbar. Open Settings → Add-ons. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-302
 What changed: Settings has an Install tab for optional apps kept off the ISO (LocalSend, yt-dlp, Inkscape, GIMP, Audacity, AbiWord, Disks, Disk Usage Analyzer, Calculator, color picker). Open Settings → Install. Log out once or Mod+Shift+c after updating.
 

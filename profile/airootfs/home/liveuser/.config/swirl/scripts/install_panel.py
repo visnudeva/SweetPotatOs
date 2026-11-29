@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Optional one-click installs for SweetPotatOs Settings.
+"""Optional one-click add-ons for SweetPotatOs Settings.
 
-Keeps the base ISO lean; packages install via pacman in a terminal.
+Keeps the base ISO lean; packages install/remove via pacman in a terminal.
 """
 from __future__ import annotations
 
@@ -63,13 +63,14 @@ def _pkg_installed(pkg: str) -> bool:
         return False
 
 
-def _open_install(pkg: str) -> None:
+def _open_pacman(action: str, pkg: str) -> None:
     term = shutil.which("foot") or shutil.which("xterm") or "foot"
-    # Quote package name for the shell; only our curated names reach here.
-    cmd = (
-        f'sudo pacman -S --needed --noconfirm {pkg}; '
-        f'echo; read -n1 -rsp "Press any key to close…" || true'
-    )
+    if action == "install":
+        pacman = f"sudo pacman -S --needed --noconfirm {pkg}"
+    else:
+        # Only the named package — do not cascade-remove shared deps.
+        pacman = f"sudo pacman -R --noconfirm {pkg}"
+    cmd = f'{pacman}; echo; read -n1 -rsp "Press any key to close…" || true'
     subprocess.Popen(
         [term, "-a", "sweetpotato-settings-term", "-e", "bash", "-lc", cmd],
         start_new_session=True,
@@ -79,7 +80,7 @@ def _open_install(pkg: str) -> None:
 class InstallPanel(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self._rows: list[tuple[str, Gtk.Label, Gtk.Button]] = []
+        self._rows: list[tuple[str, Gtk.Label, Gtk.Button, Gtk.Button]] = []
         self._busy = False
 
         scroll = Gtk.ScrolledWindow()
@@ -89,10 +90,12 @@ class InstallPanel(Gtk.Box):
         self.pack_start(scroll, True, True, 0)
 
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        # Clearance so Install/Remove are not covered by the vertical scrollbar.
+        inner.set_margin_end(14)
         scroll.add(inner)
 
         intro = Gtk.Label(
-            label="Optional apps kept off the ISO. Install needs your password."
+            label="Optional apps kept off the ISO. Needs your password."
         )
         intro.set_name("muted")
         intro.set_xalign(0)
@@ -117,13 +120,18 @@ class InstallPanel(Gtk.Box):
                 status.set_xalign(1)
                 row.pack_start(status, False, False, 0)
 
-                btn = Gtk.Button.new_with_label("Install")
-                btn.set_sensitive(False)
-                btn.connect("clicked", self._on_install, pkg)
-                row.pack_start(btn, False, False, 0)
+                install_btn = Gtk.Button.new_with_label("Install")
+                install_btn.set_sensitive(False)
+                install_btn.connect("clicked", self._on_install, pkg)
+                row.pack_start(install_btn, False, False, 0)
+
+                remove_btn = Gtk.Button.new_with_label("Remove")
+                remove_btn.set_sensitive(False)
+                remove_btn.connect("clicked", self._on_remove, pkg)
+                row.pack_start(remove_btn, False, False, 0)
 
                 inner.pack_start(row, False, False, 0)
-                self._rows.append((pkg, status, btn))
+                self._rows.append((pkg, status, install_btn, remove_btn))
 
         actions = Gtk.Box(spacing=8)
         refresh = Gtk.Button.new_with_label("Refresh")
@@ -134,8 +142,12 @@ class InstallPanel(Gtk.Box):
         self.refresh()
 
     def _on_install(self, _btn, pkg: str):
-        _open_install(pkg)
-        # Poll a few times after the terminal install may finish.
+        _open_pacman("install", pkg)
+        GLib.timeout_add_seconds(3, self._delayed_refresh)
+        GLib.timeout_add_seconds(12, self._delayed_refresh)
+
+    def _on_remove(self, _btn, pkg: str):
+        _open_pacman("remove", pkg)
         GLib.timeout_add_seconds(3, self._delayed_refresh)
         GLib.timeout_add_seconds(12, self._delayed_refresh)
 
@@ -147,7 +159,7 @@ class InstallPanel(Gtk.Box):
         if self._busy:
             return
         self._busy = True
-        pkgs = [pkg for pkg, _, _ in self._rows]
+        pkgs = [pkg for pkg, *_ in self._rows]
 
         def work():
             states = {pkg: _pkg_installed(pkg) for pkg in pkgs}
@@ -156,15 +168,15 @@ class InstallPanel(Gtk.Box):
         threading.Thread(target=work, daemon=True).start()
 
     def _apply(self, states: dict[str, bool]):
-        for pkg, status, btn in self._rows:
+        for pkg, status, install_btn, remove_btn in self._rows:
             installed = states.get(pkg, False)
             if installed:
                 status.set_text("Installed")
-                btn.set_label("Installed")
-                btn.set_sensitive(False)
+                install_btn.set_sensitive(False)
+                remove_btn.set_sensitive(True)
             else:
                 status.set_text("Not installed")
-                btn.set_label("Install")
-                btn.set_sensitive(True)
+                install_btn.set_sensitive(True)
+                remove_btn.set_sensitive(False)
         self._busy = False
         return False
