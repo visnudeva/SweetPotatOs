@@ -491,7 +491,7 @@ class Settings(Gtk.Window):
                 ("Pruning", lambda *_a: open_pruning(self)),
                 ("Website", open_website),
             ],
-            columns=2,
+            columns=3,
         )
         for child in help_grid.get_children():
             if isinstance(child, Gtk.Button) and child.get_label() == "Update":
