@@ -1,3 +1,6 @@
+@2026.10.3-299
+What changed: Update button drops Adwaita text/box shadow so the accent label stays sharp. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-298
 What changed: Update button label uses the dark accent so it stays readable on the orange fill. Log out once or Mod+Shift+c after updating.
 

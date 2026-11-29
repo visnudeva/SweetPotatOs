@@ -165,19 +165,26 @@ def panel_css(
               background-color: #{p['highlight_fill']};
               color: #{p['accent']};
               border-color: #{p['highlight']};
-              font-weight: bold;
+              box-shadow: none;
+              text-shadow: none;
+              -gtk-icon-shadow: none;
             }}
             button.spo-update label {{
               color: #{p['accent']};
+              text-shadow: none;
             }}
             button.spo-update:hover {{
               background-image: none;
               background-color: #{p['highlight']};
               color: #{p['accent']};
               border-color: #{p['highlight']};
+              box-shadow: none;
+              text-shadow: none;
+              -gtk-icon-shadow: none;
             }}
             button.spo-update:hover label {{
               color: #{p['accent']};
+              text-shadow: none;
             }}
             switch {{
               background-color: #{p['raised']};
