@@ -1,3 +1,6 @@
+@2026.10.3-293
+What changed: Laniakea lines are back to the thinner p5 stroke scale.
+
 @2026.10.3-292
 What changed: Settings always opens on Desktop. Laniakea preview draws again (Cairo resize fix) and tiles on Swirl. Log out once or Mod+Shift+c after updating.
 
