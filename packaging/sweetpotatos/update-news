@@ -1,3 +1,6 @@
+@2026.10.3-298
+What changed: Update button label uses the dark accent so it stays readable on the orange fill. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-297
 What changed: Help Update, Pruning, and Website buttons sit on one row. Log out once or Mod+Shift+c after updating.
 
