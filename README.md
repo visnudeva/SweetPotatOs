@@ -124,7 +124,6 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 | Terminal | foot |
 | Shell | fish (the terminal starts fish; login stays bash) |
 | Video | mpv + yt-dlp |
-| Image edit | GIMP |
 | Music / radio | Spore |
 | Nearby share | LocalSend |
 | PDF | mupdf |

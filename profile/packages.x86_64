@@ -98,7 +98,6 @@ calamares
 # Branding + sweetpotatos-update / sprout + GitHub pacman channel
 sweetpotatos
 qt6-base
-qt5-base
 accountsservice
 # SweetPotato desktop: swirl ships the compositor, bar, swaymsg, swaynag, and swirlmenu.
 swirl
@@ -139,8 +138,6 @@ mpv-mpris
 yt-dlp
 ffmpeg
 mupdf
-audacity
-gimp
 guvcview
 hyprpicker
 unzip

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """SweetPotatOs Settings — sectioned hub over existing desktop tools.
 
-Pages: look (embedded themer), desktop, system, apps (Spore/tuber),
+Pages: desktop, look (embedded themer), system, apps (Spore/tuber),
 help (embedded keybinds).
-Deep-link: sweetpotatos-settings open look|desktop|system|apps|help
+Deep-link: sweetpotatos-settings open desktop|look|system|apps|help
 Toggles stay wrappers around the owning scripts — do not fork state.
+Default / login tip open on Desktop so "Open Settings at login" is visible.
 """
 from __future__ import annotations
 
@@ -42,15 +43,15 @@ TITLE = "SweetPotatOs Settings"
 SITE_URL = "https://sweetpotatos.sourceforge.io/"
 
 PAGES = (
-    ("look", "Look"),
     ("desktop", "Desktop"),
+    ("look", "Look"),
     ("system", "System"),
     ("apps", "SPO Apps"),
     ("help", "Help"),
 )
 PAGE_KEYS = {key for key, _ in PAGES}
 PAGE_ALIASES = {"updates": "help"}  # older deep-links / remembered page
-DEFAULT_PAGE = "look"
+DEFAULT_PAGE = "desktop"
 
 
 def frames_on():
@@ -318,8 +319,8 @@ class Settings(Gtk.Window):
         self._stack.set_vexpand(True)
         page_col.pack_start(self._stack, True, True, 0)
 
-        self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_desktop(), "desktop")
+        self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
         self._stack.add_named(self._build_apps(), "apps")
         self._stack.add_named(self._build_help(), "help")

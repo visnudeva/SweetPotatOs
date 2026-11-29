@@ -1,17 +1,17 @@
 # Maintainer: visnudeva
 pkgname=laniakea
-pkgver=0.1.6.r17.g511babc
+pkgver=0.2.0.r0.g0000000
 pkgrel=1
-pkgdesc='Generative flow-field wallpaper for Swirl (opt-in)'
+pkgdesc='Generative flow-field wallpaper for Swirl (native Cairo preview)'
 arch=('any')
 url='https://github.com/visnudeva/swirl-laniakea'
 license=('GPL-3.0-or-later')
 depends=(
   'python'
   'python-gobject'
+  'python-cairo'
   'gtk4'
   'libadwaita'
-  'webkitgtk-6.0'
   'swaybg'
 )
 optdepends=(
@@ -25,7 +25,7 @@ pkgver() {
   cd swirl-laniakea
   local n
   n="$(git rev-list --count HEAD)"
-  printf '0.1.6.r%s.g%s' "${n}" "$(git rev-parse --short=7 HEAD)"
+  printf '0.2.0.r%s.g%s' "${n}" "$(git rev-parse --short=7 HEAD)"
 }
 
 build() {
@@ -43,8 +43,6 @@ package() {
   cp -a "${src}/laniakea" "${pkgdir}/usr/lib/laniakea/"
   find "${pkgdir}/usr/lib/laniakea" -type d -name '__pycache__' -exec rm -rf {} +
   find "${pkgdir}/usr/lib/laniakea" -type f -name '*.pyc' -delete
-  install -d "${pkgdir}/usr/share/laniakea"
-  cp -a "${src}/share/laniakea/web" "${pkgdir}/usr/share/laniakea/"
 
   install -Dm644 "${src}/data/laniakea.desktop" \
     "${pkgdir}/usr/share/applications/laniakea.desktop"
@@ -56,7 +54,6 @@ package() {
   cat <<'EOF' | install -Dm755 /dev/stdin "${pkgdir}/usr/bin/laniakea"
 #!/usr/bin/env bash
 export PYTHONPATH="/usr/lib/laniakea${PYTHONPATH:+:$PYTHONPATH}"
-export LANIAKEA_WEB_ROOT="${LANIAKEA_WEB_ROOT:-/usr/share/laniakea/web}"
 exec python3 -m laniakea "$@"
 EOF
 }

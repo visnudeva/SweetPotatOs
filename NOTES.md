@@ -148,7 +148,7 @@ After cloning SweetPotatOs elsewhere, fix `profile/pacman.conf` `[sweetpotatos]`
 
 ## Settings GUI
 
-- **SweetPotatOs Settings** (`settings.py`, `sweetpotatos-settings`, Mod+,): sectioned hub (Look embeds themer; Apps = Spore/tuber; Help embeds keybinds); `sweetpotatos-settings open look|desktop|system|apps|help`. Lives in SweetPotato; ships via sprout. Waypaper/Laniakea still separate windows for now.
+- **SweetPotatOs Settings** (`settings.py`, `sweetpotatos-settings`, Mod+,): sectioned hub (Desktop first — default + login tip; Look embeds themer; Apps = Spore/tuber; Help embeds keybinds); `sweetpotatos-settings open desktop|look|system|apps|help`. Lives in SweetPotato; ships via sprout. Waypaper/Laniakea still separate windows for now.
 - **Themer** also stays its own window (`hue.py` / Mod+Ctrl+t); Settings Look embeds the same panel.
 - Toggles call the existing scripts: `frame.sh`, `smart-brightness.sh`, `caffeine.sh`.
 

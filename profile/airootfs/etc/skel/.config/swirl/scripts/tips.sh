@@ -32,10 +32,10 @@ if [[ ! -f "${SETTINGS}" ]]; then
   exit 0
 fi
 
-# Prefer the wrapper when present (sets PATH / display bits).
+# Open Desktop so "Open Settings at login" is visible to turn the tip off.
 if command -v sweetpotatos-settings >/dev/null 2>&1; then
-  sweetpotatos-settings >/dev/null 2>&1 &
+  sweetpotatos-settings open desktop >/dev/null 2>&1 &
 else
-  python3 "${SETTINGS}" >/dev/null 2>&1 &
+  python3 "${SETTINGS}" open desktop >/dev/null 2>&1 &
 fi
 disown || true
