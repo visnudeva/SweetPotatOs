@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=sweetpotatos
 pkgver=2026.10.3
-pkgrel=299
+pkgrel=300
 pkgdesc='SweetPotatOs system branding, hooks, helpers, and update channel'
 arch=('any')
 url='https://github.com/visnudeva/SweetPotatOs'
@@ -85,6 +85,10 @@ package() {
   mkdir -p "${pkgdir}/usr/lib/systemd/user/default.target.wants"
   ln -s ../sweetpotatos-update-notify.service \
     "${pkgdir}/usr/lib/systemd/user/default.target.wants/sweetpotatos-update-notify.service"
+
+  # Foot opens fish; show fastfetch on each new interactive terminal.
+  install -Dm644 "${files}/usr/share/fish/vendor_conf.d/sweetpotatos-fastfetch.fish" \
+    "${pkgdir}/usr/share/fish/vendor_conf.d/sweetpotatos-fastfetch.fish"
 
   install -Dm644 "${srcdir}/sweetpotatos.conf" \
     "${pkgdir}/etc/pacman.d/sweetpotatos.conf"

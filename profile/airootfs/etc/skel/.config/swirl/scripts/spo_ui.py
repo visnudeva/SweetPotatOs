@@ -109,6 +109,8 @@ def panel_css(
 ) -> bytes:
     """GTK CSS for floating SPO panels (Settings / themer / keybinds)."""
     p = palette(mode, accent, highlight, on_highlight)
+    # Charcoal panel ink on the orange Update fill (surface in dark, body text in light).
+    charcoal = p["fg"] if mode == "light" else p["bg"]
     r = RADIUS
     return f"""
             window, decoration.background, .background {{
@@ -163,27 +165,27 @@ def panel_css(
             button.spo-update {{
               background-image: none;
               background-color: #{p['highlight_fill']};
-              color: #{p['accent']};
+              color: #{charcoal};
               border-color: #{p['highlight']};
               box-shadow: none;
               text-shadow: none;
               -gtk-icon-shadow: none;
             }}
             button.spo-update label {{
-              color: #{p['accent']};
+              color: #{charcoal};
               text-shadow: none;
             }}
             button.spo-update:hover {{
               background-image: none;
               background-color: #{p['highlight']};
-              color: #{p['accent']};
+              color: #{charcoal};
               border-color: #{p['highlight']};
               box-shadow: none;
               text-shadow: none;
               -gtk-icon-shadow: none;
             }}
             button.spo-update:hover label {{
-              color: #{p['accent']};
+              color: #{charcoal};
               text-shadow: none;
             }}
             switch {{
