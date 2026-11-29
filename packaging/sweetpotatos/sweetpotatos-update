@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Upgrade SweetPotatOs-owned packages from [sweetpotatos], install any that are
 # new on the channel, then refresh shipped config.
-# Does not run a full pacman -Syu (kernel / Arch base stay on the Arch lane).
+# After SPO packages, may offer an optional pacman -Syu if Arch updates wait (y/N).
 set -euo pipefail
 
 REPO_NAME=sweetpotatos

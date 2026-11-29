@@ -120,7 +120,6 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 | Browser | Brave Origin |
 | Files | Thunar |
 | Editor | Geany |
-| Calculator | galculator |
 | Terminal | foot |
 | Shell | fish (the terminal starts fish; login stays bash) |
 | Video | mpv + yt-dlp |
