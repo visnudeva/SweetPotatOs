@@ -40,14 +40,13 @@ if [[ -z "${SP}" || ! -d "${SP}/swirl" ]]; then
   exit 1
 fi
 
-inject_calamares_float() {
+# Calamares must tile: when floating, the final confirm dialog can open behind
+# the main window and look like a hung installer.
+inject_calamares_tile() {
   local f="$1"
-  if ! grep -q 'io.calamares.calamares' "${f}"; then
-    sed -i '/^include \/etc\/sway\/config.d\/\*/i\
-# Calamares installer (Wayland app_id)\
-for_window [app_id="io.calamares.calamares"] floating enable\
-' "${f}"
-  fi
+  # Drop any float rule (and its comment) from older syncs.
+  sed -i '/io\.calamares\.calamares/d' "${f}"
+  sed -i '/^# Calamares installer (Wayland app_id)$/d' "${f}"
 }
 
 inject_live_caffeine() {
@@ -130,7 +129,7 @@ inject_live_calamares() {
 exec sh -c '\''sleep 5; sweetpotatos-calamares'\''\
 ' "${f}"
   sed -i 's|exec --no-startup-id sh -c.*polkit.*|exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1|' "${f}"
-  inject_calamares_float "${f}"
+  inject_calamares_tile "${f}"
 }
 
 sync_common_into() {
@@ -276,11 +275,11 @@ if [[ "${SYNC_LIVE}" -eq 1 ]]; then
     cp -f "${SP}/sweetlock.png" "${HOME_DIR}/.local/share/backgrounds/sweetlock.png"
 fi
 
-# Skel (no calamares autostart; float rule harmless if installer absent)
+# Skel (no calamares autostart; strip any leftover calamares float rule)
 sync_common_into "${ISO}/etc/skel"
 cp -f "${SP}/swirl/config" "${ISO}/etc/skel/.config/swirl/config"
 inject_iso_display "${ISO}/etc/skel/.config/swirl/config"
-inject_calamares_float "${ISO}/etc/skel/.config/swirl/config"
+inject_calamares_tile "${ISO}/etc/skel/.config/swirl/config"
 cat > "${ISO}/etc/skel/.config/environment.d/90-sweetpotato-csd.conf" << 'EOF'
 # Some distros disable GTK CSD via LD_PRELOAD=libgtk-nocsd.so in /etc/environment.
 # Clear it so GTK apps keep close buttons. Prefer ~/.local/bin (swirl wrapper).

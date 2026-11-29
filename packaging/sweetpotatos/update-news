@@ -1,3 +1,6 @@
+@2026.10.3-307
+What changed: Live ISO no longer opens Settings on login. Calamares tiles (not floating) so the install confirm dialog cannot hide behind the main window. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-306
 What changed: Settings → Power sets idle lock and suspend timeouts (default lock 5m, suspend 15m), caffeine, and the power profile. The session now sleeps after idle instead of only locking. Log out once or Mod+Shift+c after updating.
 

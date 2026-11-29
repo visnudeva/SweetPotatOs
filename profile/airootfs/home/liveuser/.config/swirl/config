@@ -415,7 +415,6 @@ exec ~/.config/swirl/scripts/tips.sh
 exec --no-startup-id ~/.config/swirl/scripts/smart-brightness.sh daemon
 exec_always ~/.config/swirl/scripts/workspace-dots.sh
 
-for_window [app_id="io.calamares.calamares"] floating enable
 for_window [app_id="sweetpotato-cheatsheet"] floating enable, sticky enable, border pixel 2, resize set width 42 ppt height 80 ppt, move position center
 for_window [app_id="sweetpotato-themes"] floating enable, border pixel 2
 for_window [app_id="sweetpotato-settings"] floating enable, border pixel 2
