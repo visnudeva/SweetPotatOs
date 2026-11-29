@@ -193,6 +193,45 @@ def open_updates(*_args):
     )
 
 
+def open_pruning(parent, *_args):
+    dlg = Gtk.MessageDialog(
+        transient_for=parent,
+        modal=True,
+        message_type=Gtk.MessageType.WARNING,
+        buttons=Gtk.ButtonsType.YES_NO,
+        text="Are you sure you want to reset to the default config?",
+    )
+    dlg.format_secondary_text(
+        "All your personal config setup will be lost."
+    )
+    resp = dlg.run()
+    dlg.destroy()
+    if resp != Gtk.ResponseType.YES:
+        return
+    if shutil.which("sweetpotatos-pruning") is None:
+        subprocess.run(
+            [
+                "notify-send",
+                "-a",
+                "SweetPotatOs",
+                TITLE,
+                "sweetpotatos-pruning is not installed.",
+            ],
+            check=False,
+        )
+        return
+    term = shutil.which("foot") or shutil.which("xterm") or "foot"
+    spawn(
+        term,
+        "-a",
+        "sweetpotato-settings-term",
+        "-e",
+        "bash",
+        "-lc",
+        'sweetpotatos-pruning --yes; echo; read -n1 -rsp "Press any key to close…" || true',
+    )
+
+
 def open_website(*_args):
     subprocess.Popen(
         ["xdg-open", SITE_URL],
@@ -449,6 +488,7 @@ class Settings(Gtk.Window):
             actions,
             [
                 ("Update", open_updates),
+                ("Pruning", lambda *_a: open_pruning(self)),
                 ("Website", open_website),
             ],
             columns=2,
