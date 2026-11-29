@@ -128,6 +128,7 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 | PDF | mupdf |
 | Images | swayimg |
 | Torrents | tuber |
+| Wallpaper | waypaper |
 | Wallpaper draw | laniakea |
 | Webcam | guvcview |
 | Packages | Shelly (+ yay / AUR) |
