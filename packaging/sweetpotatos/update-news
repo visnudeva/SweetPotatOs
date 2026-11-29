@@ -1,3 +1,6 @@
+@2026.10.3-292
+What changed: Settings always opens on Desktop. Laniakea preview draws again (Cairo resize fix) and tiles on Swirl. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-290
 What changed: Settings opens on the Desktop tab first (login tip too) so you can turn off Open Settings at login. Laniakea preview is native Cairo now — no WebKit. Next ISO drops GIMP and Audacity. Log out once or Mod+Shift+c after updating.
 

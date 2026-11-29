@@ -5,7 +5,7 @@ Pages: desktop, look (embedded themer), system, apps (Spore/tuber),
 help (embedded keybinds).
 Deep-link: sweetpotatos-settings open desktop|look|system|apps|help
 Toggles stay wrappers around the owning scripts — do not fork state.
-Default / login tip open on Desktop so "Open Settings at login" is visible.
+Always opens on Desktop unless a page is passed explicitly (deep-link).
 """
 from __future__ import annotations
 
@@ -37,7 +37,6 @@ SMART = ROOT / "sweetpotatos" / "smart-brightness" / "enabled"
 HOT_CORNER = ROOT / "sweetpotatos" / "hot-corner"
 WALL_MODE = ROOT / "sweetpotatos" / "wall-mode"
 LOGIN_TIP = ROOT / "sweetpotatos" / "login-tip"
-PAGE_FILE = ROOT / "sweetpotatos" / "settings-page"
 CAFFEINE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "sweetpotato-caffeine.state"
 TITLE = "SweetPotatOs Settings"
 SITE_URL = "https://sweetpotatos.sourceforge.io/"
@@ -106,20 +105,8 @@ def normalize_page(key: str | None) -> str:
     return key if key in PAGE_KEYS else DEFAULT_PAGE
 
 
-def load_last_page() -> str:
-    if PAGE_FILE.is_file():
-        return normalize_page(PAGE_FILE.read_text().strip())
-    return DEFAULT_PAGE
-
-
-def save_last_page(key: str) -> None:
-    key = normalize_page(key)
-    PAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    PAGE_FILE.write_text(f"{key}\n")
-
-
 def parse_page_arg(argv: list[str]) -> str | None:
-    """Return a page key from argv, or None for the remembered/default page."""
+    """Return a page key from argv, or None to use DEFAULT_PAGE (Desktop)."""
     args = list(argv)
     if not args:
         return None
@@ -237,7 +224,7 @@ class Settings(Gtk.Window):
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
         self._css = Gtk.CssProvider()
         self._setting = False
-        self._page = normalize_page(initial_page) if initial_page else load_last_page()
+        self._page = normalize_page(initial_page) if initial_page else DEFAULT_PAGE
         self._page_title = None
         self._stack = None
         self._rail = None
@@ -526,8 +513,7 @@ class Settings(Gtk.Window):
             self._system.refresh_active()
         if key == "help" and self._cheatsheet is not None:
             self._cheatsheet.reload()
-        if persist:
-            save_last_page(key)
+        # persist kept for API compat; open always defaults to Desktop now.
 
     def _on_rail_selected(self, _listbox, row):
         if self._setting or row is None:
