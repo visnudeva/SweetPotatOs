@@ -4,7 +4,7 @@
 # Upstream: https://github.com/Seafoam-Labs/Shelly-ALPM
 pkgname=shelly-bin
 pkgver=3.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Shelly: A Modern Arch Package Manager (prebuilt binary)"
 arch=('x86_64')
 url="https://github.com/Seafoam-Labs/Shelly-ALPM"
@@ -28,15 +28,24 @@ depends=(
   'zstd'
   'json-glib'
 )
-makedepends=('go-md2man')
+makedepends=('go-md2man' 'imagemagick')
 optdepends=(
   'fish: Fish shell completions'
   'zsh: Zsh shell completions'
   'libstarfish: dependency viewer for arch packages'
   'fuse2: run AppImages that require FUSE 2'
 )
-source=("Shelly-ALPM-linux-x64-${pkgver}.tar.gz::https://github.com/Seafoam-Labs/Shelly-ALPM/releases/download/v${pkgver}/Shelly-ALPM-linux-x64.tar.gz")
-sha256sums=('451dcb53f452cf42c21c3d9e66f234360b03887d30209f01e7329ada72383f62')
+# Release tarball has PNGs only; tray (UseSymbolicTray) needs the symbolic SVGs.
+source=(
+  "Shelly-ALPM-linux-x64-${pkgver}.tar.gz::https://github.com/Seafoam-Labs/Shelly-ALPM/releases/download/v${pkgver}/Shelly-ALPM-linux-x64.tar.gz"
+  "shelly-updates-symbolic-${pkgver}.svg::https://raw.githubusercontent.com/Seafoam-Labs/Shelly-ALPM/v${pkgver}/assets/shelly-updates-symbolic.svg"
+  "shelly-shell-symbolic-${pkgver}.svg::https://raw.githubusercontent.com/Seafoam-Labs/Shelly-ALPM/v${pkgver}/assets/shelly-shell-symbolic.svg"
+)
+sha256sums=(
+  '451dcb53f452cf42c21c3d9e66f234360b03887d30209f01e7329ada72383f62'
+  'cfec9274ece30407404b3c41187c465c68f1a6017394ac31c0be937d06f8a850'
+  '27eb0cf269296254f45c68c88a27b0e43817bb6107db8e7edb87ea030730bf25'
+)
 
 package() {
   install -Dm755 "$srcdir/shelly-ui" "$pkgdir/usr/bin/shelly-ui"
@@ -95,6 +104,26 @@ EOF
   install -Dm644 "$srcdir/shellylogo.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/shelly.png"
   install -Dm644 "$srcdir/shellylogo-tray.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/shelly-tray.png"
   install -Dm644 "$srcdir/shellylogo-update.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/shelly-update.png"
+  # Symbolic tray icons (StatusNotifier / Papirus look these up by name).
+  install -Dm644 "$srcdir/shelly-updates-symbolic-${pkgver}.svg" \
+    "$pkgdir/usr/share/icons/hicolor/symbolic/apps/shelly-updates-symbolic.svg"
+  install -Dm644 "$srcdir/shelly-shell-symbolic-${pkgver}.svg" \
+    "$pkgdir/usr/share/icons/hicolor/symbolic/apps/shelly-shell-symbolic.svg"
+  # Smaller PNG sizes so swaybar/swirl tray scales cleanly (bar height ~28).
+  if command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1; then
+    local _conv=magick
+    command -v magick >/dev/null 2>&1 || _conv=convert
+    local sz
+    for sz in 16 22 24 32 48 64 128; do
+      install -d "$pkgdir/usr/share/icons/hicolor/${sz}x${sz}/apps"
+      "$_conv" "$srcdir/shellylogo.png" -resize "${sz}x${sz}" \
+        "$pkgdir/usr/share/icons/hicolor/${sz}x${sz}/apps/shelly.png"
+      "$_conv" "$srcdir/shellylogo-tray.png" -resize "${sz}x${sz}" \
+        "$pkgdir/usr/share/icons/hicolor/${sz}x${sz}/apps/shelly-tray.png"
+      "$_conv" "$srcdir/shellylogo-update.png" -resize "${sz}x${sz}" \
+        "$pkgdir/usr/share/icons/hicolor/${sz}x${sz}/apps/shelly-update.png"
+    done
+  fi
 
   install -Dm644 "$srcdir/shelly.fish" "$pkgdir/usr/share/fish/vendor_completions.d/shelly.fish"
   install -Dm644 "$srcdir/_shelly" "$pkgdir/usr/share/zsh/site-functions/_shelly"
