@@ -113,7 +113,7 @@ Update the `Server =` path if you clone the repo somewhere other than `/home/vis
 
 ### Default apps
 
-Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** (nearby file sharing) replace the earlier **tera** terminal radio and **Audacious** music player.
+Shipped stack (2026.08+): **Spore** (web radio + local music) replaces the earlier **tera** terminal radio and **Audacious** music player. Optional apps (LocalSend, GIMP, …) install from Settings → Extra apps.
 
 | Role | App |
 |------|-----|
@@ -124,8 +124,7 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 | Shell | fish (the terminal starts fish; login stays bash) |
 | Video | mpv |
 | Music / radio | Spore |
-| Nearby share | LocalSend |
-| PDF | mupdf |
+| PDF EPUB CBZ | mupdf |
 | Images | swayimg |
 | Torrents | tuber |
 | Wallpaper | waypaper |

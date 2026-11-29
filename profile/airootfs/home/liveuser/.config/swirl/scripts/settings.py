@@ -2,8 +2,8 @@
 """SweetPotatOs Settings — sectioned hub over existing desktop tools.
 
 Pages: desktop, look (embedded themer), system, apps (Spore/tuber),
-addons (optional one-click packages), help (embedded keybinds).
-Deep-link: sweetpotatos-settings open desktop|look|system|apps|addons|help
+extras (optional one-click packages), help (embedded keybinds).
+Deep-link: sweetpotatos-settings open desktop|look|system|apps|extras|help
 Toggles stay wrappers around the owning scripts — do not fork state.
 Always opens on Desktop unless a page is passed explicitly (deep-link).
 """
@@ -47,13 +47,14 @@ PAGES = (
     ("look", "Look"),
     ("system", "System"),
     ("apps", "SPO Apps"),
-    ("addons", "Add-ons"),
+    ("extras", "Extra apps"),
     ("help", "Help"),
 )
 PAGE_KEYS = {key for key, _ in PAGES}
 PAGE_ALIASES = {
     "updates": "help",  # older deep-links / remembered page
-    "install": "addons",
+    "install": "extras",
+    "addons": "extras",
 }
 DEFAULT_PAGE = "desktop"
 
@@ -355,7 +356,7 @@ class Settings(Gtk.Window):
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
         self._stack.add_named(self._build_apps(), "apps")
-        self._stack.add_named(self._build_install(), "addons")
+        self._stack.add_named(self._build_install(), "extras")
         self._stack.add_named(self._build_help(), "help")
 
     def _page_box(self):
@@ -564,7 +565,7 @@ class Settings(Gtk.Window):
                 self._setting = False
         if key == "system" and self._system is not None:
             self._system.refresh_active()
-        if key == "addons" and self._install is not None:
+        if key == "extras" and self._install is not None:
             self._install.refresh()
         if key == "help" and self._cheatsheet is not None:
             self._cheatsheet.reload()
