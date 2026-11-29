@@ -130,7 +130,6 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 | Torrents | tuber |
 | Wallpaper draw | laniakea |
 | Webcam | guvcview |
-| Color picker | hyprpicker |
 | Packages | Shelly (+ yay / AUR) |
 | System monitor | btop |
 
