@@ -2,8 +2,8 @@
 """SweetPotatOs Settings — sectioned hub over existing desktop tools.
 
 Pages: desktop, look (embedded themer), system, apps (Spore/tuber),
-help (embedded keybinds).
-Deep-link: sweetpotatos-settings open desktop|look|system|apps|help
+install (optional one-click packages), help (embedded keybinds).
+Deep-link: sweetpotatos-settings open desktop|look|system|apps|install|help
 Toggles stay wrappers around the owning scripts — do not fork state.
 Always opens on Desktop unless a page is passed explicitly (deep-link).
 """
@@ -28,6 +28,7 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import cheatsheet as spo_cheatsheet  # noqa: E402
 import hue as spo_hue  # noqa: E402
+import install_panel as spo_install  # noqa: E402
 import spo_ui  # noqa: E402
 import system_panel as spo_system  # noqa: E402
 
@@ -46,6 +47,7 @@ PAGES = (
     ("look", "Look"),
     ("system", "System"),
     ("apps", "SPO Apps"),
+    ("install", "Install"),
     ("help", "Help"),
 )
 PAGE_KEYS = {key for key, _ in PAGES}
@@ -270,6 +272,7 @@ class Settings(Gtk.Window):
         self._rail_rows = {}
         self._themer = None
         self._system = None
+        self._install = None
         self._cheatsheet = None
         self.sw_frames = None
         self.sw_hot = None
@@ -349,6 +352,7 @@ class Settings(Gtk.Window):
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
         self._stack.add_named(self._build_apps(), "apps")
+        self._stack.add_named(self._build_install(), "install")
         self._stack.add_named(self._build_help(), "help")
 
     def _page_box(self):
@@ -474,6 +478,12 @@ class Settings(Gtk.Window):
         box.pack_start(content, True, True, 0)
         return box
 
+    def _build_install(self):
+        box = self._page_box()
+        self._install = spo_install.InstallPanel()
+        box.pack_start(self._install, True, True, 0)
+        return box
+
     def _build_help(self):
         box = self._page_box()
         self._cheatsheet = spo_cheatsheet.CheatsheetPanel(show_close_hint=False)
@@ -551,6 +561,8 @@ class Settings(Gtk.Window):
                 self._setting = False
         if key == "system" and self._system is not None:
             self._system.refresh_active()
+        if key == "install" and self._install is not None:
+            self._install.refresh()
         if key == "help" and self._cheatsheet is not None:
             self._cheatsheet.reload()
         # persist kept for API compat; open always defaults to Desktop now.

@@ -132,7 +132,6 @@ geany
 swayimg
 mpv
 mpv-mpris
-yt-dlp
 ffmpeg
 mupdf
 guvcview
@@ -174,7 +173,6 @@ shelly-bin
 # Nearby file sharing (AUR prebuilt; tray needs Ayatana indicator libs)
 libayatana-indicator
 ayatana-ido
-localsend-bin
 # Web radio + local music (local PKGBUILD)
 spore
 # Torrents TUI (local PKGBUILD — replaces transmission-gtk)

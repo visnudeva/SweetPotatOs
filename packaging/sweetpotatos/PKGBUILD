@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=sweetpotatos
 pkgver=2026.10.3
-pkgrel=301
+pkgrel=302
 pkgdesc='SweetPotatOs system branding, hooks, helpers, and update channel'
 arch=('any')
 url='https://github.com/visnudeva/SweetPotatOs'
@@ -169,5 +169,14 @@ package() {
           "${pkgdir}/usr/share/sweetpotato/backgrounds/BindsBG.png" \
           "${pkgdir}/usr/share/sweetpotato/backgrounds/NewSPODarkBG.png" \
           "${pkgdir}/usr/share/sweetpotato/backgrounds/NewSPOLightNoTextBG.png"
+    # Keep originals in SweetPotato/backgrounds; downscale only copied package assets.
+    if command -v magick >/dev/null 2>&1; then
+      while IFS= read -r -d '' wall; do
+        magick "${wall}" -filter Lanczos -resize 50% "${wall}"
+      done < <(find "${pkgdir}/usr/share/sweetpotato/backgrounds" -type f \
+        \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print0)
+    else
+      echo "[sweetpotatos] warning: magick not found; wallpapers left at original size" >&2
+    fi
   fi
 }
