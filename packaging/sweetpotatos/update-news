@@ -1,5 +1,5 @@
 @2026.10.3-304
-What changed: Settings → Extra apps (Install/Remove) for optional packages kept off the ISO (LocalSend, yt-dlp, Inkscape, GIMP, Audacity, AbiWord, Disks, Disk Usage Analyzer, Calculator, color picker). Shipped wallpapers are half-resolution in the package (originals kept in theme). Log out once or Mod+Shift+c after updating.
+What changed: Settings → Extra apps (Install/Remove) for optional packages kept off the ISO (LocalSend, yt-dlp, Inkscape, GIMP, Audacity, AbiWord, Disks, Disk Usage Analyzer, Calculator, color picker). Shipped wallpapers are half-resolution in the package (full originals stay in the theme repo). Log out once or Mod+Shift+c after updating.
 
 @2026.10.3-303
 What changed: Settings Add-ons tab (renamed from Install) has Install and Remove, and buttons clear the scrollbar. Open Settings → Add-ons. Log out once or Mod+Shift+c after updating.
