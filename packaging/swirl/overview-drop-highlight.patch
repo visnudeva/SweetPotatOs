@@ -1,0 +1,42 @@
+diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
+index 229be51..be81509 100644
+--- a/sway/input/seatop_move_tiling.c
++++ b/sway/input/seatop_move_tiling.c
+@@ -13,7 +13,7 @@
+ #include "sway/desktop/animation.h"
+ 
+ // Thickness of the dropzone when dragging to the edge of a layout container
+-#define DROP_LAYOUT_BORDER 30
++#define DROP_LAYOUT_BORDER 56
+ 
+ struct seatop_move_tiling_event {
+ 	struct sway_container *con;
+@@ -186,6 +186,13 @@ static void handle_motion_postthreshold(struct sway_seat *seat) {
+ 	if (layout_scale_enabled(workspace)) {
+ 		float scale = layout_scale_get(workspace);
+ 		drop_layout_border *= scale;
++		/* Overview zooms out hard — keep a niri-like thick landing strip. */
++		if (layout_overview_workspaces_enabled()) {
++			const int overview_min = 44;
++			if (drop_layout_border < overview_min) {
++				drop_layout_border = overview_min;
++			}
++		}
+ 		node_box.width *= scale;
+ 		node_box.height *= scale;
+ 	}
+@@ -410,10 +417,10 @@ void seatop_begin_move_tiling_threshold(struct sway_seat *seat,
+ 
+ 	const float *indicator = config->border_colors.focused.indicator;
+ 	float color[4] = {
+-		indicator[0] * .5,
+-		indicator[1] * .5,
+-		indicator[2] * .5,
+-		indicator[3] * .5,
++		indicator[0] * .7,
++		indicator[1] * .7,
++		indicator[2] * .7,
++		indicator[3] * .7,
+ 	};
+ 	e->indicator_rect = wlr_scene_rect_create(seat->scene_tree, 0, 0, color);
+ 	if (!e->indicator_rect) {

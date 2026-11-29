@@ -133,7 +133,6 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 | Webcam | guvcview |
 | Color picker | hyprpicker |
 | Packages | Shelly (+ yay / AUR) |
-| Disks | GNOME Disks |
 | System monitor | btop |
 
 ### Useful binds
@@ -184,7 +183,7 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) and **LocalSend** 
 
 ## Write ISO to USB
 
-On a SweetPotato desktop, **Disks** (gnome-disks) → select USB → *Restore Disk Image…*  
+On a SweetPotato desktop, install `gnome-disk-utility` (or use `dd`) → select USB → *Restore Disk Image…*  
 (Polkit rules in SweetPotato allow `wheel` users to do this on Swirl.)
 
 Or:

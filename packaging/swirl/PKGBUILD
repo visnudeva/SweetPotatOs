@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=79
+pkgrel=80
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -71,6 +71,7 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'swirl-portals.conf'
         'overview-click-zoom.patch'
         'overview-plain-drag.patch'
+        'overview-drop-highlight.patch'
         'overview-hot-corner.patch'
         'swaynag-no-reflow.patch'
         'swaynag-single-row.patch'
@@ -97,6 +98,7 @@ sha256sums=('SKIP'
             '7f240d2e4a711dd3d4bb390bf90495edea0d15fd9bbf5f10a828338107d9ad1c'
             'dd812d42406916011d49912a9f9dff5e8dfd9c3f4dd78b55399b3268352e1593'
             '098de0e2100290aa17cba8fa1b7ae7028bed5feade90bdc2d9001fea037d22b3'
+            'a1a1e735673d3189a3db3e0443f7543e20032112a774e66ce1ccda8a19933fda'
             '286bd497e9f73e07c6b9ba690ba303c93a86ad574a05d32614fbb050eadf47af'
             'd47e24936b9e7e485f4c74f039e77a9681cdedaca80e9aa51ae0e2a2a6e2a442'
             'b54a64aad06cc9439c255dc6d50a2a83be648f157be0c6346be5cb32b6a4651c'
@@ -104,7 +106,7 @@ sha256sums=('SKIP'
             '4779ffa0a186901cfcc688782554194a9dce4e2abf0185651bbff139348f1bec'
             '97189ea05e4e97c1e132c972bece049f4073dfd1e72dc4751ec2e75f5c7a73ab'
             'a00af1731de153ff92d6b8a3c368483790eb053c109b12347aba51c22cace081'
-            'SKIP'
+            '188e737424d4dd90eb9d11177b3acbb2abd5bc5e84abe2cef2c473f01fa9650c'
             'ab1b3534818b11bcd69ab270bc02a7f08f32f7ee0884574cd77b4194d8144536'
             '9ba4d6289cab1c65d9659730493a0309da2f631965fd225859bda8e7b917fc0f'
             '66d22925cb86f95be38d6f2187f7d867c2b4924568d07366eaca748c001ca6c7'
@@ -115,7 +117,7 @@ sha256sums=('SKIP'
             'd02bf171159dbb75c799af98e0b55df3614cbf69a555914a3bad2d6bb2cba7a9'
             '0ae18e79614a14fcce16396ad3b0ac85371faedacc93b16793e3aecb5bb2d63a'
             '23d183634a0ffee39178ae6e7130c3dadd59fce3bf9724e79174c7722bf265c0'
-            'b1b593a80310085a90bd349d458ffbcfacf875d74468ae4428bdf5692a671ef9'
+            'SKIP'
             '17d73b6466c7200033623b7ca4c3f93db8836769a70a0dda86d14b2ed2cd6f46'
             'c0fd32d07027e5e4f290392df0acaaf64c61b9fe1a421f9fee317550b9f9dc92')
 
@@ -136,6 +138,8 @@ prepare() {
   # Overview: plain LMB drag moves a tiled window between desktop stripes (niri-like);
   # click without moving still zooms in. Super+drag unchanged.
   git apply "${srcdir}/overview-plain-drag.patch"
+  # Thicker overview drop/landing highlight (niri-like strip).
+  git apply "${srcdir}/overview-drop-highlight.patch"
   # Top-left hot corner toggles overview (same as Mod+Tab).
   git apply "${srcdir}/overview-hot-corner.patch"
   # Power-off / exit confirmation stays above the status bar and does not reflow windows.

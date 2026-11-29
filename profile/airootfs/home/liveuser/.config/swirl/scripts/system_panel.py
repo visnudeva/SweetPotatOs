@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Native GTK3 System panel for SweetPotatOs Settings.
 
-Sub-tabs: Wi-Fi (nmcli), Bluetooth (bluetoothctl), Sound (pactl), Displays.
+Sub-tabs: Wi-Fi (nmcli), Bluetooth (bluetoothctl), Sound (pactl), Displays, Time.
 All blocking probes run on worker threads with timeouts and marshal back via
 GLib.idle_add so the Settings window never freezes.
 """
@@ -657,8 +657,174 @@ class DisplaysTab(Gtk.Box):
         _bg(probe, done)
 
 
+class TimeTab(Gtk.Box):
+    """Timezone + NTP via timedatectl (polkit prompts when needed)."""
+
+    def __init__(self):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self._setting = False
+        self._zones: list[str] = []
+
+        top = Gtk.Box(spacing=8)
+        lbl = Gtk.Label(label="Time")
+        lbl.set_name("section")
+        lbl.set_xalign(0)
+        top.pack_start(lbl, True, True, 0)
+        self._refresh_btn = Gtk.Button.new_with_label("Refresh")
+        self._refresh_btn.connect("clicked", lambda *_: self.refresh())
+        top.pack_start(self._refresh_btn, False, False, 0)
+        self.pack_start(top, False, False, 0)
+
+        self._now = Gtk.Label(label="…")
+        self._now.set_name("muted")
+        self._now.set_xalign(0)
+        self._now.set_line_wrap(True)
+        self.pack_start(self._now, False, False, 0)
+
+        tz_row = Gtk.Box(spacing=8)
+        tz_lbl = Gtk.Label(label="Time zone")
+        tz_lbl.set_xalign(0)
+        tz_lbl.set_size_request(90, -1)
+        tz_row.pack_start(tz_lbl, False, False, 0)
+        self._tz = Gtk.ComboBoxText.new_with_entry()
+        self._tz.set_hexpand(True)
+        self._tz.connect("changed", self._on_tz_changed)
+        tz_row.pack_start(self._tz, True, True, 0)
+        self.pack_start(tz_row, False, False, 0)
+
+        ntp_row = Gtk.Box(spacing=8)
+        ntp_lbl = Gtk.Label(label="Set time automatically (NTP)")
+        ntp_lbl.set_xalign(0)
+        ntp_lbl.set_hexpand(True)
+        self._ntp = Gtk.Switch()
+        self._ntp.set_valign(Gtk.Align.CENTER)
+        self._ntp.connect("notify::active", self._on_ntp)
+        ntp_row.pack_start(ntp_lbl, True, True, 0)
+        ntp_row.pack_start(self._ntp, False, False, 0)
+        self.pack_start(ntp_row, False, False, 0)
+
+        self._status = Gtk.Label(label="")
+        self._status.set_name("muted")
+        self._status.set_xalign(0)
+        self._status.set_line_wrap(True)
+        self.pack_start(self._status, False, False, 0)
+
+    def _parse_status(self, out: str) -> dict:
+        data = {"timezone": "", "ntp": False, "local": "", "sync": False}
+        for line in out.splitlines():
+            if ":" not in line:
+                continue
+            key, val = line.split(":", 1)
+            key = key.strip().lower()
+            val = val.strip()
+            if key == "time zone":
+                data["timezone"] = val.split(" ", 1)[0]
+            elif key == "local time":
+                data["local"] = val
+            elif key == "ntp service":
+                data["ntp"] = val.lower() in ("active", "yes", "on")
+            elif key == "system clock synchronized":
+                data["sync"] = val.lower() in ("yes", "true")
+        return data
+
+    def refresh(self):
+        def probe():
+            if not shutil.which("timedatectl"):
+                return None, []
+            rc, st, err = _run(["timedatectl", "status"], timeout=4)
+            if rc != 0:
+                return {"error": err or st or "timedatectl failed"}, []
+            _, zones_out, _ = _run(["timedatectl", "list-timezones"], timeout=6)
+            zones = [z.strip() for z in zones_out.splitlines() if z.strip()]
+            return self._parse_status(st), zones
+
+        def done(result):
+            status, zones = result if isinstance(result, tuple) else (None, [])
+            if not status:
+                self._status.set_text("timedatectl is not available.")
+                return
+            if status.get("error"):
+                self._status.set_text(str(status["error"]))
+                return
+            self._zones = zones
+            self._setting = True
+            try:
+                local = status.get("local") or "—"
+                sync = "synchronized" if status.get("sync") else "not synchronized"
+                self._now.set_text(f"{local}  ·  clock {sync}")
+                entry = self._tz.get_child()
+                current = status.get("timezone") or ""
+                if isinstance(entry, Gtk.Entry):
+                    entry.set_text(current)
+                # Rebuild model once (or when empty).
+                if self._tz.get_model() is None or len(self._tz.get_model()) == 0:
+                    self._tz.remove_all()
+                    for z in zones:
+                        self._tz.append_text(z)
+                self._ntp.set_active(bool(status.get("ntp")))
+            finally:
+                self._setting = False
+            self._status.set_text("")
+
+        _bg(probe, done)
+
+    def _on_tz_changed(self, combo):
+        if self._setting:
+            return
+        # Only apply when the user picks from the list or finishes typing a known zone.
+        tree_iter = combo.get_active_iter()
+        if tree_iter is not None:
+            zone = combo.get_model()[tree_iter][0]
+        else:
+            entry = combo.get_child()
+            zone = entry.get_text().strip() if isinstance(entry, Gtk.Entry) else ""
+            if not zone or (self._zones and zone not in self._zones):
+                return
+        if not zone:
+            return
+        self._status.set_text(f"Setting time zone to {zone}…")
+
+        def work():
+            return _run(["timedatectl", "set-timezone", zone], timeout=10)
+
+        def done(res):
+            rc, _, err = res
+            if rc != 0:
+                self._status.set_text(err.strip() or "Could not set time zone (polkit?).")
+            else:
+                self._status.set_text(f"Time zone set to {zone}.")
+                self.refresh()
+
+        _bg(work, done)
+
+    def _on_ntp(self, switch, _pspec):
+        if self._setting:
+            return
+        enabled = switch.get_active()
+        state = "true" if enabled else "false"
+        self._status.set_text("Updating NTP…")
+
+        def work():
+            return _run(["timedatectl", "set-ntp", state], timeout=10)
+
+        def done(res):
+            rc, _, err = res
+            if rc != 0:
+                self._setting = True
+                try:
+                    switch.set_active(not enabled)
+                finally:
+                    self._setting = False
+                self._status.set_text(err.strip() or "Could not change NTP (polkit?).")
+            else:
+                self._status.set_text("NTP on." if enabled else "NTP off.")
+                self.refresh()
+
+        _bg(work, done)
+
+
 class SystemPanel(Gtk.Box):
-    """Native System hub page: Wi-Fi, Bluetooth, Sound, Displays."""
+    """Native System hub page: Wi-Fi, Bluetooth, Sound, Displays, Time."""
 
     def __init__(self, on_displays, on_sound_adv, on_wifi_adv, on_bt_adv):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -674,11 +840,13 @@ class SystemPanel(Gtk.Box):
         self._bt = BluetoothTab(on_bt_adv)
         self._sound = SoundTab(on_sound_adv)
         self._displays = DisplaysTab(on_displays)
+        self._time = TimeTab()
 
         self._stack.add_titled(self._wifi, "wifi", "Wi-Fi")
         self._stack.add_titled(self._bt, "bluetooth", "Bluetooth")
         self._stack.add_titled(self._sound, "sound", "Sound")
         self._stack.add_titled(self._displays, "displays", "Displays")
+        self._stack.add_titled(self._time, "time", "Time")
 
         switcher = Gtk.StackSwitcher()
         switcher.set_stack(self._stack)
@@ -701,3 +869,5 @@ class SystemPanel(Gtk.Box):
             self._sound.refresh()
         elif name == "displays":
             self._displays.refresh()
+        elif name == "time":
+            self._time.refresh()
