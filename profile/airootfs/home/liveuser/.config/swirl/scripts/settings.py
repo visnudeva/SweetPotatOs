@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """SweetPotatOs Settings — sectioned hub over existing desktop tools.
 
-Pages: desktop, look (embedded themer), system, apps (Spore/tuber),
+Pages: desktop, look (embedded themer), system, power, apps (Spore/tuber),
 extras (optional one-click packages), help (embedded keybinds).
-Deep-link: sweetpotatos-settings open desktop|look|system|apps|extras|help
+Deep-link: sweetpotatos-settings open desktop|look|system|power|apps|extras|help
 Toggles stay wrappers around the owning scripts — do not fork state.
 Always opens on Desktop unless a page is passed explicitly (deep-link).
 """
@@ -29,6 +29,7 @@ sys.path.insert(0, str(SCRIPTS))
 import cheatsheet as spo_cheatsheet  # noqa: E402
 import hue as spo_hue  # noqa: E402
 import install_panel as spo_install  # noqa: E402
+import power_panel as spo_power  # noqa: E402
 import spo_ui  # noqa: E402
 import system_panel as spo_system  # noqa: E402
 
@@ -38,7 +39,6 @@ SMART = ROOT / "sweetpotatos" / "smart-brightness" / "enabled"
 HOT_CORNER = ROOT / "sweetpotatos" / "hot-corner"
 WALL_MODE = ROOT / "sweetpotatos" / "wall-mode"
 LOGIN_TIP = ROOT / "sweetpotatos" / "login-tip"
-CAFFEINE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "sweetpotato-caffeine.state"
 TITLE = "SweetPotatOs Settings"
 SITE_URL = "https://sweetpotatos.sourceforge.io/"
 
@@ -46,6 +46,7 @@ PAGES = (
     ("desktop", "Desktop"),
     ("look", "Look"),
     ("system", "System"),
+    ("power", "Power"),
     ("apps", "SPO Apps"),
     ("extras", "Extra apps"),
     ("help", "Help"),
@@ -69,10 +70,6 @@ def smart_on():
     if SMART.is_file() and SMART.read_text().strip() == "off":
         return False
     return True
-
-
-def caffeine_on():
-    return CAFFEINE.is_file() and CAFFEINE.read_text().strip() == "on"
 
 
 def hot_corner_on():
@@ -276,13 +273,13 @@ class Settings(Gtk.Window):
         self._rail_rows = {}
         self._themer = None
         self._system = None
+        self._power = None
         self._install = None
         self._cheatsheet = None
         self.sw_frames = None
         self.sw_hot = None
         self.sw_wall = None
         self.sw_smart = None
-        self.sw_caffeine = None
         self.sw_login = None
 
         Gtk.StyleContext.add_provider_for_screen(
@@ -355,6 +352,7 @@ class Settings(Gtk.Window):
         self._stack.add_named(self._build_desktop(), "desktop")
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
+        self._stack.add_named(self._build_power(), "power")
         self._stack.add_named(self._build_apps(), "apps")
         self._stack.add_named(self._build_install(), "extras")
         self._stack.add_named(self._build_help(), "help")
@@ -425,7 +423,6 @@ class Settings(Gtk.Window):
                 content, "Wall (2D grid + zoom)", self._on_wall_mode
             )
         self.sw_smart = self._switch_row(content, "Smart Brightness", self._on_smart)
-        self.sw_caffeine = self._switch_row(content, "Caffeine", self._on_caffeine)
         self.sw_login = self._switch_row(
             content, "Open Settings at login", self._on_open_at_login
         )
@@ -441,6 +438,12 @@ class Settings(Gtk.Window):
             on_bt_adv=lambda *_: spawn("blueman-manager"),
         )
         box.pack_start(self._system, True, True, 0)
+        return box
+
+    def _build_power(self):
+        box = self._page_box()
+        self._power = spo_power.PowerPanel()
+        box.pack_start(self._power, True, True, 0)
         return box
 
     def _build_apps(self):
@@ -565,6 +568,8 @@ class Settings(Gtk.Window):
                 self._setting = False
         if key == "system" and self._system is not None:
             self._system.refresh_active()
+        if key == "power" and self._power is not None:
+            self._power.refresh()
         if key == "extras" and self._install is not None:
             self._install.refresh()
         if key == "help" and self._cheatsheet is not None:
@@ -634,7 +639,6 @@ class Settings(Gtk.Window):
         if self.sw_wall is not None:
             self._set_switch(self.sw_wall, wall_mode_on())
         self._set_switch(self.sw_smart, smart_on())
-        self._set_switch(self.sw_caffeine, caffeine_on())
         self._set_switch(self.sw_login, open_at_login_on())
         self._apply_css(spo_ui.theme_mode(ROOT))
 
@@ -663,11 +667,6 @@ class Settings(Gtk.Window):
         if self._setting:
             return
         run_script("smart-brightness.sh", "on" if switch.get_active() else "off")
-
-    def _on_caffeine(self, switch, _pspec):
-        if self._setting:
-            return
-        run_script("caffeine.sh", "on" if switch.get_active() else "off")
 
     def _on_open_at_login(self, switch, _pspec):
         if self._setting:

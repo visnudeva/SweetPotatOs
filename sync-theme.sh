@@ -61,6 +61,8 @@ inject_live_caffeine() {
     # Leaving that line behind is a Swirl parse error on the live session.
     sed -i '/^exec swayidle -w \\$/,/^[[:space:]]*after-resume/d' "${f}"
   fi
+  # Installed config uses idle.sh; live session wants caffeine on instead.
+  sed -i '/^exec ~\/.config\/swirl\/scripts\/idle\.sh$/d' "${f}"
   # Idempotent cleanup if an older inject left a dangling after-resume.
   sed -i '/^[[:space:]]*after-resume .*output \* power on/d' "${f}"
   sed -i '/^### Idle configuration/a\

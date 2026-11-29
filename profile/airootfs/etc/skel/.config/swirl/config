@@ -34,13 +34,10 @@ exec --no-startup-id ~/.config/swirl/scripts/start-kanshi.sh
 exec --no-startup-id sh -c 'sleep 0.5; [ -s "$HOME/.config/sway/outputs" ] && swaymsg source "$HOME/.config/sway/outputs" 2>/dev/null || true'
 
 ### Idle configuration
-# Lock after idle. Lid suspend is logind. No compositor output power-off —
-# that path left some laptops asleep with the LED on and unable to wake.
-# after-resume still turns the panel back on if firmware left it dark.
-exec swayidle -w \
-          timeout 300 '$lockcmd' \
-          before-sleep '$lockcmd' \
-          after-resume 'swaymsg "output * power on"'
+# Lock / optional idle suspend via idle.sh (Settings → Power). Lid suspend
+# is logind. No compositor output power-off — that path left some laptops
+# asleep with the LED on and unable to wake.
+exec ~/.config/swirl/scripts/idle.sh
 
 ### Input configuration
 #

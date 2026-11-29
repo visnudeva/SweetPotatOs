@@ -1,3 +1,6 @@
+@2026.10.3-306
+What changed: Settings → Power sets idle lock and suspend timeouts (default lock 5m, suspend 15m), caffeine, and the power profile. The session now sleeps after idle instead of only locking. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-305
 What changed: Clarified that shipped wallpapers are half-resolution in the package; full originals stay in the theme repo. Settings → Extra apps is unchanged. Log out once or Mod+Shift+c after updating.
 

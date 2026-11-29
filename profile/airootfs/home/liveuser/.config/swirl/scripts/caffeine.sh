@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SweetPotato caffeine — keep the screen on while the lid is open.
-# Idle lock is the swayidle timeout. Caffeine drops that timeout only.
-# Lid close, wake, and power off stay on the normal path. Do not take a
-# systemd-inhibit lock, and do not power the output off from swayidle.
+# Idle lock/sleep are swayidle timeouts from idle.sh. Caffeine drops those
+# timeouts only. Lid close, wake, and power off stay on the normal path.
+# Do not take a systemd-inhibit lock, and do not power the output off.
 # Usage: caffeine.sh [on|off|toggle]  (default: toggle)
 set -euo pipefail
 
@@ -10,7 +10,7 @@ TAG="sweetpotato-caffeine"
 RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
 PIDFILE="${RUNTIME}/sweetpotato-caffeine.pid"
 STATEFILE="${RUNTIME}/sweetpotato-caffeine.state"
-LOCKCMD="swaylock -f -C ${HOME}/.config/swaylock/config"
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 notify() {
   local icon="$1" title="$2"
@@ -47,24 +47,21 @@ drop_held_lock() {
   done < <(pgrep -f 'systemd-inhibit --what=idle --who=SweetPotato' || true)
 }
 
-# Same watcher the session starts with (no output power-off).
-# after-resume turns the panel back on after lid sleep (black screen on wake).
-start_swayidle() {
-  pkill -x swayidle 2>/dev/null || true
-  swayidle -w \
-    timeout 300 "${LOCKCMD}" \
-    before-sleep "${LOCKCMD}" \
-    after-resume 'swaymsg "output * power on"' &
-  disown || true
-}
-
-# Screen stays on. Lid close still uses the normal before-sleep lock.
-start_awake() {
-  pkill -x swayidle 2>/dev/null || true
-  swayidle -w \
-    before-sleep "${LOCKCMD}" \
-    after-resume 'swaymsg "output * power on"' &
-  disown || true
+apply_idle() {
+  if [[ -x "${SCRIPTS}/idle.sh" ]]; then
+    "${SCRIPTS}/idle.sh" apply
+  else
+    # Fallback if idle.sh is missing (older checkout).
+    local lockcmd="swaylock -f -C ${HOME}/.config/swaylock/config"
+    pkill -x swayidle 2>/dev/null || true
+    if is_active; then
+      swayidle -w before-sleep "${lockcmd}" after-resume 'swaymsg "output * power on"' &
+    else
+      swayidle -w timeout 300 "${lockcmd}" before-sleep "${lockcmd}" \
+        after-resume 'swaymsg "output * power on"' &
+    fi
+    disown || true
+  fi
 }
 
 enable_caffeine() {
@@ -73,8 +70,8 @@ enable_caffeine() {
     was_on=1
   fi
   drop_held_lock
-  start_awake
   echo "on" > "${STATEFILE}"
+  apply_idle
   if [[ "${was_on}" -eq 0 ]]; then
     notify "preferences-desktop-screensaver" "caffeine on"
   fi
@@ -83,7 +80,7 @@ enable_caffeine() {
 disable_caffeine() {
   drop_held_lock
   echo "off" > "${STATEFILE}"
-  start_swayidle
+  apply_idle
   notify "system-lock-screen" "caffeine off"
 }
 
