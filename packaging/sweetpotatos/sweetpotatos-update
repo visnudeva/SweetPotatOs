@@ -165,6 +165,9 @@ if [[ "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" == 1 && "${check_only}" != 1 ]]; the
 fi
 
 if [[ "${check_only}" == 1 ]]; then
+  if [[ -w /var/lib/pacman/sync ]]; then
+    rm -f "/var/lib/pacman/sync/${REPO_NAME}.db" "/var/lib/pacman/sync/${REPO_NAME}.db.sig"
+  fi
   pacman -Sy --noconfirm >/dev/null
   to_touch=()
   for pkg in "${CANDIDATES[@]}"; do
@@ -185,6 +188,9 @@ if [[ "${check_only}" == 1 ]]; then
 fi
 
 echo "[*] Syncing package databases…"
+# Drop the cached channel DB so switching --testing <-> --stable (or a stale
+# Last-Modified timestamp) can never leave pacman on the previous channel's DB.
+rm -f "/var/lib/pacman/sync/${REPO_NAME}.db" "/var/lib/pacman/sync/${REPO_NAME}.db.sig"
 pacman -Sy --noconfirm
 
 to_touch=()
@@ -338,6 +344,8 @@ if command -v sweetpotatos-sprout >/dev/null 2>&1; then
       tray-mode.sh
       settings.py
       system_panel.py
+      power_panel.py
+      install_panel.py
       hue.py
       theme.sh
       tips.sh

@@ -77,19 +77,19 @@ cp -a "${upload[@]}" "${STAGE}/"
   cat sweetpotatos.files.tar.gz >sweetpotatos.files
 )
 
-mapfile -d '' assets < <(find "${STAGE}" -maxdepth 1 -type f \( \
-  -name '*.pkg.tar.zst' -o \
+mapfile -d '' pkg_assets < <(find "${STAGE}" -maxdepth 1 -type f -name '*.pkg.tar.zst' -print0)
+mapfile -d '' db_assets < <(find "${STAGE}" -maxdepth 1 -type f \( \
   -name 'sweetpotatos.db' -o \
   -name 'sweetpotatos.files' -o \
   -name 'sweetpotatos.db.tar.gz' -o \
   -name 'sweetpotatos.files.tar.gz' \
 \) -print0)
 
-if ((${#assets[@]} == 0)); then
+if ((${#pkg_assets[@]} == 0 || ${#db_assets[@]} == 0)); then
   echo "Nothing to upload under ${STAGE}" >&2
   exit 1
 fi
-echo "[*] Uploading ${#assets[@]} assets…"
+echo "[*] Uploading ${#pkg_assets[@]} packages, then ${#db_assets[@]} repo DB files…"
 
 if [[ "${PRERELEASE}" == true ]]; then
   NOTES="$(cat <<EOF
@@ -136,15 +136,18 @@ fi
 
 if gh release view "${TAG}" -R "${GH_REPO}" >/dev/null 2>&1; then
   echo "[*] Updating existing release ${TAG}"
-  gh release upload "${TAG}" "${assets[@]}" -R "${GH_REPO}" --clobber
+  # Upload packages first so sweetpotatos.db never points at an unuploaded file.
+  gh release upload "${TAG}" "${pkg_assets[@]}" -R "${GH_REPO}" --clobber
+  gh release upload "${TAG}" "${db_assets[@]}" -R "${GH_REPO}" --clobber
   gh release edit "${TAG}" -R "${GH_REPO}" --title "${TITLE}" --notes "${NOTES}" \
     "${edit_flags[@]}" >/dev/null
 else
   echo "[*] Creating release ${TAG}"
-  gh release create "${TAG}" "${assets[@]}" -R "${GH_REPO}" \
+  gh release create "${TAG}" "${pkg_assets[@]}" -R "${GH_REPO}" \
     --title "${TITLE}" \
     --notes "${NOTES}" \
     "${create_flags[@]}"
+  gh release upload "${TAG}" "${db_assets[@]}" -R "${GH_REPO}" --clobber
 fi
 
 echo "[+] Published to https://github.com/${GH_REPO}/releases/tag/${TAG}"
