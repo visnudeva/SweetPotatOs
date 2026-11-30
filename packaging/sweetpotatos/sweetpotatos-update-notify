@@ -342,7 +342,7 @@ cmd_applied_versions() {
 
   install -d "${STATE_DIR}"
   for i in "${show[@]}"; do
-    send_notice "SweetPotatOs updated" "${bodies[$i]}"$'\nClick to view full changelog.' 20000 || true
+    send_notice "SweetPotatOs updated" "${bodies[$i]}" 20000 || true
     if [[ -z "${highest}" ]] || version_newer "${versions[$i]}" "${highest}"; then
       highest="${versions[$i]}"
     fi

@@ -257,14 +257,53 @@ def panel_css(
             }}
             #hub-rail {{
               background-color: #{p['bg']};
+              border: none;
+            }}
+            #hub-rail-col {{
               border-right: 1px solid #{p['border']};
-              padding-right: 8px;
+              padding-right: 10px;
               margin-right: 4px;
+            }}
+            #hub-power-bar button {{
+              background-color: transparent;
+              border: 1px solid transparent;
+              padding: 4px 8px;
+              min-height: 26px;
+            }}
+            #hub-power-bar button:hover {{
+              background-color: #{p['hover']};
+              border-color: #{p['border']};
             }}
             #hub-page-title {{
               color: #{p['highlight']};
               font-weight: bold;
               font-size: 12pt;
+            }}
+            .spo-card {{
+              background-color: #{p['raised']};
+              border: 1px solid #{p['border']};
+              border-radius: {r}px;
+              padding: 10px 12px;
+            }}
+            .spo-card-head {{
+              color: #{p['highlight']};
+              font-weight: bold;
+              font-size: 8.5pt;
+              letter-spacing: 0.8px;
+              margin-bottom: 2px;
+            }}
+            .spo-row-title {{
+              color: #{p['fg']};
+              font-weight: bold;
+            }}
+            .spo-row-desc {{
+              color: #{p['muted']};
+              font-size: 8.5pt;
+            }}
+            .spo-row-sep {{
+              background-color: #{p['border']};
+              min-height: 1px;
+              margin: 4px 0;
             }}
             """.encode()
 

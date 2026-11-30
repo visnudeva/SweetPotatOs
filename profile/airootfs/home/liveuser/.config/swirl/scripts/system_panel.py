@@ -827,7 +827,7 @@ class SystemPanel(Gtk.Box):
     """Native System hub page: Wi-Fi, Bluetooth, Sound, Displays, Time."""
 
     def __init__(self, on_displays, on_sound_adv, on_wifi_adv, on_bt_adv):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -841,18 +841,35 @@ class SystemPanel(Gtk.Box):
         self._sound = SoundTab(on_sound_adv)
         self._displays = DisplaysTab(on_displays)
         self._time = TimeTab()
+        import power_panel as spo_power
+        self._power = spo_power.PowerPanel()
 
         self._stack.add_titled(self._wifi, "wifi", "Wi-Fi")
         self._stack.add_titled(self._bt, "bluetooth", "Bluetooth")
         self._stack.add_titled(self._sound, "sound", "Sound")
         self._stack.add_titled(self._displays, "displays", "Displays")
         self._stack.add_titled(self._time, "time", "Time")
+        self._stack.add_titled(self._power, "power", "Power")
+
+        switcher_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        switcher_card.get_style_context().add_class("spo-card")
+        switcher_card.set_valign(Gtk.Align.START)
+        switcher_card.set_size_request(104, -1)
 
         switcher = Gtk.StackSwitcher()
         switcher.set_stack(self._stack)
-        switcher.set_halign(Gtk.Align.START)
-        self.pack_start(switcher, False, False, 0)
-        self.pack_start(self._stack, True, True, 0)
+        switcher.set_orientation(Gtk.Orientation.VERTICAL)
+        switcher.set_valign(Gtk.Align.START)
+        switcher_card.pack_start(switcher, False, False, 0)
+
+        content_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        content_card.get_style_context().add_class("spo-card")
+        content_card.set_hexpand(True)
+        content_card.set_vexpand(True)
+        content_card.pack_start(self._stack, True, True, 0)
+
+        self.pack_start(switcher_card, False, False, 0)
+        self.pack_start(content_card, True, True, 0)
 
         self._stack.connect("notify::visible-child-name", self._on_sub_changed)
 
@@ -871,3 +888,9 @@ class SystemPanel(Gtk.Box):
             self._displays.refresh()
         elif name == "time":
             self._time.refresh()
+        elif name == "power":
+            self._power.refresh()
+
+    def show_tab(self, name: str):
+        self._stack.set_visible_child_name(name)
+        self.refresh_active()

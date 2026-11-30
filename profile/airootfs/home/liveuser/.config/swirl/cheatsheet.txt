@@ -2,7 +2,7 @@
   Mod = Super / Windows key
 
   Settings
-  Mod+,              SweetPotatOs Settings
+  Mod+,              Hub
 
   This page
   Esc or Mod+q         Close this window

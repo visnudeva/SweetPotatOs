@@ -39,21 +39,23 @@ SMART = ROOT / "sweetpotatos" / "smart-brightness" / "enabled"
 HOT_CORNER = ROOT / "sweetpotatos" / "hot-corner"
 WALL_MODE = ROOT / "sweetpotatos" / "wall-mode"
 LOGIN_TIP = ROOT / "sweetpotatos" / "login-tip"
-TITLE = "SweetPotatOs Settings"
+NO_HUB_BUTTON = ROOT / "sweetpotatos" / "no-hub-button"
+TITLE = "Hub"
 SITE_URL = "https://sweetpotatos.sourceforge.io/"
 
 PAGES = (
     ("desktop", "Desktop"),
     ("look", "Look"),
     ("system", "System"),
-    ("power", "Power"),
     ("apps", "SPO Apps"),
     ("extras", "Extra apps"),
-    ("help", "Help"),
+    ("help", "Resources"),
 )
 PAGE_KEYS = {key for key, _ in PAGES}
 PAGE_ALIASES = {
     "updates": "help",  # older deep-links / remembered page
+    "resources": "help",
+    "power": "system",
     "install": "extras",
     "addons": "extras",
 }
@@ -260,7 +262,7 @@ def open_tuber(*_args):
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
-        self.set_default_size(720, 560)
+        self.set_default_size(580, 560)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
@@ -313,10 +315,14 @@ class Settings(Gtk.Window):
         body.set_margin_top(12)
         outer.pack_start(body, True, True, 0)
 
+        rail_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        rail_col.set_name("hub-rail-col")
+        rail_col.set_size_request(132, -1)
+        body.pack_start(rail_col, False, False, 0)
+
         self._rail = Gtk.ListBox()
         self._rail.set_name("hub-rail")
         self._rail.set_selection_mode(Gtk.SelectionMode.SINGLE)
-        self._rail.set_size_request(120, -1)
         self._rail.set_valign(Gtk.Align.START)
         for key, label in PAGES:
             row = Gtk.ListBoxRow()
@@ -331,7 +337,26 @@ class Settings(Gtk.Window):
             self._rail.add(row)
             self._rail_rows[key] = row
         self._rail.connect("row-selected", self._on_rail_selected)
-        body.pack_start(self._rail, False, False, 0)
+        rail_col.pack_start(self._rail, True, True, 0)
+
+        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        rail_col.pack_start(sep, False, False, 2)
+
+        power_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        power_bar.set_name("hub-power-bar")
+        for label, icon, cmd in (
+            ("Lock", "\uf023", ["swaylock", "-f", "-C", str(Path.home() / ".config/swaylock/config")]),
+            ("Sleep", "\uf186", [str(SCRIPTS / "suspend.sh")]),
+            ("Log out", "\uf2f5", ["swaymsg", "exit"]),
+            ("Reboot", "\uf021", [str(SCRIPTS / "poweroff.sh"), "reboot"]),
+            ("Power off", "\uf011", [str(SCRIPTS / "poweroff.sh")]),
+        ):
+            btn = Gtk.Button(label=f"{icon}  {label}")
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.get_child().set_xalign(0)
+            btn.connect("clicked", self._on_power_action, cmd)
+            power_bar.pack_start(btn, False, False, 0)
+        rail_col.pack_end(power_bar, False, False, 0)
 
         page_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         page_col.set_hexpand(True)
@@ -352,7 +377,6 @@ class Settings(Gtk.Window):
         self._stack.add_named(self._build_desktop(), "desktop")
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
-        self._stack.add_named(self._build_power(), "power")
         self._stack.add_named(self._build_apps(), "apps")
         self._stack.add_named(self._build_install(), "extras")
         self._stack.add_named(self._build_help(), "help")
@@ -363,70 +387,139 @@ class Settings(Gtk.Window):
         box.set_vexpand(True)
         return box
 
-    def _build_look(self):
+    def _scrolled_sheet(self):
         box = self._page_box()
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_hexpand(True)
         scroll.set_vexpand(True)
         box.pack_start(scroll, True, True, 0)
+        sheet = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        sheet.set_margin_end(10)
+        sheet.set_valign(Gtk.Align.START)
+        scroll.add(sheet)
+        return box, sheet
 
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-        # Clearance so slider swatches are not covered by the vertical scrollbar.
-        inner.set_margin_end(14)
-        scroll.add(inner)
+    def _card(self, parent, title):
+        wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        head = Gtk.Label(label=title.upper())
+        head.get_style_context().add_class("spo-card-head")
+        head.set_xalign(0)
+        wrap.pack_start(head, False, False, 0)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        card.get_style_context().add_class("spo-card")
+        card._spo_rows = 0  # noqa: SLF001
+        wrap.pack_start(card, False, False, 0)
+        parent.pack_start(wrap, False, False, 0)
+        return card
 
+    def _card_row(self, card, title, desc, control):
+        if getattr(card, "_spo_rows", 0) > 0:
+            sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            sep.get_style_context().add_class("spo-row-sep")
+            card.pack_start(sep, False, False, 0)
+        card._spo_rows = getattr(card, "_spo_rows", 0) + 1  # noqa: SLF001
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        text.set_hexpand(True)
+        text.set_valign(Gtk.Align.CENTER)
+        lbl = Gtk.Label(label=title)
+        lbl.get_style_context().add_class("spo-row-title")
+        lbl.set_xalign(0)
+        text.pack_start(lbl, False, False, 0)
+        if desc:
+            sub = Gtk.Label(label=desc)
+            sub.get_style_context().add_class("spo-row-desc")
+            sub.set_xalign(0)
+            sub.set_line_wrap(True)
+            text.pack_start(sub, False, False, 0)
+        row.pack_start(text, True, True, 0)
+        control.set_valign(Gtk.Align.CENTER)
+        row.pack_end(control, False, False, 0)
+        card.pack_start(row, False, False, 0)
+        return control
+
+    def _switch_card_row(self, card, title, desc, handler):
+        sw = Gtk.Switch()
+        sw.connect("notify::active", handler)
+        return self._card_row(card, title, desc, sw)
+
+    def _action_card_row(self, card, title, desc, btn_label, handler, css_class=None):
+        btn = Gtk.Button.new_with_label(btn_label)
+        btn.set_size_request(104, -1)
+        if css_class:
+            btn.get_style_context().add_class(css_class)
+        btn.connect("clicked", handler)
+        return self._card_row(card, title, desc, btn)
+
+    def _build_look(self):
+        box, inner = self._scrolled_sheet()
+        theme_card = self._card(inner, "Theme & colors")
         self._themer = spo_hue.ThemerPanel(
             on_applied=self._on_themer_applied,
             show_title=False,
         )
-        inner.pack_start(self._themer, False, False, 0)
+        theme_card.pack_start(self._themer, False, False, 0)
 
-        # Wallpaper / Laniakea stay external apps for now (waypaper; Laniakea is GTK4).
-        extras = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        label = Gtk.Label(label="Wallpaper")
-        label.set_name("section")
-        label.set_xalign(0)
-        extras.pack_start(label, False, False, 0)
-        muted = Gtk.Label(
-            label="Waypaper picks a wallpaper; Laniakea generates one."
+        wall_card = self._card(inner, "Wallpaper")
+        self._action_card_row(
+            wall_card,
+            "Laniakea",
+            "Generate a custom flow-field wallpaper.",
+            "Open",
+            lambda *_: spawn("laniakea"),
         )
-        muted.set_name("muted")
-        muted.set_xalign(0)
-        muted.set_line_wrap(True)
-        extras.pack_start(muted, False, False, 0)
-        self._button_grid(
-            extras,
-            [
-                ("Waypaper", open_wallpaper),
-                ("Laniakea", lambda *_: spawn("laniakea")),
-            ],
-            columns=2,
+        self._action_card_row(
+            wall_card,
+            "Waypaper",
+            "Pick a wallpaper from your library.",
+            "Open",
+            open_wallpaper,
         )
-        inner.pack_start(extras, False, False, 0)
         return box
 
     def _build_desktop(self):
-        box = self._page_box()
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        content.set_valign(Gtk.Align.START)
-        muted = Gtk.Label(label="Compositor and session toggles.")
-        muted.set_name("muted")
-        muted.set_xalign(0)
-        content.pack_start(muted, False, False, 0)
-        self.sw_frames = self._switch_row(content, "Corners and gaps", self._on_frames)
-        self.sw_hot = self._switch_row(
-            content, "Overview hot corner", self._on_hot_corner
+        box, sheet = self._scrolled_sheet()
+        comp = self._card(sheet, "Compositor")
+        self.sw_frames = self._switch_card_row(
+            comp,
+            "Corners and gaps",
+            "Rounded frames, gaps, and floating bar (Mod+Ctrl+g).",
+            self._on_frames,
+        )
+        self.sw_hot = self._switch_card_row(
+            comp,
+            "Overview hot corner",
+            "Top-left screen corner opens overview (Mod+Ctrl+h).",
+            self._on_hot_corner,
         )
         if wall_lab_available():
-            self.sw_wall = self._switch_row(
-                content, "Wall (2D grid + zoom)", self._on_wall_mode
+            self.sw_wall = self._switch_card_row(
+                comp,
+                "Wall (2D grid + zoom)",
+                "Experimental 2D workspace wall.",
+                self._on_wall_mode,
             )
-        self.sw_smart = self._switch_row(content, "Smart Brightness", self._on_smart)
-        self.sw_login = self._switch_row(
-            content, "Open Settings at login", self._on_open_at_login
+
+        sess = self._card(sheet, "Session & bar")
+        self.sw_smart = self._switch_card_row(
+            sess,
+            "Smart Brightness",
+            "Raise backlight during fullscreen video (Mod+Ctrl+b).",
+            self._on_smart,
         )
-        box.pack_start(content, True, True, 0)
+        self.sw_caffeine = self._switch_card_row(
+            sess,
+            "Caffeine",
+            "Keep screen awake and skip idle lock/suspend.",
+            self._on_caffeine,
+        )
+        self.sw_hub_btn = self._switch_card_row(
+            sess,
+            "Hub button on topbar",
+            "Show the potato kanji button at the start of the bar.",
+            self._on_hub_button,
+        )
         return box
 
     def _build_system(self):
@@ -447,42 +540,22 @@ class Settings(Gtk.Window):
         return box
 
     def _build_apps(self):
-        box = self._page_box()
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-        content.set_valign(Gtk.Align.START)
-
-        intro = Gtk.Label(label="First-party SweetPotatOs apps.")
-        intro.set_name("muted")
-        intro.set_xalign(0)
-        content.pack_start(intro, False, False, 0)
-
-        spore_title = Gtk.Label(label="Spore")
-        spore_title.set_name("section")
-        spore_title.set_xalign(0)
-        content.pack_start(spore_title, False, False, 0)
-        spore_desc = Gtk.Label(
-            label="TUI web radio and local music player (Mod+r)."
+        box, sheet = self._scrolled_sheet()
+        card = self._card(sheet, "First-party apps")
+        self._action_card_row(
+            card,
+            "Spore",
+            "TUI web radio and local music player (Mod+r).",
+            "Open",
+            open_spore,
         )
-        spore_desc.set_name("muted")
-        spore_desc.set_xalign(0)
-        spore_desc.set_line_wrap(True)
-        content.pack_start(spore_desc, False, False, 0)
-        content.pack_start(self._button("Open Spore", open_spore), False, False, 0)
-
-        tuber_title = Gtk.Label(label="tuber")
-        tuber_title.set_name("section")
-        tuber_title.set_xalign(0)
-        content.pack_start(tuber_title, False, False, 0)
-        tuber_desc = Gtk.Label(
-            label="TUI BitTorrent client for magnets and .torrent files (Mod+t)."
+        self._action_card_row(
+            card,
+            "tuber",
+            "TUI BitTorrent client for magnets and .torrent files (Mod+t).",
+            "Open",
+            open_tuber,
         )
-        tuber_desc.set_name("muted")
-        tuber_desc.set_xalign(0)
-        tuber_desc.set_line_wrap(True)
-        content.pack_start(tuber_desc, False, False, 0)
-        content.pack_start(self._button("Open tuber", open_tuber), False, False, 0)
-
-        box.pack_start(content, True, True, 0)
         return box
 
     def _build_install(self):
@@ -492,39 +565,48 @@ class Settings(Gtk.Window):
         return box
 
     def _build_help(self):
-        box = self._page_box()
-        self._cheatsheet = spo_cheatsheet.CheatsheetPanel(show_close_hint=False)
-        box.pack_start(self._cheatsheet, True, True, 0)
-
-        actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        label = Gtk.Label(label="Project")
-        label.set_name("section")
-        label.set_xalign(0)
-        actions.pack_start(label, False, False, 0)
-        help_grid = self._button_grid(
-            actions,
-            [
-                ("Update", open_updates),
-                ("Pruning", lambda *_a: open_pruning(self)),
-                ("Website", open_website),
-            ],
-            columns=3,
+        box, sheet = self._scrolled_sheet()
+        proj = self._card(sheet, "Project")
+        self._action_card_row(
+            proj,
+            "Update",
+            "Pull desktop and channel package updates.",
+            "Update",
+            open_updates,
+            css_class="spo-update",
         )
-        for child in help_grid.get_children():
-            if isinstance(child, Gtk.Button) and child.get_label() == "Update":
-                child.get_style_context().add_class("spo-update")
-                break
-        box.pack_start(actions, False, False, 0)
+        self._action_card_row(
+            proj,
+            "Pruning",
+            "Restore shipped desktop config (keeps user keybinds).",
+            "Pruning",
+            lambda *_a: open_pruning(self),
+        )
+        self._action_card_row(
+            proj,
+            "Website",
+            "Open sweetpotatos.sourceforge.io in your browser.",
+            "Open",
+            open_website,
+        )
+
+        keys = self._card(sheet, "Keybinds")
+        self._cheatsheet = spo_cheatsheet.CheatsheetPanel(show_close_hint=False)
+        self._cheatsheet.set_size_request(-1, 260)
+        keys.pack_start(self._cheatsheet, True, True, 0)
         return box
 
     def _button(self, label, handler):
         button = Gtk.Button.new_with_label(label)
-        button.set_hexpand(True)
+        button.set_hexpand(False)
+        button.set_halign(Gtk.Align.START)
+        button.set_size_request(128, -1)
         button.connect("clicked", handler)
         return button
 
     def _button_grid(self, parent, items, columns=2):
         grid = Gtk.Grid()
+        grid.set_halign(Gtk.Align.START)
         grid.set_column_homogeneous(True)
         grid.set_column_spacing(8)
         grid.set_row_spacing(6)
@@ -583,6 +665,15 @@ class Settings(Gtk.Window):
         if key and key != self._page:
             self.show_page(key)
 
+    def _on_power_action(self, _btn, cmd):
+        self.destroy()
+        subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
     def _on_map(self, _widget, _event):
         # Re-apply after realize/show_all so stack content matches the rail.
         self.show_page(self._page, persist=False)
@@ -639,7 +730,8 @@ class Settings(Gtk.Window):
         if self.sw_wall is not None:
             self._set_switch(self.sw_wall, wall_mode_on())
         self._set_switch(self.sw_smart, smart_on())
-        self._set_switch(self.sw_login, open_at_login_on())
+        self._set_switch(self.sw_caffeine, spo_power.caffeine_on())
+        self._set_switch(self.sw_hub_btn, not NO_HUB_BUTTON.exists())
         self._apply_css(spo_ui.theme_mode(ROOT))
 
     def _tick(self):
@@ -657,6 +749,25 @@ class Settings(Gtk.Window):
         if self._setting:
             return
         run_script("hot-corner.sh", "on" if switch.get_active() else "off")
+
+    def _on_hub_button(self, switch, _pspec):
+        if self._setting:
+            return
+        if switch.get_active():
+            NO_HUB_BUTTON.unlink(missing_ok=True)
+        else:
+            NO_HUB_BUTTON.parent.mkdir(parents=True, exist_ok=True)
+            NO_HUB_BUTTON.touch()
+        subprocess.Popen(
+            ["swaymsg", "reload"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def _on_caffeine(self, switch, _pspec):
+        if self._setting:
+            return
+        run_script("caffeine.sh", "on" if switch.get_active() else "off")
 
     def _on_wall_mode(self, switch, _pspec):
         if self._setting:

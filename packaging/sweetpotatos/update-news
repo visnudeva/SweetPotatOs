@@ -1,3 +1,33 @@
+@2026.10.3-320
+What changed: Settings is now Hub with a redesigned card layout across every tab, a clickable potato kanji button on the topbar (on by default, toggle in Desktop), Power moved under System, Caffeine in Desktop, and power actions in the rail. Hub no longer auto-opens at login. Log out once after updating.
+
+@2026.10.3-319
+What changed: Updated System and Extra apps tabs in Hub with the same Ryoku-style grouped SettingCards and SettingRows.
+
+@2026.10.3-318
+What changed: Redesigned Hub with Ryoku-style grouped SettingCards and consistent SettingRows across Desktop, Look, SPO Apps, and Resources.
+
+@2026.10.3-317
+What changed: Hub action buttons in Look, SPO Apps, and Resources now match the compact 128px power button size.
+
+@2026.10.3-316
+What changed: Smaller topbar Hub kanji button and cleaner update output (notification stays clickable without extra terminal text).
+
+@2026.10.3-315
+What changed: Compact Hub layout — narrower window, vertical Look/Resources/System buttons, and compact SPO Apps buttons.
+
+@2026.10.3-314
+What changed: Topbar Hub button uses custom hubwhite/hubblack kanji PNGs (adapts to dark/light themes) and toggles Hub open/closed on click. Log out once after updating.
+
+@2026.10.3-313
+What changed: Moved Power into System → Power and moved the Caffeine toggle into Desktop for quicker access.
+
+@2026.10.3-312
+What changed: Settings is now Hub, Help tab is Resources, Desktop tab adds a toggle for the topbar Hub button, and the 芋 kanji uses SweetPotato Imo Draw. Log out once after updating.
+
+@2026.10.3-311
+What changed: Status bar adds a white potato kanji (芋) start button on the left that opens Settings; Settings rail adds Lock, Sleep, Log out, Reboot, and Power off buttons at the bottom. Log out once after updating.
+
 @2026.10.3-310
 What changed: Update notifications are now clickable — click the notification to open the full changelog in your browser.
 

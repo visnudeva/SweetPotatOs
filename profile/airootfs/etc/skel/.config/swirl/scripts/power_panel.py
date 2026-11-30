@@ -137,57 +137,56 @@ class PowerPanel(Gtk.Box):
         scroll.set_vexpand(True)
         self.pack_start(scroll, True, True, 0)
 
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-        inner.set_margin_end(14)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        inner.set_margin_end(6)
+        inner.set_valign(Gtk.Align.START)
         scroll.add(inner)
 
-        intro = Gtk.Label(
-            label="Idle lock and sleep use swayidle. Lid close still sleeps via logind."
-        )
-        intro.set_name("muted")
-        intro.set_xalign(0)
-        intro.set_line_wrap(True)
-        inner.pack_start(intro, False, False, 0)
+        idle_head = Gtk.Label(label="IDLE")
+        idle_head.get_style_context().add_class("spo-card-head")
+        idle_head.set_xalign(0)
+        inner.pack_start(idle_head, False, False, 0)
 
-        idle_title = Gtk.Label(label="Idle")
-        idle_title.set_name("section")
-        idle_title.set_xalign(0)
-        inner.pack_start(idle_title, False, False, 0)
-
-        self.sw_caffeine = self._switch_row(inner, "Caffeine (keep awake)", self._on_caffeine)
-
-        self._lock = self._combo_row(inner, "Lock screen after", LOCK_CHOICES)
+        self._lock = self._combo_row(inner, "Lock screen", "After inactivity", LOCK_CHOICES)
         self._lock.connect("changed", self._on_timeouts)
-        self._sleep = self._combo_row(inner, "Suspend after", SLEEP_CHOICES)
+
+        sep1 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        sep1.get_style_context().add_class("spo-row-sep")
+        inner.pack_start(sep1, False, False, 0)
+
+        self._sleep = self._combo_row(inner, "Suspend", "Total idle time", SLEEP_CHOICES)
         self._sleep.connect("changed", self._on_timeouts)
 
-        hint = Gtk.Label(
-            label="Suspend after is total idle time (usually longer than lock). "
-            "Caffeine skips both until you turn it off."
-        )
-        hint.set_name("muted")
-        hint.set_xalign(0)
-        hint.set_line_wrap(True)
-        inner.pack_start(hint, False, False, 0)
+        sep2 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        sep2.get_style_context().add_class("spo-row-sep")
+        inner.pack_start(sep2, False, False, 0)
 
-        profile_title = Gtk.Label(label="Power profile")
-        profile_title.set_name("section")
-        profile_title.set_xalign(0)
-        inner.pack_start(profile_title, False, False, 0)
+        profile_head = Gtk.Label(label="POWER PROFILE")
+        profile_head.get_style_context().add_class("spo-card-head")
+        profile_head.set_xalign(0)
+        inner.pack_start(profile_head, False, False, 0)
 
         self._profile = Gtk.ComboBoxText()
-        self._profile.set_hexpand(True)
+        self._profile.set_size_request(130, -1)
+        self._profile.set_valign(Gtk.Align.CENTER)
         self._profile.connect("changed", self._on_profile)
-        prow = Gtk.Box(spacing=8)
+        prow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        ptext = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        ptext.set_hexpand(True)
         plbl = Gtk.Label(label="Mode")
+        plbl.get_style_context().add_class("spo-row-title")
         plbl.set_xalign(0)
-        plbl.set_size_request(160, -1)
-        prow.pack_start(plbl, False, False, 0)
-        prow.pack_start(self._profile, True, True, 0)
+        pdesc = Gtk.Label(label="CPU power profile")
+        pdesc.get_style_context().add_class("spo-row-desc")
+        pdesc.set_xalign(0)
+        ptext.pack_start(plbl, False, False, 0)
+        ptext.pack_start(pdesc, False, False, 0)
+        prow.pack_start(ptext, True, True, 0)
+        prow.pack_end(self._profile, False, False, 0)
         inner.pack_start(prow, False, False, 0)
 
         self._status = Gtk.Label(label="")
-        self._status.set_name("muted")
+        self._status.get_style_context().add_class("spo-row-desc")
         self._status.set_xalign(0)
         self._status.set_line_wrap(True)
         inner.pack_start(self._status, False, False, 0)
@@ -207,17 +206,25 @@ class PowerPanel(Gtk.Box):
         parent.pack_start(row, False, False, 0)
         return switch
 
-    def _combo_row(self, parent, label, choices):
-        row = Gtk.Box(spacing=8)
+    def _combo_row(self, parent, label, desc, choices):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        tbox.set_hexpand(True)
         text = Gtk.Label(label=label)
+        text.get_style_context().add_class("spo-row-title")
         text.set_xalign(0)
-        text.set_size_request(160, -1)
+        sub = Gtk.Label(label=desc)
+        sub.get_style_context().add_class("spo-row-desc")
+        sub.set_xalign(0)
+        tbox.pack_start(text, False, False, 0)
+        tbox.pack_start(sub, False, False, 0)
         combo = Gtk.ComboBoxText()
         for name, _sec in choices:
             combo.append_text(name)
-        combo.set_hexpand(True)
-        row.pack_start(text, False, False, 0)
-        row.pack_start(combo, True, True, 0)
+        combo.set_size_request(130, -1)
+        combo.set_valign(Gtk.Align.CENTER)
+        row.pack_start(tbox, True, True, 0)
+        row.pack_end(combo, False, False, 0)
         parent.pack_start(row, False, False, 0)
         combo._spo_choices = choices  # noqa: SLF001
         return combo
@@ -232,7 +239,6 @@ class PowerPanel(Gtk.Box):
     def refresh(self):
         self._setting = True
         try:
-            self.sw_caffeine.set_active(caffeine_on())
             lock_sec, sleep_sec = read_power()
             self._lock.set_active(_choice_index(LOCK_CHOICES, lock_sec))
             self._sleep.set_active(_choice_index(SLEEP_CHOICES, sleep_sec))

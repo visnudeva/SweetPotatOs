@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=sweetpotatos
 pkgver=2026.10.3
-pkgrel=310
+pkgrel=320
 pkgdesc='SweetPotatOs system branding, hooks, helpers, and update channel'
 arch=('any')
 url='https://github.com/visnudeva/SweetPotatOs'
@@ -115,6 +115,12 @@ package() {
     "${pkgdir}/usr/local/share/sweetpotatos/KanjiPink.png"
   install -Dm644 "${files}/usr/local/share/sweetpotatos/KanjiUbe.png" \
     "${pkgdir}/usr/local/share/sweetpotatos/KanjiUbe.png"
+  install -Dm644 "${files}/usr/local/share/sweetpotatos/hubblack.png" \
+    "${pkgdir}/usr/local/share/sweetpotatos/hubblack.png"
+  install -Dm644 "${files}/usr/local/share/sweetpotatos/hubwhite.png" \
+    "${pkgdir}/usr/local/share/sweetpotatos/hubwhite.png"
+  install -Dm644 "${skel}/swirl/scripts/SweetPotatoImoDraw.otf" \
+    "${pkgdir}/usr/share/fonts/sweetpotato/SweetPotatoImoDraw.otf"
   # These three paths already exist on installed systems from the ISO, and
   # pacman refuses to claim them. Keep the art here and copy it in post_upgrade.
   install -Dm644 "${files}/usr/share/icons/hicolor/256x256/apps/sweetpotatos.png" \

@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Open SweetPotatOs Settings (Mod+,).
+# Open Hub (Mod+,).
 # Deep-link a page: sweetpotatos-settings open look|desktop|system|apps|help
+if [[ "${1:-}" == "--toggle" ]]; then
+  if pkill -f 'swirl/scripts/settings\.py' 2>/dev/null; then
+    exit 0
+  fi
+  shift
+fi
 script="${HOME}/.config/swirl/scripts/settings.py"
 if [[ ! -f "${script}" ]]; then
   script=/usr/share/sweetpotato/config/swirl/scripts/settings.py

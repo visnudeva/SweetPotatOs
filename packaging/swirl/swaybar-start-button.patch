@@ -1,0 +1,146 @@
+diff --git a/swaybar/render.c b/swaybar/render.c
+index 66450a3..4a19178 100644
+--- a/swaybar/render.c
++++ b/swaybar/render.c
+@@ -1,9 +1,12 @@
+ #include <assert.h>
+ #include <linux/input-event-codes.h>
+ #include <limits.h>
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <stdint.h>
+ #include <string.h>
++#include <sys/wait.h>
++#include <unistd.h>
+ #include "cairo_util.h"
+ #include "pango.h"
+ #include "pool-buffer.h"
+@@ -736,6 +739,117 @@ static uint32_t render_binding_mode_indicator(struct render_context *ctx,
+ 	return size.height;
+ }
+ 
++static bool hub_button_enabled(void) {
++	const char *home = getenv("HOME");
++	if (!home || !home[0]) {
++		return true;
++	}
++	char path[512];
++	int n = snprintf(path, sizeof(path),
++			"%s/.config/sweetpotatos/no-hub-button", home);
++	if (n <= 0 || (size_t)n >= sizeof(path)) {
++		return true;
++	}
++	return access(path, F_OK) != 0;
++}
++
++static enum hotspot_event_handling start_button_hotspot_callback(
++		struct swaybar_output *output, struct swaybar_hotspot *hotspot,
++		double x, double y, uint32_t button, bool released, void *data) {
++	if (button != BTN_LEFT) {
++		return HOTSPOT_PROCESS;
++	}
++	if (released) {
++		return HOTSPOT_IGNORE;
++	}
++	pid_t pid = fork();
++	if (pid == 0) {
++		setsid();
++		pid_t pid2 = fork();
++		if (pid2 == 0) {
++			execl("/usr/local/bin/sweetpotatos-settings",
++					"sweetpotatos-settings", "--toggle", (char *)NULL);
++			execlp("sweetpotatos-settings",
++					"sweetpotatos-settings", "--toggle", (char *)NULL);
++			_exit(127);
++		}
++		_exit(0);
++	} else if (pid > 0) {
++		waitpid(pid, NULL, 0);
++	}
++	return HOTSPOT_IGNORE;
++}
++
++static uint32_t render_start_button(struct render_context *ctx, double *x) {
++	if (!hub_button_enabled()) {
++		return 0;
++	}
++	struct swaybar_output *output = ctx->output;
++	struct swaybar_config *config = output->bar->config;
++	cairo_t *cairo = ctx->cairo;
++
++	uint32_t bg = config->colors.background;
++	double r = ((bg >> 24) & 0xff) / 255.0;
++	double g = ((bg >> 16) & 0xff) / 255.0;
++	double b = ((bg >> 8) & 0xff) / 255.0;
++	bool is_light = (0.299 * r + 0.587 * g + 0.114 * b) > 0.5;
++	const char *png_path = is_light
++			? "/usr/local/share/sweetpotatos/hubblack.png"
++			: "/usr/local/share/sweetpotatos/hubwhite.png";
++
++	cairo_surface_t *img = cairo_image_surface_create_from_png(png_path);
++	double pad = 5.0;
++	double target_h = output->height > 12 ? (double)(output->height - 10) : (double)(output->height > 4 ? output->height - 4 : output->height);
++	double btn_width = target_h + pad * 2.0;
++
++	if (img && cairo_surface_status(img) == CAIRO_STATUS_SUCCESS) {
++		int iw = cairo_image_surface_get_width(img);
++		int ih = cairo_image_surface_get_height(img);
++		if (iw > 0 && ih > 0) {
++			double scale = target_h / (double)ih;
++			double draw_w = (double)iw * scale;
++			btn_width = draw_w + pad * 2.0;
++			double y = ((double)output->height - target_h) / 2.0;
++			cairo_save(cairo);
++			cairo_translate(cairo, *x + pad, y);
++			cairo_scale(cairo, scale, scale);
++			cairo_set_source_surface(cairo, img, 0, 0);
++			cairo_pattern_set_filter(cairo_get_source(cairo), CAIRO_FILTER_BEST);
++			cairo_paint(cairo);
++			cairo_restore(cairo);
++		}
++		cairo_surface_destroy(img);
++	} else {
++		if (img) {
++			cairo_surface_destroy(img);
++		}
++		double text_y = 0;
++		int text_width = 0, text_height = 0;
++		text_ink_center_y(cairo, config->font_description, false, "芋",
++				output->height, &text_y, &text_width, &text_height);
++		btn_width = text_width + pad * 2.0;
++		cairo_set_source_rgba(cairo, is_light ? 0.0 : 1.0,
++				is_light ? 0.0 : 1.0, is_light ? 0.0 : 1.0, 1.0);
++		cairo_move_to(cairo, *x + pad, text_y);
++		render_text(cairo, config->font_description, 1, false, "%s", "芋");
++	}
++
++	struct swaybar_hotspot *hotspot = calloc(1, sizeof(struct swaybar_hotspot));
++	if (hotspot) {
++		hotspot->x = *x;
++		hotspot->y = 0;
++		hotspot->width = btn_width;
++		hotspot->height = output->height;
++		hotspot->callback = start_button_hotspot_callback;
++		hotspot->destroy = NULL;
++		hotspot->data = NULL;
++		wl_list_insert(&output->hotspots, &hotspot->link);
++	}
++
++	*x += btn_width + 4.0;
++	return output->height;
++}
++
+ static enum hotspot_event_handling workspace_hotspot_callback(
+ 		struct swaybar_output *output, struct swaybar_hotspot *hotspot,
+ 		double x, double y, uint32_t button, bool released, void *data) {
+@@ -915,6 +1029,10 @@ static uint32_t render_to_cairo(struct render_context *ctx) {
+ 	if (config->border_radius > 0) {
+ 		x += 8;
+ 	}
++	{
++		uint32_t h = render_start_button(ctx, &x);
++		max_height = h > max_height ? h : max_height;
++	}
+ 	if (config->workspace_buttons) {
+ 		struct swaybar_workspace *ws;
+ 		wl_list_for_each(ws, &output->workspaces, link) {
