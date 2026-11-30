@@ -63,32 +63,32 @@
 
   <main>
     <div class="banner-row">
-      <div class="rolling-note" data-i18n-aria="changelog.rolling.aria" aria-label="Fifth Harvest changes on the update channel">
-        <p data-i18n-html="changelog.rolling1">Desktop changes below are already live for <strong>Fourth Harvest</strong></p>
+      <div class="rolling-note" data-i18n-aria="changelog.rolling.aria" aria-label="Sixth Harvest changes on the update channel">
+        <p data-i18n-html="changelog.rolling1">Desktop changes below are already live for <strong>Fifth Harvest</strong></p>
         <p data-i18n-html="changelog.rolling2">via Settings → Updates (<code>Mod+,</code>) or <code>sudo sweetpotatos-update</code></p>
-        <p data-i18n="changelog.rolling3">No need to wait for the Fifth Harvest ISO.</p>
+        <p data-i18n="changelog.rolling3">No need to wait for the Sixth Harvest ISO.</p>
       </div>
       <div class="banner-stack">
-        <aside class="countdown out" data-i18n-aria="changelog.out.aria" aria-label="Fourth Harvest released">
+        <aside class="countdown out" data-i18n-aria="changelog.out.aria" aria-label="Fifth Harvest released">
           <p class="countdown-label" data-i18n-html="changelog.out.label">
-            <strong>Fourth Harvest</strong> ISO
+            <strong>Fifth Harvest</strong> ISO
           </p>
           <p class="countdown-days" data-i18n="changelog.out.now">Out now</p>
           <p class="countdown-sub">
-            <span data-i18n="changelog.out.sub">Released 28 October 2026 ·</span>
-            <a href="https://sourceforge.net/projects/sweetpotatos/files/2026.11_Fourth_Harvest/" data-i18n="nav.download">Download</a>
+            <span data-i18n="changelog.out.sub">Released 30 November 2026 ·</span>
+            <a href="https://sourceforge.net/projects/sweetpotatos/files/2026.12_Fifth_Harvest/" data-i18n="nav.download">Download</a>
           </p>
         </aside>
         <aside
           class="countdown"
-          id="fifth-harvest-countdown"
+          id="sixth-harvest-countdown"
           aria-live="polite"
-          data-release="2026-12-01">
-          <p class="countdown-label" data-i18n-html="changelog.fifth.label">
-            <strong>Fifth Harvest</strong> ISO — planned release
+          data-release="2027-01-01">
+          <p class="countdown-label" data-i18n-html="changelog.sixth.label">
+            <strong>Sixth Harvest</strong> ISO — planned release
           </p>
           <p class="countdown-days" id="countdown-days"><span>about</span> — <span>days left</span></p>
-          <p class="countdown-sub">December 2026</p>
+          <p class="countdown-sub" data-i18n="changelog.sixth.sub">January 2027</p>
         </aside>
       </div>
     </div>
@@ -96,7 +96,8 @@
     <nav class="toc" data-i18n-aria="changelog.toc" aria-label="Releases">
       <h2 data-i18n="changelog.toc">Releases</h2>
       <ol>
-        <li><a href="#fifth-harvest" data-i18n="changelog.toc.fifth">2026.12 — Fifth Harvest</a> <span data-i18n="changelog.planned">(planned ISO)</span></li>
+        <li><a href="#sixth-harvest" data-i18n="changelog.toc.sixth">2027.01 — Sixth Harvest</a> <span data-i18n="changelog.planned">(planned ISO)</span></li>
+        <li><a href="#fifth-harvest" data-i18n="changelog.toc.fifth">2026.12 — Fifth Harvest</a></li>
         <li><a href="#fourth-harvest" data-i18n="changelog.toc.fourth">2026.11 — Fourth Harvest</a></li>
         <li><a href="#third-harvest" data-i18n="changelog.toc.third">2026.10 — Third Harvest</a></li>
         <li><a href="#second-harvest" data-i18n="changelog.toc.second">2026.09 — Second Harvest</a></li>
@@ -104,17 +105,33 @@
       </ol>
     </nav>
 
-    <details class="release" id="fifth-harvest" open>
+    <details class="release" id="sixth-harvest" open>
       <summary>
         <span class="release-heading">
-          <h2 data-i18n="changelog.name.fifth">Fifth Harvest</h2>
-          <p class="meta" data-i18n-html="changelog.fifth.meta">
-            Planned ISO <strong>December 2026</strong> · Desktop changes will ship on the <code>sweetpotatos-update</code> channel for Fourth Harvest installs
+          <h2 data-i18n="changelog.name.sixth">Sixth Harvest</h2>
+          <p class="meta" data-i18n-html="changelog.sixth.meta">
+            Planned ISO <strong>January 2027</strong> · Desktop changes will ship on the <code>sweetpotatos-update</code> channel for Fifth Harvest installs
           </p>
         </span>
         <span class="expand-btn" aria-hidden="true"><span class="when-closed" data-i18n="changelog.expand">Expand</span><span class="when-open" data-i18n="changelog.collapse">Collapse</span></span>
       </summary>
       <ul>
+        <li data-i18n-html="changelog.sixth.1">Planned ISO window — exact day may shift a little; watch the countdown above.</li>
+      </ul>
+    </details>
+
+    <details class="release" id="fifth-harvest" open>
+      <summary>
+        <span class="release-heading">
+          <h2 data-i18n="changelog.name.fifth">Fifth Harvest</h2>
+          <p class="meta" data-i18n-html="changelog.fifth.meta">
+            Released <strong>30 November 2026</strong> · ISO <code>Sweetpotatos_2026.12_Fifth_Harvest.iso</code> · Files folder <code>2026.12_Fifth_Harvest</code>
+          </p>
+        </span>
+        <span class="expand-btn" aria-hidden="true"><span class="when-closed" data-i18n="changelog.expand">Expand</span><span class="when-open" data-i18n="changelog.collapse">Collapse</span></span>
+      </summary>
+      <ul>
+        <li data-i18n-html="changelog.fifth.59"><strong>Live ISO</strong> no longer opens Settings on login. Calamares tiles (not floating) so the install confirm dialog cannot hide behind the main window.</li>
         <li data-i18n-html="changelog.fifth.58"><strong>Settings → Power</strong> sets idle lock and suspend timeouts (default lock 5 minutes, suspend 15 minutes), caffeine, and the power profile. The session now sleeps after idle instead of only locking. Live ISO still starts with caffeine on so install is not interrupted. Run <code>sudo sweetpotatos-update</code>, then log out once or Mod+Shift+c.</li>
         <li data-i18n-html="changelog.fifth.57">Clarified that half-resolution wallpapers in the package keep <strong>full originals in the theme repo</strong>. Settings → Extra apps and the leaner ISO defaults are unchanged from the previous update. Run <code>sudo sweetpotatos-update</code>.</li>
         <li data-i18n-html="changelog.fifth.56"><strong>Settings → Extra apps</strong> installs or removes optional packages kept off the ISO (LocalSend, yt-dlp, Inkscape, GIMP, Audacity, AbiWord, Disks, Disk Usage Analyzer, Calculator, color picker). Default apps on the site list <strong>PDF EPUB CBZ</strong> for mupdf; LocalSend is no longer a default. Next ISO also drops yt-dlp from the base image and ships half-resolution wallpapers in the package (full originals stay in the theme repo). Run <code>sudo sweetpotatos-update</code>, then log out once or Mod+Shift+c.</li>
@@ -346,11 +363,11 @@
   </script>
   <script>
     (function () {
-      var box = document.getElementById("fifth-harvest-countdown");
+      var box = document.getElementById("sixth-harvest-countdown");
       var daysEl = document.getElementById("countdown-days");
       if (!box || !daysEl) return;
 
-      var releaseIso = box.getAttribute("data-release") || "2026-12-01";
+      var releaseIso = box.getAttribute("data-release") || "2027-01-01";
       var parts = releaseIso.split("-").map(Number);
       var release = new Date(parts[0], parts[1] - 1, parts[2]);
       release.setHours(0, 0, 0, 0);
@@ -386,7 +403,7 @@
             t("changelog.today", "today") + "</span>";
         } else {
           daysEl.textContent = t("changelog.out.now", "Out now");
-          if (sub) sub.textContent = t("changelog.releasedDec", "Released December 2026");
+          if (sub) sub.textContent = t("changelog.releasedJan", "Released January 2027");
         }
       }
 
