@@ -197,8 +197,14 @@ spo_pkgbuild_regen_sums() {
   local dir="$1"
   (
     cd "${dir}"
-    # Drop old sums so -g rewrites them cleanly.
-    sed -i -E '/^sha256sums(_[a-z0-9]+)?=/,/^\)/d' PKGBUILD
+    # Drop old sums (single-line or multi-line) so -g rewrites them cleanly.
+    python3 - <<'PY'
+from pathlib import Path
+import re
+p = Path("PKGBUILD")
+text = re.sub(r'^sha256sums(?:_[a-z0-9_]+)?=\([^)]*\)\n?', '', p.read_text(), flags=re.M)
+p.write_text(text)
+PY
     local sums
     sums="$(makepkg -g 2>/dev/null)"
     [[ -n "${sums}" ]] || spo_die "makepkg -g failed in ${dir}"

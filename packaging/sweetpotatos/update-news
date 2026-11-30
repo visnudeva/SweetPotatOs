@@ -1,4 +1,5 @@
-@2026.10.3-307
+@2026.10.3-308
+Channel app refresh: Shelly 3.4.2, LocalSend 1.19.0.@2026.10.3-307
 What changed: Live ISO no longer opens Settings on login. Calamares tiles (not floating) so the install confirm dialog cannot hide behind the main window. Log out once or Mod+Shift+c after updating.
 
 @2026.10.3-306

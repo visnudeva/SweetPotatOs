@@ -20,12 +20,15 @@ CANDIDATES=(
   laniakea
   swaylock-effects
   shelly-bin
-  localsend-bin
   brave-origin-bin
   waypaper
   yay-bin
   python-screeninfo
   python-imageio-ffmpeg
+)
+# Optional packages on [sweetpotatos]: upgrade only if already installed (never auto-install).
+OPTIONAL_UPGRADE=(
+  localsend-bin
 )
 
 usage() {
@@ -169,6 +172,11 @@ if [[ "${check_only}" == 1 ]]; then
       to_touch+=("${REPO_NAME}/${pkg}")
     fi
   done
+  for pkg in "${OPTIONAL_UPGRADE[@]}"; do
+    if pacman -Q "${pkg}" >/dev/null 2>&1 && pacman -Si "${REPO_NAME}/${pkg}" >/dev/null 2>&1; then
+      to_touch+=("${REPO_NAME}/${pkg}")
+    fi
+  done
   if ((${#to_touch[@]} == 0)); then
     exit 0
   fi
@@ -182,6 +190,11 @@ pacman -Sy --noconfirm
 to_touch=()
 for pkg in "${CANDIDATES[@]}"; do
   if pacman -Si "${REPO_NAME}/${pkg}" >/dev/null 2>&1; then
+    to_touch+=("${REPO_NAME}/${pkg}")
+  fi
+done
+for pkg in "${OPTIONAL_UPGRADE[@]}"; do
+  if pacman -Q "${pkg}" >/dev/null 2>&1 && pacman -Si "${REPO_NAME}/${pkg}" >/dev/null 2>&1; then
     to_touch+=("${REPO_NAME}/${pkg}")
   fi
 done

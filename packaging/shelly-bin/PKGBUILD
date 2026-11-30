@@ -3,8 +3,8 @@
 # Flatpak backend package omitted (SweetPotatOs ships no Flatpak).
 # Upstream: https://github.com/Seafoam-Labs/Shelly-ALPM
 pkgname=shelly-bin
-pkgver=3.2.0
-pkgrel=2
+pkgver=3.4.2
+pkgrel=1
 pkgdesc="Shelly: A Modern Arch Package Manager (prebuilt binary)"
 arch=('x86_64')
 url="https://github.com/Seafoam-Labs/Shelly-ALPM"
@@ -41,11 +41,9 @@ source=(
   "shelly-updates-symbolic-${pkgver}.svg::https://raw.githubusercontent.com/Seafoam-Labs/Shelly-ALPM/v${pkgver}/assets/shelly-updates-symbolic.svg"
   "shelly-shell-symbolic-${pkgver}.svg::https://raw.githubusercontent.com/Seafoam-Labs/Shelly-ALPM/v${pkgver}/assets/shelly-shell-symbolic.svg"
 )
-sha256sums=(
-  '451dcb53f452cf42c21c3d9e66f234360b03887d30209f01e7329ada72383f62'
-  'cfec9274ece30407404b3c41187c465c68f1a6017394ac31c0be937d06f8a850'
-  '27eb0cf269296254f45c68c88a27b0e43817bb6107db8e7edb87ea030730bf25'
-)
+sha256sums=('2dffff8f920e1a0df7af87c91a4443ede44268a80eed4aa3638952f1e85abd75'
+            'cfec9274ece30407404b3c41187c465c68f1a6017394ac31c0be937d06f8a850'
+            '27eb0cf269296254f45c68c88a27b0e43817bb6107db8e7edb87ea030730bf25')
 
 package() {
   install -Dm755 "$srcdir/shelly-ui" "$pkgdir/usr/bin/shelly-ui"
