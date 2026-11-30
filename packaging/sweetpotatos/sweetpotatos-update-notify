@@ -15,6 +15,7 @@ STAMP="${STATE_DIR}/update-notified"
 NEWS="${SWEETPOTATOS_UPDATE_NEWS:-/usr/share/sweetpotatos/update-news}"
 NEWS_SHOWN="${STATE_DIR}/update-news-shown"
 ICON=/usr/local/share/sweetpotatos/SPLogo.png
+CHANGELOG_URL="https://sweetpotatos.sourceforge.io/changelog.html"
 
 live_iso() {
   [[ -d /run/archiso || "${SWEETPOTATOS_UPDATE_LIVE:-}" == 1 ]]
@@ -33,6 +34,30 @@ ensure_session() {
   fi
 }
 
+run_notify_clickable() {
+  local title="$1" body="$2" timeout="$3"
+  local -a icon_args=()
+  if [[ -f "${ICON}" ]]; then
+    icon_args=(-i "${ICON}")
+  fi
+  if [[ "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" == 1 ]]; then
+    local action=""
+    action="$(notify-send -t "${timeout}" -a "SweetPotatOs" -A "default=Open changelog" \
+      "${icon_args[@]}" "${title}" "${body}")" || return 1
+    if [[ "${action}" == "default" ]] && command -v xdg-open >/dev/null 2>&1; then
+      xdg-open "${CHANGELOG_URL}" >/dev/null 2>&1 &
+    fi
+    return 0
+  fi
+  (
+    action="$(notify-send -t "${timeout}" -a "SweetPotatOs" -A "default=Open changelog" \
+      "${icon_args[@]}" "${title}" "${body}" 2>/dev/null || true)"
+    if [[ "${action}" == "default" ]] && command -v xdg-open >/dev/null 2>&1; then
+      nohup xdg-open "${CHANGELOG_URL}" >/dev/null 2>&1 </dev/null &
+    fi
+  ) >/dev/null 2>&1 </dev/null &
+}
+
 send_to_user() {
   local uid="$1" user="$2" title="$3" body="$4" timeout="$5"
   local bus="/run/user/${uid}/bus"
@@ -45,18 +70,34 @@ send_to_user() {
   fi
   # runuser does not ask for a password. Nested sudo from the updater often does.
   if command -v runuser >/dev/null 2>&1; then
-    runuser -u "${user}" -- env \
+    (
+      action="$(runuser -u "${user}" -- env \
+        XDG_RUNTIME_DIR="/run/user/${uid}" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=${bus}" \
+        notify-send -t "${timeout}" -a "SweetPotatOs" -A "default=Open changelog" \
+        "${icon_args[@]}" "${title}" "${body}" 2>/dev/null || true)"
+      if [[ "${action}" == "default" ]]; then
+        runuser -u "${user}" -- env \
+          XDG_RUNTIME_DIR="/run/user/${uid}" \
+          DBUS_SESSION_BUS_ADDRESS="unix:path=${bus}" \
+          nohup xdg-open "${CHANGELOG_URL}" >/dev/null 2>&1 </dev/null &
+      fi
+    ) >/dev/null 2>&1 </dev/null &
+    return 0
+  fi
+  (
+    action="$(sudo -u "${user}" \
       XDG_RUNTIME_DIR="/run/user/${uid}" \
       DBUS_SESSION_BUS_ADDRESS="unix:path=${bus}" \
-      notify-send -t "${timeout}" -a "SweetPotatOs" "${icon_args[@]}" \
-      "${title}" "${body}"
-    return
-  fi
-  sudo -u "${user}" \
-    XDG_RUNTIME_DIR="/run/user/${uid}" \
-    DBUS_SESSION_BUS_ADDRESS="unix:path=${bus}" \
-    notify-send -t "${timeout}" -a "SweetPotatOs" "${icon_args[@]}" \
-    "${title}" "${body}"
+      notify-send -t "${timeout}" -a "SweetPotatOs" -A "default=Open changelog" \
+      "${icon_args[@]}" "${title}" "${body}" 2>/dev/null || true)"
+    if [[ "${action}" == "default" ]]; then
+      sudo -u "${user}" \
+        XDG_RUNTIME_DIR="/run/user/${uid}" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=${bus}" \
+        nohup xdg-open "${CHANGELOG_URL}" >/dev/null 2>&1 </dev/null &
+    fi
+  ) >/dev/null 2>&1 </dev/null &
 }
 
 notify_sessions() {
@@ -88,7 +129,6 @@ notify_sessions() {
 
 send_notice() {
   local title="$1" body="$2" timeout="${3:-15000}"
-  local -a icon_args=()
   printf '%s\n%s\n' "${title}" "${body}" >&2
   if [[ "${EUID}" -eq 0 && "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" != 1 ]]; then
     notify_sessions "${title}" "${body}" "${timeout}"
@@ -96,11 +136,7 @@ send_notice() {
   fi
   command -v notify-send >/dev/null 2>&1 || return 1
   ensure_session
-  if [[ -f "${ICON}" ]]; then
-    icon_args=(-i "${ICON}")
-  fi
-  notify-send -t "${timeout}" -a "SweetPotatOs" "${icon_args[@]}" \
-    "${title}" "${body}"
+  run_notify_clickable "${title}" "${body}" "${timeout}"
 }
 
 notice_body() {
@@ -306,7 +342,7 @@ cmd_applied_versions() {
 
   install -d "${STATE_DIR}"
   for i in "${show[@]}"; do
-    send_notice "SweetPotatOs updated" "${bodies[$i]}" 20000 || true
+    send_notice "SweetPotatOs updated" "${bodies[$i]}"$'\nClick to view full changelog.' 20000 || true
     if [[ -z "${highest}" ]] || version_newer "${versions[$i]}" "${highest}"; then
       highest="${versions[$i]}"
     fi

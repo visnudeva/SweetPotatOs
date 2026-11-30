@@ -1,3 +1,6 @@
+@2026.10.3-310
+What changed: Update notifications are now clickable — click the notification to open the full changelog in your browser.
+
 @2026.10.3-309
 What changed: Updated OS branding (os-release) to SweetPotatOs 2026.12 Fifth Harvest so fastfetch and system info show Fifth Harvest.
 
