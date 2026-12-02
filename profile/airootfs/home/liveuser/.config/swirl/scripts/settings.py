@@ -9,6 +9,7 @@ Always opens on Controls unless a page is passed explicitly (deep-link).
 """
 from __future__ import annotations
 
+import getpass
 import os
 import re
 import shutil
@@ -341,10 +342,17 @@ class Settings(Gtk.Window):
         outer.set_margin_end(10)
         self.add(outer)
 
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         title = Gtk.Label(label=TITLE)
         title.set_name("title")
         title.set_xalign(0)
-        outer.pack_start(title, False, False, 0)
+        header.pack_start(title, True, True, 0)
+        user = Gtk.Label(label=getpass.getuser())
+        user.set_name("hub-user")
+        user.set_xalign(1)
+        user.set_valign(Gtk.Align.CENTER)
+        header.pack_end(user, False, False, 0)
+        outer.pack_start(header, False, False, 0)
 
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         body.set_margin_top(8)

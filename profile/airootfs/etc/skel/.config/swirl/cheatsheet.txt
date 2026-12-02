@@ -1,15 +1,15 @@
   SweetPotatOs — keybinds
   Mod = Super / Windows key
 
-  Settings
+  Hub
   Mod+,              Hub (Controls)
-  Mod+Esc            Hub (Controls; toggle)
+  Mod+Esc            Hub (Controls; also power menu — toggle)
+  Mod+Space          App launcher (Esc closes it)
 
   This page
   Esc or Mod+q         Close this window
 
   Apps
-  Mod+Space          App launcher (Esc closes it)
   Mod+Return         Terminal (foot, fish)
   Mod+w              Web browser (Brave Origin)
   Mod+f              Files (Thunar)

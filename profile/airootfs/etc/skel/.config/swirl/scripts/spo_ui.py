@@ -124,6 +124,10 @@ def panel_css(
               font-weight: bold;
               font-size: 13pt;
             }}
+            #hub-user {{
+              color: #{p['muted']};
+              font-size: 10pt;
+            }}
             #section {{
               color: #{p['highlight']};
               font-weight: bold;

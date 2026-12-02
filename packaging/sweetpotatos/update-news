@@ -1,3 +1,21 @@
+@2026.10.3-336
+What changed: App menu capsule (3-row wrap). Hub shows your username. Keybinds group Mod+, / Mod+Esc (power menu) / Mod+Space under Hub. Needs swirl 87. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-335
+What changed: App menu fills the capsule like the old one-liner, wrapped on 3 rows (needs swirl 87). Mod+Shift+c or log out after updating.
+
+@2026.10.3-334
+What changed: App menu capsule a bit wider (better on ultrawide), slightly taller rows, and sits lower toward the bar like a dock popover. Mod+Shift+c or log out after updating.
+
+@2026.10.3-333
+What changed: App menu capsule drops the magnifying-glass prompt — plain search field. Mod+Shift+c or log out after updating.
+
+@2026.10.3-332
+What changed: App menu capsule is shorter (search + 3 apps), sits around 3/4 down the screen, and uses a magnifying-glass prompt instead of Menu. Mod+Shift+c or log out after updating.
+
+@2026.10.3-331
+What changed: App menu (Mod+Space) is a bottom-centered capsule above the bar — inset width, vertical list — still swirlmenu/j4, no new launcher. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-330
 What changed: Ships the denser Hub (Controls landing, Mod+Esc toggles Hub, Desktop folded into Controls, Spore/tuber in Resources). App menu stays the previous swirlmenu strip — the fuzzel trial was reverted. Log out once or Mod+Shift+c after updating.
 
