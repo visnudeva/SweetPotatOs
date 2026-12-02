@@ -1,3 +1,6 @@
+@2026.10.3-337
+What changed: Keybinds section renamed Main (Mod+, / Mod+Esc on one line). Hub Resources opens Mod+? via a button instead of embedding the list. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-336
 What changed: App menu capsule (3-row wrap). Hub shows your username. Keybinds group Mod+, / Mod+Esc (power menu) / Mod+Space under Hub. Needs swirl 87. Log out once or Mod+Shift+c after updating.
 

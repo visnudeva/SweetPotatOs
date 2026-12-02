@@ -28,7 +28,7 @@ APP_ID = "sweetpotato-cheatsheet"
 
 # Section headings in cheatsheet.txt (leading spaces stripped for match).
 SECTIONS = {
-    "Settings",
+    "Main",
     "This page",
     "Apps",
     "Window / layout",

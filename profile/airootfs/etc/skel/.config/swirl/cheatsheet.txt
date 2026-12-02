@@ -1,9 +1,8 @@
   SweetPotatOs — keybinds
   Mod = Super / Windows key
 
-  Hub
-  Mod+,              Hub (Controls)
-  Mod+Esc            Hub (Controls; also power menu — toggle)
+  Main
+  Mod+, / Mod+Esc    Hub (Controls; also power menu — toggle)
   Mod+Space          App launcher (Esc closes it)
 
   This page

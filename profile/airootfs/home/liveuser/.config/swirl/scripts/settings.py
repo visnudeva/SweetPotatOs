@@ -29,7 +29,6 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
-import cheatsheet as spo_cheatsheet  # noqa: E402
 import hue as spo_hue  # noqa: E402
 import install_panel as spo_install  # noqa: E402
 import power_panel as spo_power  # noqa: E402
@@ -275,6 +274,11 @@ def open_website(*_args):
     )
 
 
+def open_keybinds(*_args):
+    """Same floating keybinds page as Mod+?."""
+    run_script("cheatsheet.sh")
+
+
 def open_spore(*_args):
     term = shutil.which("foot") or shutil.which("xterm") or "foot"
     spawn(term, "-e", "spore")
@@ -305,7 +309,6 @@ class Settings(Gtk.Window):
         self._system = None
         self._power = None
         self._install = None
-        self._cheatsheet = None
         self.sw_frames = None
         self.sw_hot = None
         self.sw_wall = None
@@ -666,9 +669,13 @@ class Settings(Gtk.Window):
         )
 
         keys = self._card(sheet, "Keybinds")
-        self._cheatsheet = spo_cheatsheet.CheatsheetPanel(show_close_hint=False)
-        self._cheatsheet.set_size_request(-1, 120)
-        keys.pack_start(self._cheatsheet, True, True, 0)
+        self._action_card_row(
+            keys,
+            "Keybinds (Mod+?)",
+            "",
+            "Open",
+            open_keybinds,
+        )
         return box
 
     def _button(self, label, handler):
@@ -729,8 +736,6 @@ class Settings(Gtk.Window):
             self._power.refresh()
         if key == "extras" and self._install is not None:
             self._install.refresh()
-        if key == "help" and self._cheatsheet is not None:
-            self._cheatsheet.reload()
         # persist kept for API compat; open always defaults to Controls now.
 
     def _on_rail_selected(self, _listbox, row):

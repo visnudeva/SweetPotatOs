@@ -152,7 +152,7 @@ check_grep 'id potato' \
 check_grep 'tray_padding 4' \
   "${ISO}/etc/skel/.config/swirl/config" "skel tray padding matches status icons"
 check_grep 'power-menu\.sh' "${ROOT}/packaging/swirl/session/config" "default session opens the power menu"
-check_grep 'Power menu' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists the power menu"
+check_grep 'power menu' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists the power menu"
 check_nogrep 'Mod\+o' \
   "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet has no Mod+o"
 [[ -x "${ISO}/etc/skel/.config/swirl/scripts/power-menu.sh" ]] && ok "power-menu.sh is executable" || bad "power-menu.sh missing"
@@ -170,7 +170,7 @@ check_grep 'Smart Brightness' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "ch
 [[ -f "${ISO}/etc/skel/.config/swirl/scripts/smart-brightness-lib.py" ]] && ok "smart-brightness-lib.py present" || bad "smart-brightness-lib.py missing"
 [[ -f "${ISO}/etc/skel/.config/swirl/scripts/settings.py" ]] && ok "settings.py present" || bad "settings.py missing"
 check_grep 'sweetpotatos-settings' "${ISO}/etc/skel/.config/swirl/config" "skel opens Settings with Mod+,"
-check_grep 'SweetPotatOs Settings' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists Settings"
+check_grep 'Mod+, / Mod+Esc' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists Hub under Main"
 check_file "${ROOT}/packaging/sweetpotatos/files/usr/local/bin/sweetpotatos-settings"
 check_file "${ROOT}/packaging/sweetpotatos/files/usr/share/applications/sweetpotato-settings.desktop"
 check_grep 'swaynag-power-menu.patch' "${ROOT}/packaging/swirl/PKGBUILD" "swirl builds the power-menu swirlnag patch"

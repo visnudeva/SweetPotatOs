@@ -36,7 +36,7 @@ render_only() {
         printf "%s%s%s\n" "${MUTED}" "${line}" "${RESET}" ;;
       "  Apps"|"  Window / layout"|"  Workspaces / overview"|"  Displays / look"|\
       "  System"|"  Screenshots / media keys"|"  Gestures"|"  Resize mode"*|\
-      "  Customize"|"  Desktop / package updates"|"  This page"|"  Settings")
+      "  Customize"|"  Desktop / package updates"|"  This page"|"  Main"|"  Settings"|"  Hub")
         printf "%s%s%s\n" "${ORANGE}" "${line}" "${RESET}" ;;
       "  sudo sweetpotatos-update"*|"  sweetpotatos-pruning"*)
         printf "%s%s%s\n" "${PINK}" "${line}" "${RESET}" ;;
