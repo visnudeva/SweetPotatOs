@@ -104,9 +104,10 @@ def load_presets():
 class ThemerPanel(Gtk.Box):
     """Theme UI without a window chrome — embed in Settings or wrap in Picker."""
 
-    def __init__(self, on_applied=None, show_title: bool = True):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    def __init__(self, on_applied=None, show_title: bool = True, compact: bool = False):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4 if compact else 6)
         self.on_applied = on_applied
+        self._compact = compact
         self.presets = load_presets()
         self._preset_id = current_id()
         self._chips = {}
@@ -156,42 +157,59 @@ class ThemerPanel(Gtk.Box):
         modes.pack_start(dark_hit, False, False, 0)
         modes.pack_start(self.mode_sw, False, False, 0)
         modes.pack_start(light_hit, False, False, 0)
+        # Apply/Reset sit on the mode row in compact Hub Look.
+        if compact:
+            modes.set_hexpand(True)
+            apply = Gtk.Button.new_with_label("Apply")
+            apply.set_size_request(72, -1)
+            apply.connect("clicked", lambda *_args: self.apply())
+            reset = Gtk.Button.new_with_label("Reset")
+            reset.set_size_request(72, -1)
+            reset.connect("clicked", self._on_reset)
+            modes.pack_end(reset, False, False, 0)
+            modes.pack_end(apply, False, False, 0)
         self.pack_start(modes, False, False, 0)
 
-        self.preset_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.preset_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2 if compact else 4)
         self.pack_start(self.preset_box, False, False, 0)
 
-        self.slider_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.slider_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2 if compact else 4)
         self.accent_scale, self.accent_swatch = self._slider(self.slider_box, "Accent", 0)
         self.highlight_scale, self.highlight_swatch = self._slider(
             self.slider_box, "Highlight", 0
         )
         self.pack_start(self.slider_box, False, False, 0)
 
-        buttons = Gtk.Box(spacing=8)
-        apply = Gtk.Button.new_with_label("Apply")
-        apply.connect("clicked", lambda *_args: self.apply())
-        reset = Gtk.Button.new_with_label("Reset")
-        reset.connect("clicked", self._on_reset)
-        buttons.pack_start(apply, False, False, 0)
-        buttons.pack_start(reset, False, False, 0)
-        self.pack_start(buttons, False, False, 0)
+        if not compact:
+            buttons = Gtk.Box(spacing=8)
+            apply = Gtk.Button.new_with_label("Apply")
+            apply.connect("clicked", lambda *_args: self.apply())
+            reset = Gtk.Button.new_with_label("Reset")
+            reset.connect("clicked", self._on_reset)
+            buttons.pack_start(apply, False, False, 0)
+            buttons.pack_start(reset, False, False, 0)
+            self.pack_start(buttons, False, False, 0)
 
         self.mode_sw.connect("state-set", self._on_mode_state)
         self._rebuild_presets(self._preset_id)
         self.refresh_swatches()
 
     def _slider(self, box, title, value):
-        label = Gtk.Label(label=title)
-        label.set_xalign(0)
-        box.pack_start(label, False, False, 0)
+        # Compact: label + scale + swatch on one row (matches Hub level rows).
         row = Gtk.Box(spacing=8)
+        label = Gtk.Label(label=title)
+        label.get_style_context().add_class("spo-level-label")
+        label.set_xalign(0)
+        label.set_valign(Gtk.Align.CENTER)
+        row.pack_start(label, False, False, 0)
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 360, 1)
         scale.set_value(value)
         scale.set_draw_value(False)
         scale.set_hexpand(True)
+        scale.set_size_request(-1, 22)
         scale.connect("value-changed", self._on_value)
-        swatch = self._dot(22)
+        swatch = self._dot(18 if self._compact else 22)
+        swatch.set_valign(Gtk.Align.CENTER)
         row.pack_start(scale, True, True, 0)
         row.pack_start(swatch, False, False, 0)
         box.pack_start(row, False, False, 0)
@@ -255,9 +273,9 @@ class ThemerPanel(Gtk.Box):
             radio = Gtk.RadioButton.new_with_label_from_widget(group, row["name"])
             group = radio
             radio.connect("toggled", self._on_preset, row["id"])
-            line = Gtk.Box(spacing=8)
-            accent = self._dot(16)
-            highlight = self._dot(16)
+            line = Gtk.Box(spacing=6 if self._compact else 8)
+            accent = self._dot(14 if self._compact else 16)
+            highlight = self._dot(14 if self._compact else 16)
             accent.set_valign(Gtk.Align.CENTER)
             highlight.set_valign(Gtk.Align.CENTER)
             self._paint(accent, row["accent"])

@@ -1,3 +1,30 @@
+@2026.10.3-330
+What changed: Ships the denser Hub (Controls landing, Mod+Esc toggles Hub, Desktop folded into Controls, Spore/tuber in Resources). App menu stays the previous swirlmenu strip — the fuzzel trial was reverted. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-329
+What changed: App menu (Mod+Space) is a taller bottom panel with icon + name rows (fuzzel, SPO-themed). Falls back to the old strip if fuzzel is missing. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-328
+What changed: Controls puts Wi-Fi / Bluetooth / Caffeine above volume and brightness. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-327
+What changed: Desktop toggles moved into Controls; the Desktop tab is gone. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-326
+What changed: Hub default window height is half as tall. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-325
+What changed: Hub drops duplicate orange page/section titles; power actions are a compact horizontal icon row; Look and System redesigned denser; Spore/tuber moved into Resources → Project (SPO Apps tab removed). Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-324
+What changed: Every Hub tab is denser — tighter chrome, compact cards/rows, shorter Desktop/Look/Apps/Resources/System/Extra apps layouts. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-323
+What changed: Hub Controls landing is denser (Ryoku-style): volume/brightness on compact level rows, Wi-Fi / Bluetooth / Caffeine as a single tile row. Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-322
+What changed: Hub opens on a new Controls landing tab (volume + mute, brightness, Wi-Fi, Bluetooth, Caffeine). Mod+Esc toggles Hub instead of the old power menu bar; power actions stay in the Hub rail. Cheatsheet and keybinds updated. Log out once or Mod+Shift+c after updating.
+
 @2026.10.3-320
 What changed: Settings is now Hub with a redesigned card layout across every tab, a clickable potato kanji button on the topbar (on by default, toggle in Desktop), Power moved under System, Caffeine in Desktop, and power actions in the rail. Hub no longer auto-opens at login. Log out once after updating.
 

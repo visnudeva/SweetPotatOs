@@ -137,8 +137,8 @@ class PowerPanel(Gtk.Box):
         scroll.set_vexpand(True)
         self.pack_start(scroll, True, True, 0)
 
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        inner.set_margin_end(6)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_margin_end(2)
         inner.set_valign(Gtk.Align.START)
         scroll.add(inner)
 
@@ -147,14 +147,14 @@ class PowerPanel(Gtk.Box):
         idle_head.set_xalign(0)
         inner.pack_start(idle_head, False, False, 0)
 
-        self._lock = self._combo_row(inner, "Lock screen", "After inactivity", LOCK_CHOICES)
+        self._lock = self._combo_row(inner, "Lock screen", "", LOCK_CHOICES)
         self._lock.connect("changed", self._on_timeouts)
 
         sep1 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         sep1.get_style_context().add_class("spo-row-sep")
         inner.pack_start(sep1, False, False, 0)
 
-        self._sleep = self._combo_row(inner, "Suspend", "Total idle time", SLEEP_CHOICES)
+        self._sleep = self._combo_row(inner, "Suspend", "", SLEEP_CHOICES)
         self._sleep.connect("changed", self._on_timeouts)
 
         sep2 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
@@ -167,21 +167,16 @@ class PowerPanel(Gtk.Box):
         inner.pack_start(profile_head, False, False, 0)
 
         self._profile = Gtk.ComboBoxText()
-        self._profile.set_size_request(130, -1)
+        self._profile.set_size_request(120, -1)
         self._profile.set_valign(Gtk.Align.CENTER)
         self._profile.connect("changed", self._on_profile)
-        prow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        ptext = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
-        ptext.set_hexpand(True)
+        prow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         plbl = Gtk.Label(label="Mode")
         plbl.get_style_context().add_class("spo-row-title")
         plbl.set_xalign(0)
-        pdesc = Gtk.Label(label="CPU power profile")
-        pdesc.get_style_context().add_class("spo-row-desc")
-        pdesc.set_xalign(0)
-        ptext.pack_start(plbl, False, False, 0)
-        ptext.pack_start(pdesc, False, False, 0)
-        prow.pack_start(ptext, True, True, 0)
+        plbl.set_hexpand(True)
+        plbl.set_valign(Gtk.Align.CENTER)
+        prow.pack_start(plbl, True, True, 0)
         prow.pack_end(self._profile, False, False, 0)
         inner.pack_start(prow, False, False, 0)
 
@@ -207,21 +202,22 @@ class PowerPanel(Gtk.Box):
         return switch
 
     def _combo_row(self, parent, label, desc, choices):
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         tbox.set_hexpand(True)
         text = Gtk.Label(label=label)
         text.get_style_context().add_class("spo-row-title")
         text.set_xalign(0)
-        sub = Gtk.Label(label=desc)
-        sub.get_style_context().add_class("spo-row-desc")
-        sub.set_xalign(0)
         tbox.pack_start(text, False, False, 0)
-        tbox.pack_start(sub, False, False, 0)
+        if desc:
+            sub = Gtk.Label(label=desc)
+            sub.get_style_context().add_class("spo-row-desc")
+            sub.set_xalign(0)
+            tbox.pack_start(sub, False, False, 0)
         combo = Gtk.ComboBoxText()
         for name, _sec in choices:
             combo.append_text(name)
-        combo.set_size_request(130, -1)
+        combo.set_size_request(120, -1)
         combo.set_valign(Gtk.Align.CENTER)
         row.pack_start(tbox, True, True, 0)
         row.pack_end(combo, False, False, 0)

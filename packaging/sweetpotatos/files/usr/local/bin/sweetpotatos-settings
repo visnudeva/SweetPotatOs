@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Open Hub (Mod+,).
-# Deep-link a page: sweetpotatos-settings open look|desktop|system|apps|help
+# Open Hub (Mod+, / Mod+Esc).
+# Deep-link a page: sweetpotatos-settings open controls|look|system|extras|help
 if [[ "${1:-}" == "--toggle" ]]; then
   if pkill -f 'swirl/scripts/settings\.py' 2>/dev/null; then
     exit 0

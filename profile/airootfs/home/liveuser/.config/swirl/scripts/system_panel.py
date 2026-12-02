@@ -58,7 +58,7 @@ def _scrolled(child: Gtk.Widget) -> Gtk.ScrolledWindow:
 
 class WifiTab(Gtk.Box):
     def __init__(self, on_advanced):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self._busy = False
         self._setting = False
 
@@ -276,7 +276,7 @@ class WifiTab(Gtk.Box):
 
 class BluetoothTab(Gtk.Box):
     def __init__(self, on_advanced):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self._busy = False
         self._setting = False
 
@@ -423,7 +423,7 @@ class BluetoothTab(Gtk.Box):
 
 class SoundTab(Gtk.Box):
     def __init__(self, on_advanced):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self._setting = False
         self._sinks: list[tuple[str, str]] = []
         self._sources: list[tuple[str, str]] = []
@@ -607,7 +607,7 @@ class SoundTab(Gtk.Box):
 
 class DisplaysTab(Gtk.Box):
     def __init__(self, on_open_displays):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         lbl = Gtk.Label(label="Displays")
         lbl.set_name("section")
         lbl.set_xalign(0)
@@ -661,7 +661,7 @@ class TimeTab(Gtk.Box):
     """Timezone + NTP via timedatectl (polkit prompts when needed)."""
 
     def __init__(self):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self._setting = False
         self._zones: list[str] = []
 
@@ -827,7 +827,8 @@ class SystemPanel(Gtk.Box):
     """Native System hub page: Wi-Fi, Bluetooth, Sound, Displays, Time."""
 
     def __init__(self, on_displays, on_sound_adv, on_wifi_adv, on_bt_adv):
-        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        # Dense System: horizontal sub-tabs on top, full-width content below.
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -845,25 +846,27 @@ class SystemPanel(Gtk.Box):
         self._power = spo_power.PowerPanel()
 
         self._stack.add_titled(self._wifi, "wifi", "Wi-Fi")
-        self._stack.add_titled(self._bt, "bluetooth", "Bluetooth")
+        self._stack.add_titled(self._bt, "bluetooth", "BT")
         self._stack.add_titled(self._sound, "sound", "Sound")
         self._stack.add_titled(self._displays, "displays", "Displays")
         self._stack.add_titled(self._time, "time", "Time")
         self._stack.add_titled(self._power, "power", "Power")
 
-        switcher_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        switcher_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         switcher_card.get_style_context().add_class("spo-card")
-        switcher_card.set_valign(Gtk.Align.START)
-        switcher_card.set_size_request(104, -1)
+        switcher_card.get_style_context().add_class("spo-card-dense")
+        switcher_card.set_hexpand(True)
 
         switcher = Gtk.StackSwitcher()
         switcher.set_stack(self._stack)
-        switcher.set_orientation(Gtk.Orientation.VERTICAL)
-        switcher.set_valign(Gtk.Align.START)
-        switcher_card.pack_start(switcher, False, False, 0)
+        switcher.set_orientation(Gtk.Orientation.HORIZONTAL)
+        switcher.set_halign(Gtk.Align.FILL)
+        switcher.set_hexpand(True)
+        switcher_card.pack_start(switcher, True, True, 0)
 
         content_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         content_card.get_style_context().add_class("spo-card")
+        content_card.get_style_context().add_class("spo-card-dense")
         content_card.set_hexpand(True)
         content_card.set_vexpand(True)
         content_card.pack_start(self._stack, True, True, 0)

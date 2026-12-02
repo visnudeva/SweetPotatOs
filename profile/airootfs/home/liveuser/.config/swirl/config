@@ -161,8 +161,8 @@ seat * xcursor_theme capitaine-cursors 24
     # Exit Swirl (logs you out of your Wayland session)
     bindsym $mod+Shift+e exec ~/.config/swirl/scripts/confirm.sh -t warning -m 'You pressed the exit shortcut. Do you really want to exit Swirl? This will end your Wayland session.' -B 'Yes, exit Swirl' 'swaymsg exit'
 
-    # Power menu (lock / sleep / logout / reboot / power off)
-    bindsym $mod+Escape exec ~/.config/swirl/scripts/power-menu.sh
+    # Hub Controls (power actions live in the Hub rail)
+    bindsym $mod+Escape exec /usr/local/bin/sweetpotatos-settings --toggle open controls
 #
 # Moving around:
 #

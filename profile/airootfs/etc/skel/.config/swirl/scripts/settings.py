@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""SweetPotatOs Settings — sectioned hub over existing desktop tools.
+"""SweetPotatOs Hub — sectioned controls over existing desktop tools.
 
-Pages: desktop, look (embedded themer), system, power, apps (Spore/tuber),
-extras (optional one-click packages), help (embedded keybinds).
-Deep-link: sweetpotatos-settings open desktop|look|system|power|apps|extras|help
+Pages: controls (landing), desktop, look (embedded themer), system,
+apps (Spore/tuber), extras (optional one-click packages), help (Resources).
+Deep-link: sweetpotatos-settings open controls|desktop|look|system|apps|extras|help
 Toggles stay wrappers around the owning scripts — do not fork state.
-Always opens on Desktop unless a page is passed explicitly (deep-link).
+Always opens on Controls unless a page is passed explicitly (deep-link).
 """
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import gi
@@ -44,10 +46,9 @@ TITLE = "Hub"
 SITE_URL = "https://sweetpotatos.sourceforge.io/"
 
 PAGES = (
-    ("desktop", "Desktop"),
+    ("controls", "Controls"),
     ("look", "Look"),
     ("system", "System"),
-    ("apps", "SPO Apps"),
     ("extras", "Extra apps"),
     ("help", "Resources"),
 )
@@ -58,8 +59,35 @@ PAGE_ALIASES = {
     "power": "system",
     "install": "extras",
     "addons": "extras",
+    "apps": "help",
+    "desktop": "controls",
+    "home": "controls",
+    "landing": "controls",
 }
-DEFAULT_PAGE = "desktop"
+DEFAULT_PAGE = "controls"
+
+
+def _run_cmd(cmd: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
+    try:
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+        return res.returncode, res.stdout, res.stderr
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, "", str(exc)
+
+
+def _bg_cmd(fn, on_done=None):
+    def worker():
+        result = fn()
+        if on_done is not None:
+            GLib.idle_add(on_done, result)
+
+    threading.Thread(target=worker, daemon=True).start()
 
 
 def frames_on():
@@ -111,7 +139,7 @@ def normalize_page(key: str | None) -> str:
 
 
 def parse_page_arg(argv: list[str]) -> str | None:
-    """Return a page key from argv, or None to use DEFAULT_PAGE (Desktop)."""
+    """Return a page key from argv, or None to use DEFAULT_PAGE (Controls)."""
     args = list(argv)
     if not args:
         return None
@@ -262,14 +290,13 @@ def open_tuber(*_args):
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
-        self.set_default_size(580, 560)
+        self.set_default_size(560, 260)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
         self._css = Gtk.CssProvider()
         self._setting = False
         self._page = normalize_page(initial_page) if initial_page else DEFAULT_PAGE
-        self._page_title = None
         self._stack = None
         self._rail = None
         self._rail_rows = {}
@@ -283,6 +310,14 @@ class Settings(Gtk.Window):
         self.sw_wall = None
         self.sw_smart = None
         self.sw_login = None
+        self.sw_caffeine = None
+        self.sw_hub_btn = None
+        self.sw_wifi = None
+        self.sw_bt = None
+        self._vol_scale = None
+        self._vol_mute = None
+        self._bright_scale = None
+        self._bright_row = None
 
         Gtk.StyleContext.add_provider_for_screen(
             Gdk.Screen.get_default(),
@@ -300,10 +335,10 @@ class Settings(Gtk.Window):
 
     def _build(self):
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        outer.set_margin_top(16)
-        outer.set_margin_bottom(16)
-        outer.set_margin_start(16)
-        outer.set_margin_end(16)
+        outer.set_margin_top(10)
+        outer.set_margin_bottom(10)
+        outer.set_margin_start(10)
+        outer.set_margin_end(10)
         self.add(outer)
 
         title = Gtk.Label(label=TITLE)
@@ -311,13 +346,13 @@ class Settings(Gtk.Window):
         title.set_xalign(0)
         outer.pack_start(title, False, False, 0)
 
-        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        body.set_margin_top(12)
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        body.set_margin_top(8)
         outer.pack_start(body, True, True, 0)
 
-        rail_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        rail_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         rail_col.set_name("hub-rail-col")
-        rail_col.set_size_request(132, -1)
+        rail_col.set_size_request(118, -1)
         body.pack_start(rail_col, False, False, 0)
 
         self._rail = Gtk.ListBox()
@@ -329,10 +364,10 @@ class Settings(Gtk.Window):
             row._spo_page = key  # noqa: SLF001
             text = Gtk.Label(label=label)
             text.set_xalign(0)
-            text.set_margin_start(8)
-            text.set_margin_end(8)
-            text.set_margin_top(6)
-            text.set_margin_bottom(6)
+            text.set_margin_start(6)
+            text.set_margin_end(6)
+            text.set_margin_top(3)
+            text.set_margin_bottom(3)
             row.add(text)
             self._rail.add(row)
             self._rail_rows[key] = row
@@ -340,10 +375,12 @@ class Settings(Gtk.Window):
         rail_col.pack_start(self._rail, True, True, 0)
 
         sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-        rail_col.pack_start(sep, False, False, 2)
+        rail_col.pack_start(sep, False, False, 1)
 
-        power_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        # Icon-only session actions — one horizontal row (saves rail height).
+        power_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         power_bar.set_name("hub-power-bar")
+        power_bar.set_halign(Gtk.Align.CENTER)
         for label, icon, cmd in (
             ("Lock", "\uf023", ["swaylock", "-f", "-C", str(Path.home() / ".config/swaylock/config")]),
             ("Sleep", "\uf186", [str(SCRIPTS / "suspend.sh")]),
@@ -351,21 +388,16 @@ class Settings(Gtk.Window):
             ("Reboot", "\uf021", [str(SCRIPTS / "poweroff.sh"), "reboot"]),
             ("Power off", "\uf011", [str(SCRIPTS / "poweroff.sh")]),
         ):
-            btn = Gtk.Button(label=f"{icon}  {label}")
+            btn = Gtk.Button(label=icon)
             btn.set_relief(Gtk.ReliefStyle.NONE)
-            btn.get_child().set_xalign(0)
+            btn.set_tooltip_text(label)
             btn.connect("clicked", self._on_power_action, cmd)
             power_bar.pack_start(btn, False, False, 0)
         rail_col.pack_end(power_bar, False, False, 0)
 
-        page_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        page_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         page_col.set_hexpand(True)
         body.pack_start(page_col, True, True, 0)
-
-        self._page_title = Gtk.Label(label="")
-        self._page_title.set_name("hub-page-title")
-        self._page_title.set_xalign(0)
-        page_col.pack_start(self._page_title, False, False, 0)
 
         self._stack = Gtk.Stack()
         self._stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
@@ -374,15 +406,14 @@ class Settings(Gtk.Window):
         self._stack.set_vexpand(True)
         page_col.pack_start(self._stack, True, True, 0)
 
-        self._stack.add_named(self._build_desktop(), "desktop")
+        self._stack.add_named(self._build_controls(), "controls")
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
-        self._stack.add_named(self._build_apps(), "apps")
         self._stack.add_named(self._build_install(), "extras")
         self._stack.add_named(self._build_help(), "help")
 
     def _page_box(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_valign(Gtk.Align.FILL)
         box.set_vexpand(True)
         return box
@@ -394,20 +425,23 @@ class Settings(Gtk.Window):
         scroll.set_hexpand(True)
         scroll.set_vexpand(True)
         box.pack_start(scroll, True, True, 0)
-        sheet = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        sheet.set_margin_end(10)
+        sheet = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        sheet.set_margin_end(4)
         sheet.set_valign(Gtk.Align.START)
         scroll.add(sheet)
         return box, sheet
 
-    def _card(self, parent, title):
-        wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        head = Gtk.Label(label=title.upper())
-        head.get_style_context().add_class("spo-card-head")
-        head.set_xalign(0)
-        wrap.pack_start(head, False, False, 0)
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    def _card(self, parent, title=None):
+        """Dense card. Optional section head only when title is useful grouping."""
+        wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        if title:
+            head = Gtk.Label(label=title.upper())
+            head.get_style_context().add_class("spo-card-head")
+            head.set_xalign(0)
+            wrap.pack_start(head, False, False, 0)
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         card.get_style_context().add_class("spo-card")
+        card.get_style_context().add_class("spo-card-dense")
         card._spo_rows = 0  # noqa: SLF001
         wrap.pack_start(card, False, False, 0)
         parent.pack_start(wrap, False, False, 0)
@@ -419,8 +453,8 @@ class Settings(Gtk.Window):
             sep.get_style_context().add_class("spo-row-sep")
             card.pack_start(sep, False, False, 0)
         card._spo_rows = getattr(card, "_spo_rows", 0) + 1  # noqa: SLF001
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         text.set_hexpand(True)
         text.set_valign(Gtk.Align.CENTER)
         lbl = Gtk.Label(label=title)
@@ -446,79 +480,129 @@ class Settings(Gtk.Window):
 
     def _action_card_row(self, card, title, desc, btn_label, handler, css_class=None):
         btn = Gtk.Button.new_with_label(btn_label)
-        btn.set_size_request(104, -1)
+        btn.set_size_request(88, -1)
         if css_class:
             btn.get_style_context().add_class(css_class)
         btn.connect("clicked", handler)
         return self._card_row(card, title, desc, btn)
 
     def _build_look(self):
+        # Dense Look: themer in one card, wallpaper as a side-by-side tile row.
         box, inner = self._scrolled_sheet()
-        theme_card = self._card(inner, "Theme & colors")
+        theme_card = self._card(inner)
         self._themer = spo_hue.ThemerPanel(
             on_applied=self._on_themer_applied,
             show_title=False,
+            compact=True,
         )
         theme_card.pack_start(self._themer, False, False, 0)
 
-        wall_card = self._card(inner, "Wallpaper")
-        self._action_card_row(
-            wall_card,
-            "Laniakea",
-            "Generate a custom flow-field wallpaper.",
-            "Open",
-            lambda *_: spawn("laniakea"),
-        )
-        self._action_card_row(
-            wall_card,
-            "Waypaper",
-            "Pick a wallpaper from your library.",
-            "Open",
-            open_wallpaper,
-        )
+        walls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        inner.pack_start(walls, False, False, 0)
+        for label, handler in (
+            ("Laniakea", lambda *_: spawn("laniakea")),
+            ("Waypaper", open_wallpaper),
+        ):
+            tile = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            tile.get_style_context().add_class("spo-tile")
+            tile.set_hexpand(True)
+            name = Gtk.Label(label=label)
+            name.get_style_context().add_class("spo-row-title")
+            name.set_xalign(0)
+            name.set_hexpand(True)
+            btn = Gtk.Button.new_with_label("Open")
+            btn.set_size_request(72, -1)
+            btn.connect("clicked", handler)
+            tile.pack_start(name, True, True, 0)
+            tile.pack_end(btn, False, False, 0)
+            walls.pack_start(tile, True, True, 0)
         return box
 
-    def _build_desktop(self):
+    def _level_row(self, parent, title, scale, trailing=None):
+        """Compact Ryoku-style level: short label + slider (+ optional mute)."""
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        lbl = Gtk.Label(label=title)
+        lbl.get_style_context().add_class("spo-level-label")
+        lbl.set_xalign(0)
+        lbl.set_valign(Gtk.Align.CENTER)
+        row.pack_start(lbl, False, False, 0)
+        scale.set_hexpand(True)
+        scale.set_valign(Gtk.Align.CENTER)
+        row.pack_start(scale, True, True, 0)
+        if trailing is not None:
+            trailing.set_valign(Gtk.Align.CENTER)
+            row.pack_start(trailing, False, False, 0)
+        parent.pack_start(row, False, False, 0)
+        return row
+
+    def _toggle_tile(self, title, handler):
+        """Compact connection/session tile: label + switch."""
+        tile = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        tile.get_style_context().add_class("spo-tile")
+        tile.set_hexpand(True)
+        lbl = Gtk.Label(label=title)
+        lbl.get_style_context().add_class("spo-row-title")
+        lbl.set_xalign(0)
+        lbl.set_hexpand(True)
+        lbl.set_valign(Gtk.Align.CENTER)
+        sw = Gtk.Switch()
+        sw.set_valign(Gtk.Align.CENTER)
+        sw.connect("notify::active", handler)
+        tile.pack_start(lbl, True, True, 0)
+        tile.pack_end(sw, False, False, 0)
+        return sw, tile
+
+    def _build_controls(self):
+        # Landing: radios first, then levels, then former Desktop toggles.
         box, sheet = self._scrolled_sheet()
-        comp = self._card(sheet, "Compositor")
+
+        tiles = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        sheet.pack_start(tiles, False, False, 0)
+        self.sw_wifi, wifi_tile = self._toggle_tile("Wi-Fi", self._on_wifi)
+        self.sw_bt, bt_tile = self._toggle_tile("Bluetooth", self._on_bluetooth)
+        self.sw_caffeine, caf_tile = self._toggle_tile("Caffeine", self._on_caffeine)
+        tiles.pack_start(wifi_tile, True, True, 0)
+        tiles.pack_start(bt_tile, True, True, 0)
+        tiles.pack_start(caf_tile, True, True, 0)
+
+        levels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        levels.get_style_context().add_class("spo-card")
+        levels.get_style_context().add_class("spo-card-dense")
+        sheet.pack_start(levels, False, False, 0)
+
+        self._vol_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 1)
+        self._vol_scale.set_draw_value(True)
+        self._vol_scale.set_value_pos(Gtk.PositionType.RIGHT)
+        self._vol_scale.set_size_request(-1, 22)
+        self._vol_scale.connect("value-changed", self._on_volume)
+        self._vol_mute = Gtk.ToggleButton.new_with_label("Mute")
+        self._vol_mute.get_style_context().add_class("spo-mute")
+        self._vol_mute.connect("toggled", self._on_volume_mute)
+        self._level_row(levels, "Volume", self._vol_scale, trailing=self._vol_mute)
+
+        self._bright_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 100, 1)
+        self._bright_scale.set_draw_value(True)
+        self._bright_scale.set_value_pos(Gtk.PositionType.RIGHT)
+        self._bright_scale.set_size_request(-1, 22)
+        self._bright_scale.connect("value-changed", self._on_brightness)
+        self._bright_row = self._level_row(levels, "Brightness", self._bright_scale)
+
+        desk = self._card(sheet)
         self.sw_frames = self._switch_card_row(
-            comp,
-            "Corners and gaps",
-            "Rounded frames, gaps, and floating bar (Mod+Ctrl+g).",
-            self._on_frames,
+            desk, "Corners and gaps", "", self._on_frames
         )
         self.sw_hot = self._switch_card_row(
-            comp,
-            "Overview hot corner",
-            "Top-left screen corner opens overview (Mod+Ctrl+h).",
-            self._on_hot_corner,
+            desk, "Overview hot corner", "", self._on_hot_corner
         )
         if wall_lab_available():
             self.sw_wall = self._switch_card_row(
-                comp,
-                "Wall (2D grid + zoom)",
-                "Experimental 2D workspace wall.",
-                self._on_wall_mode,
+                desk, "Wall (2D grid + zoom)", "", self._on_wall_mode
             )
-
-        sess = self._card(sheet, "Session & bar")
         self.sw_smart = self._switch_card_row(
-            sess,
-            "Smart Brightness",
-            "Raise backlight during fullscreen video (Mod+Ctrl+b).",
-            self._on_smart,
-        )
-        self.sw_caffeine = self._switch_card_row(
-            sess,
-            "Caffeine",
-            "Keep screen awake and skip idle lock/suspend.",
-            self._on_caffeine,
+            desk, "Smart Brightness", "", self._on_smart
         )
         self.sw_hub_btn = self._switch_card_row(
-            sess,
-            "Hub button on topbar",
-            "Show the potato kanji button at the start of the bar.",
-            self._on_hub_button,
+            desk, "Hub button on topbar", "", self._on_hub_button
         )
         return box
 
@@ -539,25 +623,6 @@ class Settings(Gtk.Window):
         box.pack_start(self._power, True, True, 0)
         return box
 
-    def _build_apps(self):
-        box, sheet = self._scrolled_sheet()
-        card = self._card(sheet, "First-party apps")
-        self._action_card_row(
-            card,
-            "Spore",
-            "TUI web radio and local music player (Mod+r).",
-            "Open",
-            open_spore,
-        )
-        self._action_card_row(
-            card,
-            "tuber",
-            "TUI BitTorrent client for magnets and .torrent files (Mod+t).",
-            "Open",
-            open_tuber,
-        )
-        return box
-
     def _build_install(self):
         box = self._page_box()
         self._install = spo_install.InstallPanel()
@@ -570,7 +635,7 @@ class Settings(Gtk.Window):
         self._action_card_row(
             proj,
             "Update",
-            "Pull desktop and channel package updates.",
+            "",
             "Update",
             open_updates,
             css_class="spo-update",
@@ -578,21 +643,23 @@ class Settings(Gtk.Window):
         self._action_card_row(
             proj,
             "Pruning",
-            "Restore shipped desktop config (keeps user keybinds).",
+            "",
             "Pruning",
             lambda *_a: open_pruning(self),
         )
+        self._action_card_row(proj, "Spore (Mod+r)", "", "Open", open_spore)
+        self._action_card_row(proj, "tuber (Mod+t)", "", "Open", open_tuber)
         self._action_card_row(
             proj,
             "Website",
-            "Open sweetpotatos.sourceforge.io in your browser.",
+            "",
             "Open",
             open_website,
         )
 
         keys = self._card(sheet, "Keybinds")
         self._cheatsheet = spo_cheatsheet.CheatsheetPanel(show_close_hint=False)
-        self._cheatsheet.set_size_request(-1, 260)
+        self._cheatsheet.set_size_request(-1, 120)
         keys.pack_start(self._cheatsheet, True, True, 0)
         return box
 
@@ -600,7 +667,7 @@ class Settings(Gtk.Window):
         button = Gtk.Button.new_with_label(label)
         button.set_hexpand(False)
         button.set_halign(Gtk.Align.START)
-        button.set_size_request(128, -1)
+        button.set_size_request(104, -1)
         button.connect("clicked", handler)
         return button
 
@@ -608,8 +675,8 @@ class Settings(Gtk.Window):
         grid = Gtk.Grid()
         grid.set_halign(Gtk.Align.START)
         grid.set_column_homogeneous(True)
-        grid.set_column_spacing(8)
-        grid.set_row_spacing(6)
+        grid.set_column_spacing(6)
+        grid.set_row_spacing(4)
         grid.set_hexpand(True)
         for index, (label, handler) in enumerate(items):
             grid.attach(
@@ -638,8 +705,6 @@ class Settings(Gtk.Window):
     def show_page(self, key: str, persist: bool = True):
         key = normalize_page(key)
         self._page = key
-        label = next(name for k, name in PAGES if k == key)
-        self._page_title.set_text(label)
         self._stack.set_visible_child_name(key)
         row = self._rail_rows.get(key)
         if row is not None and self._rail.get_selected_row() is not row:
@@ -648,6 +713,8 @@ class Settings(Gtk.Window):
                 self._rail.select_row(row)
             finally:
                 self._setting = False
+        if key == "controls":
+            self._refresh_controls()
         if key == "system" and self._system is not None:
             self._system.refresh_active()
         if key == "power" and self._power is not None:
@@ -656,7 +723,7 @@ class Settings(Gtk.Window):
             self._install.refresh()
         if key == "help" and self._cheatsheet is not None:
             self._cheatsheet.reload()
-        # persist kept for API compat; open always defaults to Desktop now.
+        # persist kept for API compat; open always defaults to Controls now.
 
     def _on_rail_selected(self, _listbox, row):
         if self._setting or row is None:
@@ -734,11 +801,120 @@ class Settings(Gtk.Window):
         self._set_switch(self.sw_hub_btn, not NO_HUB_BUTTON.exists())
         self._apply_css(spo_ui.theme_mode(ROOT))
 
+    def _refresh_controls(self):
+        if self._vol_scale is None:
+            return
+
+        def probe():
+            vol = 0
+            muted = False
+            if shutil.which("pactl"):
+                _, out_vol, _ = _run_cmd(
+                    ["pactl", "get-sink-volume", "@DEFAULT_SINK@"], timeout=3
+                )
+                m = re.search(r"(\d+)%", out_vol)
+                vol = int(m.group(1)) if m else 0
+                _, out_mute, _ = _run_cmd(
+                    ["pactl", "get-sink-mute", "@DEFAULT_SINK@"], timeout=3
+                )
+                muted = "yes" in out_mute.lower()
+
+            bright = None
+            if shutil.which("brightnessctl"):
+                rc, out, _ = _run_cmd(["brightnessctl", "-m"], timeout=3)
+                if rc == 0 and out.strip():
+                    parts = out.strip().split(",")
+                    if len(parts) >= 4:
+                        bright = int(parts[3].rstrip("%") or "0")
+
+            wifi = None
+            if shutil.which("nmcli"):
+                _, radio, _ = _run_cmd(["nmcli", "radio", "wifi"], timeout=3)
+                wifi = radio.strip().lower() == "enabled"
+
+            bt = None
+            if shutil.which("bluetoothctl"):
+                rc, show, _ = _run_cmd(["bluetoothctl", "show"], timeout=3)
+                if rc == 0:
+                    bt = "Powered: yes" in show
+
+            return vol, muted, bright, wifi, bt
+
+        def done(data):
+            vol, muted, bright, wifi, bt = data
+            self._setting = True
+            try:
+                if self._vol_scale is not None:
+                    self._vol_scale.set_value(min(150, max(0, vol)))
+                if self._vol_mute is not None:
+                    self._vol_mute.set_active(muted)
+                if self._bright_scale is not None:
+                    if bright is None:
+                        self._bright_scale.set_sensitive(False)
+                    else:
+                        self._bright_scale.set_sensitive(True)
+                        self._bright_scale.set_value(min(100, max(1, bright)))
+                if wifi is not None and self.sw_wifi is not None:
+                    self.sw_wifi.set_active(wifi)
+                if bt is not None and self.sw_bt is not None:
+                    self.sw_bt.set_active(bt)
+            finally:
+                self._setting = False
+
+        _bg_cmd(probe, done)
+
     def _tick(self):
         if self.get_realized():
             self.refresh()
             return True
         return False
+
+    def _on_volume(self, scale):
+        if self._setting:
+            return
+        val = int(round(scale.get_value()))
+        _bg_cmd(
+            lambda: _run_cmd(
+                ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{val}%"], timeout=3
+            )
+        )
+
+    def _on_volume_mute(self, btn):
+        if self._setting:
+            return
+        val = "1" if btn.get_active() else "0"
+        _bg_cmd(
+            lambda: _run_cmd(
+                ["pactl", "set-sink-mute", "@DEFAULT_SINK@", val], timeout=3
+            )
+        )
+
+    def _on_brightness(self, scale):
+        if self._setting:
+            return
+        val = int(round(scale.get_value()))
+        _bg_cmd(lambda: _run_cmd(["brightnessctl", "set", f"{val}%"], timeout=3))
+
+    def _on_wifi(self, switch, _pspec):
+        if self._setting:
+            return
+        state = "on" if switch.get_active() else "off"
+        _bg_cmd(
+            lambda: _run_cmd(["nmcli", "radio", "wifi", state], timeout=6),
+            lambda _: self._refresh_controls(),
+        )
+
+    def _on_bluetooth(self, switch, _pspec):
+        if self._setting:
+            return
+        state = "on" if switch.get_active() else "off"
+
+        def work():
+            if state == "on":
+                _run_cmd(["rfkill", "unblock", "bluetooth"], timeout=3)
+            return _run_cmd(["bluetoothctl", "power", state], timeout=6)
+
+        _bg_cmd(work, lambda _: self._refresh_controls())
 
     def _on_frames(self, switch, _pspec):
         if self._setting:

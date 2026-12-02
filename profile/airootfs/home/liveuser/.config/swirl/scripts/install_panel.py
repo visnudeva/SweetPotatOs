@@ -89,20 +89,21 @@ class InstallPanel(Gtk.Box):
         scroll.set_vexpand(True)
         self.pack_start(scroll, True, True, 0)
 
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        inner.set_margin_end(10)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        inner.set_margin_end(4)
         inner.set_valign(Gtk.Align.START)
         scroll.add(inner)
 
         for section, apps in INSTALL_GROUPS:
-            wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             head = Gtk.Label(label=section.upper())
             head.get_style_context().add_class("spo-card-head")
             head.set_xalign(0)
             wrap.pack_start(head, False, False, 0)
 
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             card.get_style_context().add_class("spo-card")
+            card.get_style_context().add_class("spo-card-dense")
             wrap.pack_start(card, False, False, 0)
             inner.pack_start(wrap, False, False, 0)
 
@@ -112,8 +113,8 @@ class InstallPanel(Gtk.Box):
                     sep.get_style_context().add_class("spo-row-sep")
                     card.pack_start(sep, False, False, 0)
 
-                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-                text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                text = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
                 text.set_hexpand(True)
                 text.set_valign(Gtk.Align.CENTER)
 
@@ -122,14 +123,15 @@ class InstallPanel(Gtk.Box):
                 name.set_xalign(0)
                 text.pack_start(name, False, False, 0)
 
-                status = Gtk.Label(label="Checking…")
+                status = Gtk.Label(label="…")
                 status.get_style_context().add_class("spo-row-desc")
                 status.set_xalign(0)
-                text.pack_start(status, False, False, 0)
+                status.set_hexpand(True)
+                text.pack_start(status, True, True, 0)
                 row.pack_start(text, True, True, 0)
 
                 install_btn = Gtk.Button.new_with_label("Install")
-                install_btn.set_size_request(92, -1)
+                install_btn.set_size_request(80, -1)
                 install_btn.set_valign(Gtk.Align.CENTER)
                 install_btn.set_sensitive(False)
                 install_btn.set_no_show_all(True)
@@ -137,7 +139,7 @@ class InstallPanel(Gtk.Box):
                 row.pack_end(install_btn, False, False, 0)
 
                 remove_btn = Gtk.Button.new_with_label("Remove")
-                remove_btn.set_size_request(92, -1)
+                remove_btn.set_size_request(80, -1)
                 remove_btn.set_valign(Gtk.Align.CENTER)
                 remove_btn.set_sensitive(False)
                 remove_btn.set_no_show_all(True)
@@ -147,13 +149,13 @@ class InstallPanel(Gtk.Box):
                 card.pack_start(row, False, False, 0)
                 self._rows.append((pkg, status, install_btn, remove_btn))
 
-        actions = Gtk.Box(spacing=8)
+        actions = Gtk.Box(spacing=6)
         intro = Gtk.Label(label="Optional packages kept off the ISO.")
         intro.get_style_context().add_class("spo-row-desc")
         intro.set_xalign(0)
         actions.pack_start(intro, True, True, 0)
         refresh = Gtk.Button.new_with_label("Refresh")
-        refresh.set_size_request(92, -1)
+        refresh.set_size_request(80, -1)
         refresh.connect("clicked", lambda *_: self.refresh())
         actions.pack_end(refresh, False, False, 0)
         inner.pack_start(actions, False, False, 0)

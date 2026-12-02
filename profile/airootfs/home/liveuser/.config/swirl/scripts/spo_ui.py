@@ -122,12 +122,12 @@ def panel_css(
             #title {{
               color: #{p['fg']};
               font-weight: bold;
-              font-size: 14pt;
+              font-size: 13pt;
             }}
             #section {{
               color: #{p['highlight']};
               font-weight: bold;
-              margin-top: 4px;
+              margin-top: 2px;
             }}
             #muted {{ color: #{p['muted']}; }}
             #bind-key {{
@@ -142,8 +142,8 @@ def panel_css(
               color: #{p['fg']};
               border: 1px solid #{p['border']};
               border-radius: {r}px;
-              padding: 4px 10px;
-              min-height: 28px;
+              padding: 3px 8px;
+              min-height: 26px;
             }}
             button:hover {{
               background-image: none;
@@ -212,8 +212,8 @@ def panel_css(
               border-color: #{p['accent']};
             }}
             stackswitcher button {{
-              min-height: 28px;
-              padding: 4px 10px;
+              min-height: 24px;
+              padding: 2px 8px;
             }}
             scrolledwindow {{
               border: none;
@@ -240,9 +240,9 @@ def panel_css(
             list row {{
               background-color: transparent;
               border-radius: {r}px;
-              padding: 2px;
-              margin: 1px 0;
-              min-height: 32px;
+              padding: 1px;
+              margin: 0;
+              min-height: 26px;
             }}
             list row:hover {{
               background-color: #{p['hover']};
@@ -267,43 +267,70 @@ def panel_css(
             #hub-power-bar button {{
               background-color: transparent;
               border: 1px solid transparent;
-              padding: 4px 8px;
-              min-height: 26px;
+              padding: 2px 4px;
+              min-height: 24px;
+              min-width: 22px;
+              font-family: "Symbols Nerd Font Mono", sans-serif;
+              font-size: 11pt;
             }}
             #hub-power-bar button:hover {{
               background-color: #{p['hover']};
               border-color: #{p['border']};
             }}
-            #hub-page-title {{
-              color: #{p['highlight']};
-              font-weight: bold;
-              font-size: 12pt;
+            /* Horizontal System sub-tabs — equal share of the row. */
+            stackswitcher {{
+              background-color: transparent;
+            }}
+            stackswitcher > button {{
+              min-width: 0;
+              padding: 2px 4px;
             }}
             .spo-card {{
               background-color: #{p['raised']};
               border: 1px solid #{p['border']};
               border-radius: {r}px;
-              padding: 10px 12px;
+              padding: 6px 8px;
+            }}
+            .spo-card.spo-card-dense {{
+              padding: 6px 8px;
             }}
             .spo-card-head {{
               color: #{p['highlight']};
               font-weight: bold;
-              font-size: 8.5pt;
-              letter-spacing: 0.8px;
-              margin-bottom: 2px;
+              font-size: 8pt;
+              letter-spacing: 0.6px;
+              margin-bottom: 0;
             }}
             .spo-row-title {{
               color: #{p['fg']};
               font-weight: bold;
+              font-size: 9.5pt;
             }}
             .spo-row-desc {{
               color: #{p['muted']};
-              font-size: 8.5pt;
+              font-size: 8pt;
             }}
             .spo-row-sep {{
               background-color: #{p['border']};
               min-height: 1px;
-              margin: 4px 0;
+              margin: 2px 0;
+            }}
+            .spo-level-label {{
+              color: #{p['fg']};
+              font-weight: bold;
+              font-size: 9pt;
+              min-width: 78px;
+            }}
+            .spo-tile {{
+              background-color: #{p['bg']};
+              border: 1px solid #{p['border']};
+              border-radius: {r}px;
+              padding: 6px 8px;
+            }}
+            button.spo-mute {{
+              min-height: 24px;
+              min-width: 48px;
+              padding: 1px 6px;
             }}
             """.encode()
 
