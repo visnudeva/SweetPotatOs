@@ -137,9 +137,9 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) replaces the earli
 
 | Bind | Action |
 |------|--------|
-| `Mod+,` | **SweetPotatOs Settings** (themer, wallpaper, gaps, Smart Brightness, …) |
+| `Mod+,` | **Hub** (Controls landing; themer, wallpaper, gaps, …) |
 | `Mod+n` | Wi‑Fi / NetworkManager |
-| `Mod+Space` | App launcher |
+| `Mod+Space` | App launcher (capsule menu) |
 | `Mod+w` | Web browser (Brave Origin) |
 | `Mod+f` | File manager (thunar) |
 | `Mod+e` | IDE (geany) |
