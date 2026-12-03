@@ -1,3 +1,9 @@
+@2026.10.3-361
+What changed: Hub Controls radios are equal width, the window is a bit taller so Controls fits without a scrollbar, and the Install software icon is fixed. sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-360
+What changed: Hub Controls / Look / Resources use icon+label buttons (accent when on for toggles; whole-row actions for Laniakea, Waypaper, Keybinds, etc.). sudo sweetpotatos-update, then Mod+Shift+c.
+
 @2026.10.3-359
 What changed: Laniakea is back on the 0.2.14 look with slightly longer trails (0.2.16). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
 

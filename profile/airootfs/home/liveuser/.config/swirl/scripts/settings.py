@@ -311,7 +311,7 @@ def open_tuber(*_args):
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
-        self.set_default_size(560, 260)
+        self.set_default_size(560, 340)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
@@ -510,19 +510,30 @@ class Settings(Gtk.Window):
         card.pack_start(row, False, False, 0)
         return control
 
-    def _switch_card_row(self, card, title, desc, handler):
-        return self._card_row(card, title, desc, spo_ui.make_on_off_toggle(handler))
+    def _icon_toggle_card_row(self, card, title, icon, handler):
+        """Full-row icon+label toggle (accent when on) — no separate On/Off chip."""
+        if getattr(card, "_spo_rows", 0) > 0:
+            sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            sep.get_style_context().add_class("spo-row-sep")
+            card.pack_start(sep, False, False, 0)
+        card._spo_rows = getattr(card, "_spo_rows", 0) + 1  # noqa: SLF001
+        btn = spo_ui.make_icon_toggle(title, icon, handler)
+        card.pack_start(btn, False, False, 0)
+        return btn
 
-    def _action_card_row(self, card, title, desc, btn_label, handler, css_class=None):
-        btn = Gtk.Button.new_with_label(btn_label)
-        btn.set_size_request(88, -1)
-        if css_class:
-            btn.get_style_context().add_class(css_class)
-        btn.connect("clicked", handler)
-        return self._card_row(card, title, desc, btn)
+    def _icon_action_card_row(self, card, title, icon, handler, css_class=None):
+        """Full-row icon+label action button (Resources / Look)."""
+        if getattr(card, "_spo_rows", 0) > 0:
+            sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            sep.get_style_context().add_class("spo-row-sep")
+            card.pack_start(sep, False, False, 0)
+        card._spo_rows = getattr(card, "_spo_rows", 0) + 1  # noqa: SLF001
+        btn = spo_ui.make_icon_button(title, icon, handler, css_class=css_class)
+        card.pack_start(btn, False, False, 0)
+        return btn
 
     def _build_look(self):
-        # Dense Look: themer in one card, wallpaper as a side-by-side tile row.
+        # Dense Look: themer in one card, wallpaper as side-by-side icon buttons.
         box, inner = self._scrolled_sheet()
         theme_card = self._card(inner)
         self._themer = spo_hue.ThemerPanel(
@@ -532,25 +543,15 @@ class Settings(Gtk.Window):
         )
         theme_card.pack_start(self._themer, False, False, 0)
 
-        walls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        inner.pack_start(walls, False, False, 0)
-        for label, handler in (
-            ("Laniakea", lambda *_: spawn("laniakea")),
-            ("Waypaper", open_wallpaper),
+        walls = self._card(inner)
+        walls.set_orientation(Gtk.Orientation.HORIZONTAL)
+        walls.set_spacing(6)
+        for label, icon, handler in (
+            ("Laniakea", "\uf005", lambda *_: spawn("laniakea")),
+            ("Waypaper", "\uf03e", open_wallpaper),
         ):
-            tile = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-            tile.get_style_context().add_class("spo-tile")
-            tile.set_hexpand(True)
-            name = Gtk.Label(label=label)
-            name.get_style_context().add_class("spo-row-title")
-            name.set_xalign(0)
-            name.set_hexpand(True)
-            btn = Gtk.Button.new_with_label("Open")
-            btn.set_size_request(72, -1)
-            btn.connect("clicked", handler)
-            tile.pack_start(name, True, True, 0)
-            tile.pack_end(btn, False, False, 0)
-            walls.pack_start(tile, True, True, 0)
+            btn = spo_ui.make_icon_button(label, icon, handler)
+            walls.pack_start(btn, True, True, 0)
         return box
 
     def _level_row(self, parent, title, scale, trailing=None):
@@ -570,33 +571,21 @@ class Settings(Gtk.Window):
         parent.pack_start(row, False, False, 0)
         return row
 
-    def _toggle_tile(self, title, handler):
-        """Compact connection/session tile: label + accent On/Off button."""
-        tile = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        tile.get_style_context().add_class("spo-tile")
-        tile.set_hexpand(True)
-        lbl = Gtk.Label(label=title)
-        lbl.get_style_context().add_class("spo-row-title")
-        lbl.set_xalign(0)
-        lbl.set_hexpand(True)
-        lbl.set_valign(Gtk.Align.CENTER)
-        sw = spo_ui.make_on_off_toggle(handler)
-        tile.pack_start(lbl, True, True, 0)
-        tile.pack_end(sw, False, False, 0)
-        return sw, tile
-
     def _build_controls(self):
         # Landing: radios first, then levels, then former Desktop toggles.
         box, sheet = self._scrolled_sheet()
 
-        tiles = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        sheet.pack_start(tiles, False, False, 0)
-        self.sw_wifi, wifi_tile = self._toggle_tile("Wi-Fi", self._on_wifi)
-        self.sw_bt, bt_tile = self._toggle_tile("Bluetooth", self._on_bluetooth)
-        self.sw_caffeine, caf_tile = self._toggle_tile("Caffeine", self._on_caffeine)
-        tiles.pack_start(wifi_tile, True, True, 0)
-        tiles.pack_start(bt_tile, True, True, 0)
-        tiles.pack_start(caf_tile, True, True, 0)
+        tiles = self._card(sheet)
+        tiles.set_orientation(Gtk.Orientation.HORIZONTAL)
+        tiles.set_spacing(6)
+        tiles.set_homogeneous(True)
+        self.sw_wifi = spo_ui.make_icon_toggle("Wi-Fi", "\uf1eb", self._on_wifi)
+        self.sw_bt = spo_ui.make_icon_toggle("Bluetooth", "\uf293", self._on_bluetooth)
+        self.sw_caffeine = spo_ui.make_icon_toggle("Caffeine", "\uf0f4", self._on_caffeine)
+        for btn in (self.sw_wifi, self.sw_bt, self.sw_caffeine):
+            btn.set_hexpand(True)
+            btn.set_halign(Gtk.Align.FILL)
+            tiles.pack_start(btn, True, True, 0)
 
         levels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         levels.get_style_context().add_class("spo-card")
@@ -621,21 +610,21 @@ class Settings(Gtk.Window):
         self._bright_row = self._level_row(levels, "Brightness", self._bright_scale)
 
         desk = self._card(sheet)
-        self.sw_frames = self._switch_card_row(
-            desk, "Corners and gaps", "", self._on_frames
+        self.sw_frames = self._icon_toggle_card_row(
+            desk, "Corners and gaps", "\uf2d2", self._on_frames
         )
-        self.sw_hot = self._switch_card_row(
-            desk, "Overview hot corner", "", self._on_hot_corner
+        self.sw_hot = self._icon_toggle_card_row(
+            desk, "Overview hot corner", "\uf00a", self._on_hot_corner
         )
         if wall_lab_available():
-            self.sw_wall = self._switch_card_row(
-                desk, "Wall (2D grid + zoom)", "", self._on_wall_mode
+            self.sw_wall = self._icon_toggle_card_row(
+                desk, "Wall (2D grid + zoom)", "\uf009", self._on_wall_mode
             )
-        self.sw_smart = self._switch_card_row(
-            desk, "Smart Brightness", "", self._on_smart
+        self.sw_smart = self._icon_toggle_card_row(
+            desk, "Smart Brightness", "\uf185", self._on_smart
         )
-        self.sw_hub_btn = self._switch_card_row(
-            desk, "Hub button on topbar", "", self._on_hub_button
+        self.sw_hub_btn = self._icon_toggle_card_row(
+            desk, "Hub button on topbar", "\uf0c9", self._on_hub_button
         )
         return box
 
@@ -658,50 +647,23 @@ class Settings(Gtk.Window):
 
     def _build_help(self):
         box, sheet = self._scrolled_sheet()
-        # Keybinds first — no section head (row title already says Keybinds).
+        # Keybinds first — no section head (row is the whole button).
         keys = self._card(sheet)
-        self._action_card_row(
-            keys,
-            "Keybinds (Mod+?)",
-            "",
-            "Open",
-            open_keybinds,
-        )
+        self._icon_action_card_row(keys, "Keybinds (Mod+?)", "\uf11c", open_keybinds)
 
         maint = self._card(sheet)
-        self._action_card_row(
-            maint,
-            "Install software",
-            "",
-            "Open",
-            open_shelly,
+        self._icon_action_card_row(maint, "Install software", "\uf1b2", open_shelly)
+        self._icon_action_card_row(
+            maint, "Update", "\uf021", open_updates, css_class="spo-update"
         )
-        self._action_card_row(
-            maint,
-            "Update",
-            "",
-            "Update",
-            open_updates,
-            css_class="spo-update",
-        )
-        self._action_card_row(
-            maint,
-            "Pruning",
-            "",
-            "Pruning",
-            lambda *_a: open_pruning(self),
+        self._icon_action_card_row(
+            maint, "Pruning", "\uf1bb", lambda *_a: open_pruning(self)
         )
 
         proj = self._card(sheet, "Project")
-        self._action_card_row(proj, "Spore (Mod+r)", "", "Open", open_spore)
-        self._action_card_row(proj, "tuber (Mod+t)", "", "Open", open_tuber)
-        self._action_card_row(
-            proj,
-            "Website",
-            "",
-            "Open",
-            open_website,
-        )
+        self._icon_action_card_row(proj, "Spore (Mod+r)", "\uf001", open_spore)
+        self._icon_action_card_row(proj, "tuber (Mod+t)", "\uf019", open_tuber)
+        self._icon_action_card_row(proj, "Website", "\uf0ac", open_website)
         return box
 
     def _button(self, label, handler):
