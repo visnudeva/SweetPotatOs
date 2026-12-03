@@ -1,3 +1,39 @@
+@2026.10.3-349
+What changed: Laniakea draws across the full canvas again (seed lattice no longer stops in the top band). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-348
+What changed: App menu capsule is wider so full app descriptions fit. sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-347
+What changed: Laniakea Apply is sharp again (draws at wallpaper resolution, no upscale blur), later generations stay correct after Apply, and stroke weight is back to the preferred p5 scale. sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-346
+What changed: App menu is screen-centered with tighter Name · description, LocalSend / NetworkManager Dmenu get descriptions, and a click outside dismisses the menu (needs swirl 91). sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-345
+What changed: Laniakea lines stay bold (0.2.6 soft-ribbon stroke). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-344
+What changed: App menu sits under the top bar, wider for descriptions, and shows Name · description in a padded name column (wmenu cannot bold). Needs swirl 90. sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-343
+What changed: Laniakea drawing lines are thicker again (restores the earlier Cairo stroke weight; the thin-line regression is gone). sudo sweetpotatos-update, then reopen Laniakea.
+
+@2026.10.3-342
+What changed: App menu is a narrower, taller capsule — search + 6 rows, one app per line with Name — description (needs swirl 89). Mod+Shift+c or log out after updating.
+
+@2026.10.3-341
+What changed: Hub power actions show icon+label; Resources Project is only Spore/tuber/Website; hide About Xfce from the app menu; Hub keybinds keep Mod+, / Mod+Esc on one line. Mod+Shift+c or log out after updating.
+
+@2026.10.3-340
+What changed: Tighter app-menu rows; Shelly gets rounded server borders; 3-finger workspace swipe no longer wraps from first↔last (needs swirl 88). Log out once or Mod+Shift+c after updating.
+
+@2026.10.3-339
+What changed: Hub power icons stack vertically under the rail. Mod+Shift+c or log out after updating.
+
+@2026.10.3-338
+What changed: Hub drops the Extra apps tab. Resources → Project adds Install software (opens Shelly) above Update. Mod+Shift+c or log out after updating.
+
 @2026.10.3-337
 What changed: Keybinds section renamed Main (Mod+, / Mod+Esc on one line). Hub Resources opens Mod+? via a button instead of embedding the list. Log out once or Mod+Shift+c after updating.
 

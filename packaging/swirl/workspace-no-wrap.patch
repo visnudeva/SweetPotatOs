@@ -1,0 +1,39 @@
+diff --git a/sway/tree/workspace.c b/sway/tree/workspace.c
+--- a/sway/tree/workspace.c
++++ b/sway/tree/workspace.c
+@@ -726,9 +726,10 @@
+ }
+ 
+ /**
+- * Get the previous or next workspace on the specified output. Wraps around at
+- * the end and beginning.  If next is false, the previous workspace is returned,
+- * otherwise the next one is returned.
++ * Get the previous or next workspace on the specified output.
++ * Does not wrap: at the first/last workspace, returns the current one (no-op).
++ * When workspace_next_on_output_create_empty is set, next past the end still
++ * creates a new empty workspace.
+  */
+ static struct sway_workspace *workspace_output_prev_next_impl(
+ 		struct sway_output *output, int dir) {
+@@ -741,15 +742,19 @@
+ 	}
+ 
+ 	int index = list_find(output->workspaces, workspace);
++	int new_index = index + dir;
+ 	if (config->workspace_next_on_output_create_empty) {
+-		if (index + dir >= output->workspaces->length) {
++		if (new_index >= output->workspaces->length) {
+ 			char *ws_name = workspace_next_name(output->wlr_output->name);
+ 			struct sway_workspace *ws = workspace_create(output, ws_name);
+ 			free(ws_name);
+ 			return ws;
+ 		}
+ 	}
+-	size_t new_index = wrap(index + dir, output->workspaces->length);
++	if (new_index < 0 || new_index >= output->workspaces->length) {
++		/* Already at the edge — do not loop to the opposite end. */
++		return workspace;
++	}
+ 	return output->workspaces->items[new_index];
+ }
+ 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Categories=Settings;Network;
+Name=NetworkManager Dmenu
+GenericName=Wi‑Fi and network connections
+Comment=Wi‑Fi and network connections
+Exec=networkmanager_dmenu
+Icon=nm-device-wireless
+Type=Application

@@ -201,6 +201,11 @@ sync_common_into() {
     cp -f "${SP}/applications/nwg-displays.desktop" \
       "${dest}/.local/share/applications/nwg-displays.desktop"
   fi
+  # Hide unused Xfce about dialog from the app launcher (thunar pulls xfce4-about).
+  if [[ -f "${SP}/applications/xfce4-about.desktop" ]]; then
+    cp -f "${SP}/applications/xfce4-about.desktop" \
+      "${dest}/.local/share/applications/xfce4-about.desktop"
+  fi
   cp -f "${SP}/gtk-3.0/"* "${dest}/.config/gtk-3.0/"
   cp -f "${SP}/gtk-4.0/"* "${dest}/.config/gtk-4.0/"
   cp -f "${SP}/foot/foot.ini" "${dest}/.config/foot/"

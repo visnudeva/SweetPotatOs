@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=sweetpotatos
 pkgver=2026.10.3
-pkgrel=337
+pkgrel=349
 pkgdesc='SweetPotatOs system branding, hooks, helpers, and update channel'
 arch=('any')
 url='https://github.com/visnudeva/SweetPotatOs'
@@ -98,6 +98,12 @@ package() {
     "${pkgdir}/usr/share/applications/sweetpotato-hues.desktop"
   install -Dm644 "${files}/usr/share/applications/sweetpotato-settings.desktop" \
     "${pkgdir}/usr/share/applications/sweetpotato-settings.desktop"
+  # Prefer /usr/local/share so this hides the package's About Xfce without conflicting.
+  install -Dm644 "${files}/usr/local/share/applications/xfce4-about.desktop" \
+    "${pkgdir}/usr/local/share/applications/xfce4-about.desktop"
+  # Comment for the app menu (upstream networkmanager-dmenu ships none).
+  install -Dm644 "${files}/usr/local/share/applications/networkmanager_dmenu.desktop" \
+    "${pkgdir}/usr/local/share/applications/networkmanager_dmenu.desktop"
 
   # Thunar "Open Terminal Here" resolves TerminalEmulator via xfce4 helpers.
   install -Dm644 "${files}/usr/share/xfce4/helpers/foot.desktop" \

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """SweetPotatOs Hub — sectioned controls over existing desktop tools.
 
-Pages: controls (landing), desktop, look (embedded themer), system,
-apps (Spore/tuber), extras (optional one-click packages), help (Resources).
-Deep-link: sweetpotatos-settings open controls|desktop|look|system|apps|extras|help
+Pages: controls (landing), look (embedded themer), system, help (Resources).
+Deep-link: sweetpotatos-settings open controls|look|system|help
 Toggles stay wrappers around the owning scripts — do not fork state.
 Always opens on Controls unless a page is passed explicitly (deep-link).
 """
@@ -30,7 +29,6 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import hue as spo_hue  # noqa: E402
-import install_panel as spo_install  # noqa: E402
 import power_panel as spo_power  # noqa: E402
 import spo_ui  # noqa: E402
 import system_panel as spo_system  # noqa: E402
@@ -49,7 +47,6 @@ PAGES = (
     ("controls", "Controls"),
     ("look", "Look"),
     ("system", "System"),
-    ("extras", "Extra apps"),
     ("help", "Resources"),
 )
 PAGE_KEYS = {key for key, _ in PAGES}
@@ -57,8 +54,9 @@ PAGE_ALIASES = {
     "updates": "help",  # older deep-links / remembered page
     "resources": "help",
     "power": "system",
-    "install": "extras",
-    "addons": "extras",
+    "install": "help",  # Extra apps tab removed; Shelly lives under Resources
+    "addons": "help",
+    "extras": "help",
     "apps": "help",
     "desktop": "controls",
     "home": "controls",
@@ -213,6 +211,24 @@ def open_wallpaper(*_args):
     )
 
 
+def open_shelly(*_args):
+    """Open Shelly (package manager UI) for installing software."""
+    for candidate in ("shelly-ui", "shelly"):
+        if shutil.which(candidate):
+            spawn(candidate)
+            return
+    subprocess.run(
+        [
+            "notify-send",
+            "-a",
+            "SweetPotatOs",
+            TITLE,
+            "Shelly is not installed.",
+        ],
+        check=False,
+    )
+
+
 def open_updates(*_args):
     term = shutil.which("foot") or shutil.which("xterm") or "foot"
     spawn(
@@ -308,7 +324,6 @@ class Settings(Gtk.Window):
         self._themer = None
         self._system = None
         self._power = None
-        self._install = None
         self.sw_frames = None
         self.sw_hot = None
         self.sw_wall = None
@@ -363,7 +378,7 @@ class Settings(Gtk.Window):
 
         rail_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         rail_col.set_name("hub-rail-col")
-        rail_col.set_size_request(118, -1)
+        rail_col.set_size_request(128, -1)
         body.pack_start(rail_col, False, False, 0)
 
         self._rail = Gtk.ListBox()
@@ -388,10 +403,11 @@ class Settings(Gtk.Window):
         sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
         rail_col.pack_start(sep, False, False, 1)
 
-        # Icon-only session actions — one horizontal row (saves rail height).
-        power_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        # Session actions — vertical stack with icon + label, left-aligned in the rail.
+        power_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         power_bar.set_name("hub-power-bar")
-        power_bar.set_halign(Gtk.Align.CENTER)
+        power_bar.set_halign(Gtk.Align.FILL)
+        power_bar.set_hexpand(True)
         for label, icon, cmd in (
             ("Lock", "\uf023", ["swaylock", "-f", "-C", str(Path.home() / ".config/swaylock/config")]),
             ("Sleep", "\uf186", [str(SCRIPTS / "suspend.sh")]),
@@ -399,9 +415,20 @@ class Settings(Gtk.Window):
             ("Reboot", "\uf021", [str(SCRIPTS / "poweroff.sh"), "reboot"]),
             ("Power off", "\uf011", [str(SCRIPTS / "poweroff.sh")]),
         ):
-            btn = Gtk.Button(label=icon)
+            btn = Gtk.Button()
             btn.set_relief(Gtk.ReliefStyle.NONE)
-            btn.set_tooltip_text(label)
+            btn.set_halign(Gtk.Align.FILL)
+            btn.set_hexpand(True)
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            ic = Gtk.Label(label=icon)
+            ic.get_style_context().add_class("hub-power-icon")
+            ic.set_xalign(0)
+            txt = Gtk.Label(label=label)
+            txt.set_xalign(0)
+            txt.set_hexpand(True)
+            row.pack_start(ic, False, False, 0)
+            row.pack_start(txt, True, True, 0)
+            btn.add(row)
             btn.connect("clicked", self._on_power_action, cmd)
             power_bar.pack_start(btn, False, False, 0)
         rail_col.pack_end(power_bar, False, False, 0)
@@ -420,7 +447,6 @@ class Settings(Gtk.Window):
         self._stack.add_named(self._build_controls(), "controls")
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
-        self._stack.add_named(self._build_install(), "extras")
         self._stack.add_named(self._build_help(), "help")
 
     def _page_box(self):
@@ -634,17 +660,18 @@ class Settings(Gtk.Window):
         box.pack_start(self._power, True, True, 0)
         return box
 
-    def _build_install(self):
-        box = self._page_box()
-        self._install = spo_install.InstallPanel()
-        box.pack_start(self._install, True, True, 0)
-        return box
-
     def _build_help(self):
         box, sheet = self._scrolled_sheet()
-        proj = self._card(sheet, "Project")
+        maint = self._card(sheet)
         self._action_card_row(
-            proj,
+            maint,
+            "Install software",
+            "",
+            "Open",
+            open_shelly,
+        )
+        self._action_card_row(
+            maint,
             "Update",
             "",
             "Update",
@@ -652,12 +679,14 @@ class Settings(Gtk.Window):
             css_class="spo-update",
         )
         self._action_card_row(
-            proj,
+            maint,
             "Pruning",
             "",
             "Pruning",
             lambda *_a: open_pruning(self),
         )
+
+        proj = self._card(sheet, "Project")
         self._action_card_row(proj, "Spore (Mod+r)", "", "Open", open_spore)
         self._action_card_row(proj, "tuber (Mod+t)", "", "Open", open_tuber)
         self._action_card_row(
@@ -734,8 +763,6 @@ class Settings(Gtk.Window):
             self._system.refresh_active()
         if key == "power" and self._power is not None:
             self._power.refresh()
-        if key == "extras" and self._install is not None:
-            self._install.refresh()
         # persist kept for API compat; open always defaults to Controls now.
 
     def _on_rail_selected(self, _listbox, row):

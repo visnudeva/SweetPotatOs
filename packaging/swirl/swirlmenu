@@ -2,9 +2,16 @@
 # Theme-colored text menu. A patched wmenu (shipped with swirl) draws it with
 # selection corners matching the window frame radius. Callers pass the prompt
 # and any extra wmenu flags; colors come from the active Sweet potato palette.
-# Anchored at the bottom. Row height matches swirlbar. When the bar floats,
-# the menu floats with the same side inset, radius, and accent border.
+# Anchored at the bottom by default (--top for under-bar capsules). Row height
+# matches swirlbar. When the bar floats, the menu floats with the same side
+# inset, radius, and accent border.
 set -euo pipefail
+
+ANCHOR_BOTTOM=1
+if [[ "${1:-}" == "--top" ]]; then
+  ANCHOR_BOTTOM=0
+  shift
+fi
 
 ACTIVE="${XDG_CONFIG_HOME:-${HOME}/.config}/sweetpotatos/active.sh"
 if [[ -f "${ACTIVE}" ]]; then
@@ -28,10 +35,13 @@ fi
 # Match the potato bar (config height 28). IPC bar_height is 0 when unset.
 BAR_HEIGHT=28
 
-args=(-i -b -f "Noto Sans 11"
+args=(-i -f "Noto Sans 11"
   -N "${SPO_SURFACE}ff" -n "${SPO_TEXT}ff"
   -M "${SPO_ACCENT}ff" -m "${SPO_ON_ACCENT}ff"
   -S "${SPO_HIGHLIGHT}ff" -s "${SPO_ON_HIGHLIGHT}ff")
+if (( ANCHOR_BOTTOM )); then
+  args+=(-b)
+fi
 
 WMENU=/usr/lib/swirl/wmenu
 if [[ -x "${WMENU}" ]]; then

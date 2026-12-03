@@ -271,11 +271,14 @@ def panel_css(
             #hub-power-bar button {{
               background-color: transparent;
               border: 1px solid transparent;
-              padding: 2px 4px;
-              min-height: 24px;
-              min-width: 22px;
+              padding: 3px 6px;
+              min-height: 26px;
+              min-width: 0;
+            }}
+            #hub-power-bar .hub-power-icon {{
               font-family: "Symbols Nerd Font Mono", sans-serif;
               font-size: 11pt;
+              min-width: 1.2em;
             }}
             #hub-power-bar button:hover {{
               background-color: #{p['hover']};

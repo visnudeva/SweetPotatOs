@@ -320,9 +320,12 @@ gaps inner 8
 exec_always ~/.config/swirl/scripts/frame.sh apply
 exec_always ~/.config/swirl/scripts/hot-corner.sh apply
 exec_always ~/.config/swirl/scripts/wall-mode.sh apply
-# Brave paints its own rounded frame. A server border matches the other windows.
+# Brave / Shelly draw their own frames; force a server border so swirl radius matches.
 for_window [app_id="brave-origin"] border pixel 2
 for_window [app_id="brave"] border pixel 2
+for_window [app_id="com.shellyorg.shelly"] border pixel 2
+for_window [app_id="shelly-ui"] border pixel 2
+for_window [app_id="shelly"] border pixel 2
 
 # SPO-CLIENT-START
 client.focused           #a73b50 #1d1f21 #ffffff #a73b50 #a73b50

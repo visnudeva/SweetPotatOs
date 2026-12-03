@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=87
+pkgrel=91
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -94,7 +94,8 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'wmenu-0.2.0.tar.gz::https://codeberg.org/adnano/wmenu/archive/0.2.0.tar.gz'
         'wmenu-selection-radius.patch'
         'wmenu-layer-margins.patch'
-        'wmenu-lines-wrap.patch')
+        'wmenu-click-dismiss.patch'
+        'workspace-no-wrap.patch')
 sha256sums=('SKIP'
             '6ffeac6519d077e08cd2f50051fa5a1478ca0ccbd4be4e28be41a8d0ebded806'
             '7f240d2e4a711dd3d4bb390bf90495edea0d15fd9bbf5f10a828338107d9ad1c'
@@ -119,11 +120,12 @@ sha256sums=('SKIP'
             'd02bf171159dbb75c799af98e0b55df3614cbf69a555914a3bad2d6bb2cba7a9'
             '0ae18e79614a14fcce16396ad3b0ac85371faedacc93b16793e3aecb5bb2d63a'
             '23d183634a0ffee39178ae6e7130c3dadd59fce3bf9724e79174c7722bf265c0'
-            'SKIP'
+            '5f95a3a5a10cf4894e8e5264c28bf47f0179938580f2d300c03e516446fc9f75'
             'SKIP'
             '17d73b6466c7200033623b7ca4c3f93db8836769a70a0dda86d14b2ed2cd6f46'
             'c0fd32d07027e5e4f290392df0acaaf64c61b9fe1a421f9fee317550b9f9dc92'
-            'c494bf70793f146f0d2c7c626110e287b8645fd28a0d020e39661e21333a647b')
+            '119489e2abcfefdcfe70696f8a6a8d3e00999df346204aebc4529398500537b2'
+            'ecac129c493f7d83212b0f504f9d16de22d11c60763cf57f7a2d894956aeaf3f')
 
 pkgver() {
   cd "${srcdir}/swirl"
@@ -182,14 +184,16 @@ prepare() {
   # to the dominant axis (H → strip scroll, V → bindgesture) instead of stealing.
   git apply "${srcdir}/gesture-axis-lock.patch"
   git apply "${srcdir}/swaybar-start-button.patch"
+  # 3-finger workspace swipe / Mod+Up/Down: no wrap at first/last workspace.
+  git apply "${srcdir}/workspace-no-wrap.patch"
 
   # App / Wi-Fi / wallpaper menu selection corners match window frames.
   cd "${srcdir}/wmenu"
   patch -p1 < "${srcdir}/wmenu-selection-radius.patch"
   # Floating swirlbar: menu clears the bar and shares its side inset.
   patch -p1 < "${srcdir}/wmenu-layer-margins.patch"
-  # App menu (-l N): classic one-liner apps wrapped across N rows.
-  patch -p1 < "${srcdir}/wmenu-lines-wrap.patch"
+  # Click outside dismisses (layer-shell ON_DEMAND + keyboard leave).
+  patch -p1 < "${srcdir}/wmenu-click-dismiss.patch"
 }
 
 build() {

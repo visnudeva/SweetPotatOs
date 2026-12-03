@@ -4,7 +4,7 @@
 # Upstream: https://github.com/localsend/localsend
 pkgname=localsend-bin
 pkgver=1.19.0
-pkgrel=1
+pkgrel=2
 pkgdesc='An open source cross-platform alternative to AirDrop'
 url=https://github.com/localsend/localsend
 arch=('x86_64' 'aarch64')
@@ -35,6 +35,12 @@ build() {
     "${srcdir}/usr/share/applications/${_pkgdesktop}"
 
   sed -i -E 's/^Icon=.+/Icon=localsend/' "${srcdir}/usr/share/applications/${_pkgdesktop}"
+
+  # App menu reads Comment; upstream only ships GenericName.
+  if ! grep -q '^Comment=' "${srcdir}/usr/share/applications/${_pkgdesktop}"; then
+    sed -i '/^GenericName=/a Comment=Share files with nearby devices' \
+      "${srcdir}/usr/share/applications/${_pkgdesktop}"
+  fi
 
   gcc -shared -fPIC -O2 -o tray-icon.so "${startdir}/tray-icon.c" -ldl
 }

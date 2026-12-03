@@ -1,0 +1,50 @@
+diff --git a/wayland.c b/wayland.c
+--- a/wayland.c
++++ b/wayland.c
+@@ -325,10 +325,20 @@
+ 			mods_locked, 0, 0, group);
+ }
+ 
++/* Click outside (on-demand focus) or otherwise losing the seat dismisses. */
++static void keyboard_leave(void *data, struct wl_keyboard *wl_keyboard,
++		uint32_t serial, struct wl_surface *surface) {
++	struct keyboard *keyboard = data;
++	(void)wl_keyboard;
++	(void)serial;
++	(void)surface;
++	keyboard->menu->exit = true;
++}
++
+ static const struct wl_keyboard_listener keyboard_listener = {
+ 	.keymap = keyboard_keymap,
+ 	.enter = noop,
+-	.leave = noop,
++	.leave = keyboard_leave,
+ 	.key = keyboard_key,
+ 	.modifiers = keyboard_modifiers,
+ 	.repeat_info = keyboard_repeat_info,
+@@ -378,7 +388,8 @@
+ 	} else if (strcmp(interface, wl_data_device_manager_interface.name) == 0) {
+ 		context->data_device_manager = wl_registry_bind(registry, name, &wl_data_device_manager_interface, 3);
+ 	} else if (strcmp(interface, zwlr_layer_shell_v1_interface.name) == 0) {
+-		context->layer_shell = wl_registry_bind(registry, name, &zwlr_layer_shell_v1_interface, 1);
++		uint32_t ls_ver = version < 4 ? version : 4;
++		context->layer_shell = wl_registry_bind(registry, name, &zwlr_layer_shell_v1_interface, ls_ver);
+ 	} else if (strcmp(interface, wl_output_interface.name) == 0) {
+ 		struct wl_output *wl_output = wl_registry_bind(registry, name, &wl_output_interface, 4);
+ 		struct output *output = output_create(context, wl_output);
+@@ -460,7 +471,13 @@
+ 			menu->margin_top, menu->margin_right,
+ 			menu->margin_bottom, menu->margin_left);
+ 	zwlr_layer_surface_v1_set_exclusive_zone(layer_surface, -1);
+-	zwlr_layer_surface_v1_set_keyboard_interactivity(layer_surface, true);
++	/* v4+ ON_DEMAND (2): click outside can unfocus and dismiss via keyboard_leave.
++	 * Older compositors keep exclusive focus (Escape still closes). */
++	if (zwlr_layer_surface_v1_get_version(layer_surface) >= 4) {
++		zwlr_layer_surface_v1_set_keyboard_interactivity(layer_surface, 2);
++	} else {
++		zwlr_layer_surface_v1_set_keyboard_interactivity(layer_surface, true);
++	}
+ 	zwlr_layer_surface_v1_add_listener(layer_surface, &layer_surface_listener, context);
+ 
+ 	wl_surface_commit(context->surface);
