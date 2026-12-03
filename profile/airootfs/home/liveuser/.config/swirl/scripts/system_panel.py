@@ -18,6 +18,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from spo_ui import make_on_off_toggle, set_on_off_active  # noqa: E402
+
 
 def _run(cmd: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
     try:
@@ -72,9 +74,7 @@ class WifiTab(Gtk.Box):
         self._scan_btn.connect("clicked", lambda *_: self.refresh(rescan=True))
         top.pack_start(self._scan_btn, False, False, 0)
 
-        self._sw = Gtk.Switch()
-        self._sw.set_valign(Gtk.Align.CENTER)
-        self._sw.connect("notify::active", self._on_toggle)
+        self._sw = make_on_off_toggle(self._on_toggle)
         top.pack_start(self._sw, False, False, 0)
         self.pack_start(top, False, False, 0)
 
@@ -164,7 +164,7 @@ class WifiTab(Gtk.Box):
             self._scan_btn.set_sensitive(True)
             enabled, nets, saved = data
             self._setting = True
-            self._sw.set_active(enabled)
+            set_on_off_active(self._sw, enabled)
             self._setting = False
             _clear(self._list)
             if not enabled:
@@ -290,9 +290,7 @@ class BluetoothTab(Gtk.Box):
         self._scan_btn.connect("clicked", lambda *_: self._scan())
         top.pack_start(self._scan_btn, False, False, 0)
 
-        self._sw = Gtk.Switch()
-        self._sw.set_valign(Gtk.Align.CENTER)
-        self._sw.connect("notify::active", self._on_toggle)
+        self._sw = make_on_off_toggle(self._on_toggle)
         top.pack_start(self._sw, False, False, 0)
         self.pack_start(top, False, False, 0)
 
@@ -378,7 +376,7 @@ class BluetoothTab(Gtk.Box):
             self._busy = False
             has_adapter, powered, devices = data
             self._setting = True
-            self._sw.set_active(powered)
+            set_on_off_active(self._sw, powered)
             self._setting = False
             _clear(self._list)
             if not has_adapter:
@@ -696,9 +694,7 @@ class TimeTab(Gtk.Box):
         ntp_lbl = Gtk.Label(label="Set time automatically (NTP)")
         ntp_lbl.set_xalign(0)
         ntp_lbl.set_hexpand(True)
-        self._ntp = Gtk.Switch()
-        self._ntp.set_valign(Gtk.Align.CENTER)
-        self._ntp.connect("notify::active", self._on_ntp)
+        self._ntp = make_on_off_toggle(self._on_ntp)
         ntp_row.pack_start(ntp_lbl, True, True, 0)
         ntp_row.pack_start(self._ntp, False, False, 0)
         self.pack_start(ntp_row, False, False, 0)
@@ -761,7 +757,7 @@ class TimeTab(Gtk.Box):
                     self._tz.remove_all()
                     for z in zones:
                         self._tz.append_text(z)
-                self._ntp.set_active(bool(status.get("ntp")))
+                set_on_off_active(self._ntp, bool(status.get("ntp")))
             finally:
                 self._setting = False
             self._status.set_text("")
@@ -812,7 +808,7 @@ class TimeTab(Gtk.Box):
             if rc != 0:
                 self._setting = True
                 try:
-                    switch.set_active(not enabled)
+                    set_on_off_active(switch, not enabled)
                 finally:
                     self._setting = False
                 self._status.set_text(err.strip() or "Could not change NTP (polkit?).")

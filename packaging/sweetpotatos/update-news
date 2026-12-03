@@ -1,3 +1,33 @@
+@2026.10.3-359
+What changed: Laniakea is back on the 0.2.14 look with slightly longer trails (0.2.16). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-358
+What changed: Laniakea draws at the classic full density again (no speed shortcuts). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-357
+What changed: Laniakea preview quality is back (wallpaper-native draw, richer strokes — Cairo was fine). Apply stays a fast 1:1 copy. sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-356
+What changed: Resources puts Keybinds first (no duplicate section title); Laniakea Apply is fast again with long thin hairline trails (0.2.13). sudo sweetpotatos-update, then Mod+Shift+c (reopen Laniakea).
+
+@2026.10.3-355
+What changed: Hub System Wi-Fi / Bluetooth / NTP use accent On/Off buttons; Laniakea trails are a bit longer again (0.2.12). sudo sweetpotatos-update, then Mod+Shift+c (reopen Laniakea if you use it).
+
+@2026.10.3-354
+What changed: Hub on/off controls are accent-colored On/Off buttons (Wi-Fi, Bluetooth, Caffeine, Desktop toggles). sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-353
+What changed: Laniakea redraws without crashing — live preview is lighter; Apply still bakes a sharp full-resolution wallpaper. sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-352
+What changed: Laniakea no longer freezes after many redraws (lighter live preview path). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
+@2026.10.3-351
+What changed: Terminal apps from the app menu (btop, etc.) open in foot again. sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-350
+What changed: Laniakea field is denser again (classic p5 spacing) with a mid stroke weight between hairline and soft-ribbon. sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
 @2026.10.3-349
 What changed: Laniakea draws across the full canvas again (seed lattice no longer stops in the top band). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
 

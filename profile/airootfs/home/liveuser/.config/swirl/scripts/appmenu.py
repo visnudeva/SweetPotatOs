@@ -8,6 +8,8 @@ are skipped.
 from __future__ import annotations
 
 import os
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,7 +17,7 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gio", "2.0")
-from gi.repository import Gio  # noqa: E402
+from gi.repository import Gio, GLib  # noqa: E402
 
 USAGE_LOG = Path.home() / ".cache" / "sweetpotato-apps.log"
 SEP = " · "
@@ -93,6 +95,49 @@ def collect_apps() -> list[tuple[str, str, Gio.AppInfo]]:
     return [(name, label, app) for _freq, _key, name, label, app in rows]
 
 
+def preferred_terminal() -> str | None:
+    """SweetPotatOs terminal preference: foot, then kitty, then xterm."""
+    return shutil.which("foot") or shutil.which("kitty") or shutil.which("xterm")
+
+
+def _exec_argv(app: Gio.DesktopAppInfo) -> list[str] | None:
+    cmdline = (app.get_commandline() or app.get_executable() or "").strip()
+    if not cmdline:
+        return None
+    # Drop desktop Exec field codes (%f, %U, …); console apps rarely need them.
+    cleaned = re.sub(r"\s*%[a-zA-Z@]", "", cmdline).strip()
+    if not cleaned:
+        return None
+    try:
+        _ok, argv = GLib.shell_parse_argv(cleaned)
+    except GLib.Error:
+        return None
+    return list(argv) if argv else None
+
+
+def launch_app(app: Gio.AppInfo) -> bool:
+    """Launch app; wrap Terminal=true entries in foot (Gio needs a terminal).
+
+    Stock GLib looks up org.gnome.desktop.default-applications.terminal. On
+    SPO that often points at missing xdg-terminal-exec, so btop and friends
+    fail from the menu while working fine in an already-open terminal.
+    """
+    if isinstance(app, Gio.DesktopAppInfo) and app.get_boolean("Terminal"):
+        term = preferred_terminal()
+        argv = _exec_argv(app)
+        if term and argv:
+            cmd = [term, "--", *argv] if Path(term).name == "kitty" else [term, *argv]
+            try:
+                subprocess.Popen(cmd, start_new_session=True)
+                return True
+            except OSError:
+                return False
+    try:
+        return bool(app.launch([], None))
+    except GLib.Error:
+        return False
+
+
 def main() -> int:
     dmenu = os.environ.get("SPO_APP_DMENU", "swirlmenu").strip() or "swirlmenu"
     apps = collect_apps()
@@ -123,11 +168,7 @@ def main() -> int:
 
     name, app = hit
     record_usage(name)
-    try:
-        app.launch([], None)
-    except Exception:
-        return 1
-    return 0
+    return 0 if launch_app(app) else 1
 
 
 if __name__ == "__main__":

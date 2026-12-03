@@ -188,6 +188,18 @@ ensure_thunar_foot() {
 }
 ensure_thunar_foot
 
+# Gio / gtk-launch need a real terminal binary. Arch/gsettings often point at
+# xdg-terminal-exec, which SPO does not ship — Terminal=true apps (btop, …)
+# then fail from the app menu while working inside an open terminal.
+ensure_gio_terminal_foot() {
+  command -v gsettings >/dev/null 2>&1 || return 0
+  command -v foot >/dev/null 2>&1 || return 0
+  gsettings set org.gnome.desktop.default-applications.terminal exec 'foot' 2>/dev/null || true
+  # foot accepts -e as xterm-compat; GLib appends: foot -e <command…>
+  gsettings set org.gnome.desktop.default-applications.terminal exec-arg '-e' 2>/dev/null || true
+}
+ensure_gio_terminal_foot
+
 mv -f "${MANIFEST}.new" "${MANIFEST}"
 # Drop retired Wi‑Fi tray experiments, the Mod+P pin helper, the
 # Escape window-close script, and the Overview wall layout experiment.

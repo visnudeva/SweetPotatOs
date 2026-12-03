@@ -5,11 +5,41 @@ Matches frame.sh chrome: 8px radius, 2px-feel borders, accent switch.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
 
 RADIUS = 8
 ACCENT_DEFAULT = "a73b50"
 HIGHLIGHT_DEFAULT = "f79b29"
 ON_HIGHLIGHT_DEFAULT = "1d1f21"
+
+
+def make_on_off_toggle(
+    handler: Callable | None = None,
+) -> Gtk.ToggleButton:
+    """Accent On/Off button used instead of Gtk.Switch in Hub panels."""
+    btn = Gtk.ToggleButton.new_with_label("Off")
+    btn.get_style_context().add_class("spo-toggle")
+    btn.set_valign(Gtk.Align.CENTER)
+
+    def _sync_label(button, *_args):
+        button.set_label("On" if button.get_active() else "Off")
+
+    btn.connect("notify::active", _sync_label)
+    if handler is not None:
+        btn.connect("notify::active", handler)
+    return btn
+
+
+def set_on_off_active(btn: Gtk.ToggleButton | None, active: bool) -> None:
+    if btn is None:
+        return
+    btn.set_active(active)
+    btn.set_label("On" if active else "Off")
 
 
 def theme_mode(root: Path) -> str:
@@ -338,6 +368,28 @@ def panel_css(
               min-height: 24px;
               min-width: 48px;
               padding: 1px 6px;
+            }}
+            /* Hub on/off controls — raised when off, accent fill when on. */
+            button.spo-toggle {{
+              min-height: 24px;
+              min-width: 44px;
+              padding: 1px 10px;
+              font-weight: bold;
+            }}
+            button.spo-toggle:checked {{
+              background-image: none;
+              background-color: #{p['accent']};
+              color: #{p['on_accent']};
+              border-color: #{p['accent']};
+            }}
+            button.spo-toggle:checked:hover {{
+              background-image: none;
+              background-color: #{p['accent']};
+              color: #{p['on_accent']};
+              border-color: #{p['highlight']};
+            }}
+            button.spo-toggle:checked label {{
+              color: #{p['on_accent']};
             }}
             """.encode()
 
