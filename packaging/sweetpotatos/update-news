@@ -1,3 +1,9 @@
+@2026.10.3-363
+What changed: Hub is a little taller again so Controls fits without a scrollbar. sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-362
+What changed: Hub is a bit taller so Controls fits; opening Laniakea/Waypaper/etc from Hub closes Hub; empty first workspaces compact so the next occupied strip becomes workspace 1. sudo sweetpotatos-update, then Mod+Shift+c.
+
 @2026.10.3-361
 What changed: Hub Controls radios are equal width, the window is a bit taller so Controls fits without a scrollbar, and the Install software icon is fixed. sudo sweetpotatos-update, then Mod+Shift+c.
 

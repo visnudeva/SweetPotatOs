@@ -349,6 +349,8 @@ if command -v sweetpotatos-sprout >/dev/null 2>&1; then
       hue.py
       theme.sh
       tips.sh
+      autotile.lua
+      autotile_lib.lua
     )
     for script_name in "${shipped_scripts[@]}"; do
       src_script="/usr/share/sweetpotato/config/swirl/scripts/${script_name}"

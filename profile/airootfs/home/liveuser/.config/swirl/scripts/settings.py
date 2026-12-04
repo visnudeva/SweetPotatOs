@@ -311,7 +311,7 @@ def open_tuber(*_args):
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
-        self.set_default_size(560, 340)
+        self.set_default_size(560, 440)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
@@ -510,6 +510,15 @@ class Settings(Gtk.Window):
         card.pack_start(row, False, False, 0)
         return control
 
+    def _close_after(self, opener):
+        """Run an opener, then close Hub (power-rail style)."""
+
+        def handler(*args):
+            opener(*args)
+            self.destroy()
+
+        return handler
+
     def _icon_toggle_card_row(self, card, title, icon, handler):
         """Full-row icon+label toggle (accent when on) — no separate On/Off chip."""
         if getattr(card, "_spo_rows", 0) > 0:
@@ -547,8 +556,8 @@ class Settings(Gtk.Window):
         walls.set_orientation(Gtk.Orientation.HORIZONTAL)
         walls.set_spacing(6)
         for label, icon, handler in (
-            ("Laniakea", "\uf005", lambda *_: spawn("laniakea")),
-            ("Waypaper", "\uf03e", open_wallpaper),
+            ("Laniakea", "\uf005", self._close_after(lambda *_: spawn("laniakea"))),
+            ("Waypaper", "\uf03e", self._close_after(open_wallpaper)),
         ):
             btn = spo_ui.make_icon_button(label, icon, handler)
             walls.pack_start(btn, True, True, 0)
@@ -631,10 +640,10 @@ class Settings(Gtk.Window):
     def _build_system(self):
         box = self._page_box()
         self._system = spo_system.SystemPanel(
-            on_displays=lambda *_: run_script("nwg-displays.sh"),
-            on_sound_adv=lambda *_: spawn("pavucontrol"),
-            on_wifi_adv=lambda *_: spawn("networkmanager_dmenu"),
-            on_bt_adv=lambda *_: spawn("blueman-manager"),
+            on_displays=self._close_after(lambda *_: run_script("nwg-displays.sh")),
+            on_sound_adv=self._close_after(lambda *_: spawn("pavucontrol")),
+            on_wifi_adv=self._close_after(lambda *_: spawn("networkmanager_dmenu")),
+            on_bt_adv=self._close_after(lambda *_: spawn("blueman-manager")),
         )
         box.pack_start(self._system, True, True, 0)
         return box
@@ -649,21 +658,35 @@ class Settings(Gtk.Window):
         box, sheet = self._scrolled_sheet()
         # Keybinds first — no section head (row is the whole button).
         keys = self._card(sheet)
-        self._icon_action_card_row(keys, "Keybinds (Mod+?)", "\uf11c", open_keybinds)
+        self._icon_action_card_row(
+            keys, "Keybinds (Mod+?)", "\uf11c", self._close_after(open_keybinds)
+        )
 
         maint = self._card(sheet)
-        self._icon_action_card_row(maint, "Install software", "\uf1b2", open_shelly)
         self._icon_action_card_row(
-            maint, "Update", "\uf021", open_updates, css_class="spo-update"
+            maint, "Install software", "\uf1b2", self._close_after(open_shelly)
         )
         self._icon_action_card_row(
-            maint, "Pruning", "\uf1bb", lambda *_a: open_pruning(self)
+            maint,
+            "Update",
+            "\uf021",
+            self._close_after(open_updates),
+            css_class="spo-update",
+        )
+        self._icon_action_card_row(
+            maint, "Pruning", "\uf1bb", self._close_after(lambda *_a: open_pruning(self))
         )
 
         proj = self._card(sheet, "Project")
-        self._icon_action_card_row(proj, "Spore (Mod+r)", "\uf001", open_spore)
-        self._icon_action_card_row(proj, "tuber (Mod+t)", "\uf019", open_tuber)
-        self._icon_action_card_row(proj, "Website", "\uf0ac", open_website)
+        self._icon_action_card_row(
+            proj, "Spore (Mod+r)", "\uf001", self._close_after(open_spore)
+        )
+        self._icon_action_card_row(
+            proj, "tuber (Mod+t)", "\uf019", self._close_after(open_tuber)
+        )
+        self._icon_action_card_row(
+            proj, "Website", "\uf0ac", self._close_after(open_website)
+        )
         return box
 
     def _button(self, label, handler):

@@ -6,7 +6,8 @@
 -- Moving onto a desktop that already has windows sizes the arrival like a
 -- new window (50%; 1→2 makes both half). Landing alone stays/goes full.
 -- Mod+m toggles 100% ↔ 50%. Closing keeps survivors. Closing the last
--- window anywhere → workspace number 1.
+-- window anywhere → workspace number 1. Empty leading workspaces are
+-- compacted so the next occupied strip becomes workspace 1.
 --
 -- set_size uses OPERATION_RESIZE which blocks maximize_if_single, so we set
 -- 1.0 ourselves when a single column remains. On unmap the dying column is
@@ -22,6 +23,8 @@ end
 
 local lib = dofile(script_dir() .. "autotile_lib.lua")
 local view_workspace = {}
+local compacting = false
+local compact_leading_empty
 
 local function first_view(container)
 	if not container then
@@ -123,6 +126,29 @@ local function go_home_if_empty(exclude_view)
 	end
 end
 
+local function workspace_num(ws)
+	return lib.workspace_number_from_name(scroll.workspace_get_name(ws))
+end
+
+local function workspace_views(ws, exclude_view)
+	local views = {}
+	for _, column in ipairs(scroll.workspace_get_tiling(ws) or {}) do
+		for _, v in ipairs(scroll.container_get_views(column) or {}) do
+			if v and v ~= exclude_view then
+				views[#views + 1] = v
+			end
+		end
+	end
+	for _, con in ipairs(scroll.workspace_get_floating(ws) or {}) do
+		for _, v in ipairs(scroll.container_get_views(con) or {}) do
+			if v and v ~= exclude_view then
+				views[#views + 1] = v
+			end
+		end
+	end
+	return views
+end
+
 -- Window gap on the focused workspace whenever frames are on (including a
 -- single tiled window). Bar chrome and hide_edge_borders are owned by
 -- frame.sh so a theme reload cannot race autotile into flushing the bar.
@@ -217,6 +243,7 @@ local function on_view_unmap(view, _)
 	after_remove(workspace, exclude)
 	sync_gaps(workspace, view)
 	go_home_if_empty(view)
+	compact_leading_empty(view)
 end
 
 local function on_view_float(view, _)
@@ -247,8 +274,59 @@ local function remember_open_views()
 					remember(v, ws)
 				end
 			end
+			for _, con in ipairs(scroll.workspace_get_floating(ws) or {}) do
+				for _, v in ipairs(scroll.container_get_views(con) or {}) do
+					remember(v, ws)
+				end
+			end
 		end
 	end
+end
+
+-- If workspace 1 is empty but later workspaces still have windows, pack
+-- occupied strips down to 1..N so Mod+Up/Down / next_on_output stay tidy.
+compact_leading_empty = function(exclude_view)
+	if compacting then
+		return
+	end
+	compacting = true
+	local focus_ws = scroll.focused_workspace()
+	local focus_num = workspace_num(focus_ws)
+	local did_move = false
+	local new_focus = focus_num or 1
+
+	for _, output in ipairs(scroll.root_get_outputs() or {}) do
+		local slots = {}
+		local views_by_num = {}
+		for _, ws in ipairs(scroll.output_get_workspaces(output) or {}) do
+			local n = workspace_num(ws)
+			if n then
+				local views = workspace_views(ws, exclude_view)
+				slots[#slots + 1] = { num = n, count = #views }
+				views_by_num[n] = views
+			end
+		end
+		local moves = lib.compact_leading_plan(slots)
+		if #moves > 0 then
+			did_move = true
+			new_focus = lib.compact_focus_remap(focus_num, slots)
+			-- Highest-from first so we never overwrite a not-yet-moved strip.
+			table.sort(moves, function(a, b)
+				return a.from > b.from
+			end)
+			for _, m in ipairs(moves) do
+				for _, v in ipairs(views_by_num[m.from] or {}) do
+					scroll.command(v, "move container to workspace number " .. tostring(m.to))
+				end
+			end
+		end
+	end
+
+	if did_move then
+		remember_open_views()
+		scroll.command(nil, "workspace number " .. tostring(new_focus or 1))
+	end
+	compacting = false
 end
 
 local function on_ipc_view(view, change, _)
@@ -261,6 +339,10 @@ local function on_ipc_view(view, change, _)
 		return
 	end
 	if change ~= "move" then
+		return
+	end
+	-- Compact drives its own moves; skip resize churn mid-pack.
+	if compacting then
 		return
 	end
 	local container = scroll.view_get_container(view)
