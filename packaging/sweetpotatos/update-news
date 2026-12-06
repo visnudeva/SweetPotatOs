@@ -1,3 +1,6 @@
+@2026.10.3-364
+What changed: App menu descriptions are drawn in the theme accent. sudo sweetpotatos-update, then open the app menu.
+
 @2026.10.3-363
 What changed: Hub is a little taller again so Controls fits without a scrollbar. sudo sweetpotatos-update, then Mod+Shift+c.
 

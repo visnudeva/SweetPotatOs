@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=91
+pkgrel=92
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -95,6 +95,7 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'wmenu-selection-radius.patch'
         'wmenu-layer-margins.patch'
         'wmenu-click-dismiss.patch'
+        'wmenu-desc-accent.patch'
         'workspace-no-wrap.patch')
 sha256sums=('SKIP'
             '6ffeac6519d077e08cd2f50051fa5a1478ca0ccbd4be4e28be41a8d0ebded806'
@@ -125,6 +126,7 @@ sha256sums=('SKIP'
             '17d73b6466c7200033623b7ca4c3f93db8836769a70a0dda86d14b2ed2cd6f46'
             'c0fd32d07027e5e4f290392df0acaaf64c61b9fe1a421f9fee317550b9f9dc92'
             '119489e2abcfefdcfe70696f8a6a8d3e00999df346204aebc4529398500537b2'
+            '144cef484834c2b7930d8a3e5076adf1fbf77670abfd447f42eb4d1191ae2b32'
             'ecac129c493f7d83212b0f504f9d16de22d11c60763cf57f7a2d894956aeaf3f')
 
 pkgver() {
@@ -194,6 +196,8 @@ prepare() {
   patch -p1 < "${srcdir}/wmenu-layer-margins.patch"
   # Click outside dismisses (layer-shell ON_DEMAND + keyboard leave).
   patch -p1 < "${srcdir}/wmenu-click-dismiss.patch"
+  # Unselected "Name · description" rows draw the description in the accent.
+  patch -p1 < "${srcdir}/wmenu-desc-accent.patch"
 }
 
 build() {

@@ -1,0 +1,94 @@
+--- a/render.c	2026-12-06 14:31:19.266513353 +0400
++++ b/render.c	2026-12-06 14:32:28.126041509 +0400
+@@ -86,14 +86,14 @@
+ // Renders text to cairo.
+ static int render_text(struct menu *menu, cairo_t *cairo, const char *str,
+ 		int x, int y, int width, uint32_t bg_color, uint32_t fg_color,
+-		int left_padding, int right_padding, int radius) {
++		int left_padding, int right_padding, int radius, uint32_t desc_color) {
+ 
+-	int text_width, text_height;
+-	get_text_size(cairo, menu->font, &text_width, &text_height, NULL, 1, str);
+-	int text_y = (menu->line_height / 2.0) - (text_height / 2.0);
++	int str_width, str_height;
++	get_text_size(cairo, menu->font, &str_width, &str_height, NULL, 1, str);
++	int text_y = (menu->line_height / 2.0) - (str_height / 2.0);
+ 
+ 	if (width == 0) {
+-		width = text_width + left_padding + right_padding;
++		width = str_width + left_padding + right_padding;
+ 	}
+ 	if (bg_color) {
+ 		cairo_set_source_u32(cairo, bg_color);
+@@ -105,8 +105,29 @@
+ 		}
+ 	}
+ 	cairo_move_to(cairo, x + left_padding, y + text_y);
+-	cairo_set_source_u32(cairo, fg_color);
+-	pango_printf(cairo, menu->font, 1, str);
++	/* App rows are "Name · description". Unselected descriptions use the accent
++	   (prompt background). A selected row stays one colour. */
++	const char *sep = " · ";
++	const char *split = desc_color ? strstr(str, sep) : NULL;
++	if (!split || split == str) {
++		cairo_set_source_u32(cairo, fg_color);
++		pango_printf(cairo, menu->font, 1, str);
++	} else {
++		size_t head_len = (size_t)(split - str) + strlen(sep);
++		char *head = strndup(str, head_len);
++		if (!head) {
++			cairo_set_source_u32(cairo, fg_color);
++			pango_printf(cairo, menu->font, 1, str);
++		} else {
++			cairo_set_source_u32(cairo, fg_color);
++			pango_printf(cairo, menu->font, 1, head);
++			int head_w = text_width(cairo, menu->font, head);
++			cairo_move_to(cairo, x + left_padding + head_w, y + text_y);
++			cairo_set_source_u32(cairo, desc_color);
++			pango_printf(cairo, menu->font, 1, split + strlen(sep));
++			free(head);
++		}
++	}
+ 
+ 	return width;
+ }
+@@ -118,7 +139,7 @@
+ 	}
+ 	render_text(menu, cairo, menu->prompt, 0, 0, 0,
+ 		menu->promptbg, menu->promptfg, menu->padding, menu->padding,
+-		menu->selection_radius);
++		menu->selection_radius, 0);
+ }
+ 
+ // Renders the input text.
+@@ -134,7 +155,7 @@
+ 	}
+ 
+ 	render_text(menu, cairo, menu->passwd ? censort : menu->input,
+-		menu->promptw, 0, 0, 0, menu->normalfg, menu->padding, menu->padding, 0);
++		menu->promptw, 0, 0, 0, menu->normalfg, menu->padding, menu->padding, 0, 0);
+ 
+ 	if (censort) {
+ 		free(censort);
+@@ -160,8 +181,9 @@
+ 	uint32_t fg_color = menu->sel == item ? menu->selectionfg : menu->normalfg;
+ 	int radius = menu->sel == item ? menu->selection_radius : 0;
+ 
++	uint32_t desc_color = menu->sel == item ? 0 : menu->promptbg;
+ 	return render_text(menu, cairo, item->text, x, 0, 0,
+-		bg_color, fg_color, menu->padding, menu->padding, radius);
++		bg_color, fg_color, menu->padding, menu->padding, radius, desc_color);
+ }
+ 
+ // Renders a single menu item vertically.
+@@ -170,8 +192,9 @@
+ 	uint32_t fg_color = menu->sel == item ? menu->selectionfg : menu->normalfg;
+ 	int radius = menu->sel == item ? menu->selection_radius : 0;
+ 
++	uint32_t desc_color = menu->sel == item ? 0 : menu->promptbg;
+ 	render_text(menu, cairo, item->text, x, y, menu->width - x,
+-		bg_color, fg_color, menu->padding, 0, radius);
++		bg_color, fg_color, menu->padding, 0, radius, desc_color);
+ 	return menu->line_height;
+ }
+ 
