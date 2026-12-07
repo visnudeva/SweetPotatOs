@@ -169,6 +169,28 @@ apply_install_keyboard() {
 
 apply_install_keyboard
 
+# Documents / Downloads / Music / Pictures / Videos (and the other XDG defaults)
+# for Thunar Places. Swirl does not start graphical-session-pre.target, so the
+# xdg-user-dirs systemd unit never runs on its own.
+ensure_xdg_user_dirs() {
+  mkdir -p \
+    "${HOME}/Desktop" \
+    "${HOME}/Documents" \
+    "${HOME}/Downloads" \
+    "${HOME}/Music" \
+    "${HOME}/Pictures" \
+    "${HOME}/Pictures/Screenshots" \
+    "${HOME}/Pictures/Wallpapers" \
+    "${HOME}/Videos" \
+    "${HOME}/Templates" \
+    "${HOME}/Public" \
+    "${HOME}/Projects"
+  if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    xdg-user-dirs-update 2>/dev/null || true
+  fi
+}
+ensure_xdg_user_dirs
+
 # Thunar "Open Terminal Here" must call foot. Stock uca.xml uses exo-open
 # TerminalEmulator, which needs xfce4-settings (not shipped). Always rewrite.
 ensure_thunar_foot() {
