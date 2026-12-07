@@ -149,8 +149,16 @@ sync_common_into() {
     "${dest}/.themes" "${dest}/.local/share/backgrounds" "${dest}/.local/bin" \
     "${dest}/.local/share/glycin-loaders/2+/conf.d" \
     "${dest}/.config/xfce4/xfconf/xfce-perchannel-xml" \
+    "${dest}/Desktop" \
+    "${dest}/Documents" \
+    "${dest}/Downloads" \
+    "${dest}/Music" \
     "${dest}/Pictures/Screenshots" \
-    "${dest}/Pictures/Wallpapers"
+    "${dest}/Pictures/Wallpapers" \
+    "${dest}/Videos" \
+    "${dest}/Templates" \
+    "${dest}/Public" \
+    "${dest}/Projects"
 
   rm -f "${dest}/.config/swirl/config-fr" "${dest}/.config/swirl/config-us"
   cp -f "${SP}"/swirl/scripts/*.sh "${dest}/.config/swirl/scripts/"
