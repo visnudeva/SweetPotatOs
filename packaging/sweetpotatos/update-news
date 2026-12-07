@@ -1,5 +1,5 @@
 @2026.10.3-366
-What changed: Laniakea matches the original neocities p5 finesse again (0.2.17 denser unit-step 0.5px dots). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+What changed: Laniakea matches the original finesse again (0.2.17 denser unit-step 0.5px dots). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
 
 @2026.10.3-365
 What changed: Thunar Places now includes Documents, Downloads, Music, Pictures, and Videos by default. sudo sweetpotatos-update, then fully quit and reopen Thunar (or log out once).
