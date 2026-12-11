@@ -47,8 +47,11 @@ assert "grep -q 'swirl$' '${UPD}'" "upgrades swirl package"
 assert "grep -q 'sweetpotatos-sprout' '${UPD}'" "runs sprout after upgrade"
 assert "grep -q '^  laniakea$' '${UPD}'" "testing channel can install laniakea"
 assert "grep -q 'pacman -Syu' '${UPD}'" "can run or remind Arch lane Syu"
-assert "grep -q 'Do you want to update the Arch/system packages as well' '${UPD}'" \
-  "prompts to update Arch/system packages when some are waiting"
+assert "grep -q 'Do you want to update those as well' '${UPD}'" \
+  "prompts before Arch, AUR, and Flatpak updates"
+assert "grep -q 'yay -Sua' '${UPD}'" "can upgrade AUR packages with yay"
+assert "grep -q 'flatpak update' '${UPD}'" "can upgrade installed Flatpaks"
+assert "grep -q 'command -v flatpak' '${UPD}'" "skips Flatpak when it is not installed"
 assert "! grep -q 'swaymsg reload' '${UPD}'" "does not reload Swirl (logout required)"
 assert "grep -q 'Do not Mod+Shift+c' '${UPD}'" "tells users not to reload after update"
 assert "grep -q -- '--quiet apply' '${UPD}'" \
@@ -120,8 +123,25 @@ assert "grep -q \"'tumbler'\" '${ROOT}/packaging/sweetpotatos/PKGBUILD'" \
   "sweetpotatos pulls in picture previews"
 assert "grep -q '^tumbler$' '${ROOT}/profile/packages.x86_64'" \
   "ISO installs tumbler for Thunar previews"
-assert "grep -q 'A notice once a week' '${ROOT}/profile/airootfs/etc/skel/.config/swirl/cheatsheet.txt'" \
-  "cheatsheet mentions the weekly notice"
+assert "grep -q 'Updates install once a week' '${ROOT}/profile/airootfs/etc/skel/.config/swirl/cheatsheet.txt'" \
+  "cheatsheet mentions the weekly install"
+assert "grep -q 'ExecStart=/usr/local/bin/sweetpotatos-update-notify weekly' \
+  '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-check.service'" \
+  "weekly timer applies updates"
+assert "grep -q 'SWEETPOTATOS_UPDATE_UNATTENDED' '${UPD}'" \
+  "weekly run applies Arch, AUR, and Flatpak without a prompt"
+assert "grep -q 'SWEETPOTATOS_UPDATE_EXTRAS_ONLY' '${UPD}'" \
+  "a quiet channel does not reinstall the desktop every week"
+assert "[[ -x '${ROOT}/packaging/sweetpotatos/files/usr/local/bin/sweetpotatos-auto-update' ]]" \
+  "auto-update schedule helper exists"
+assert "grep -q 'sweetpotatos-auto-update' '${ROOT}/packaging/sweetpotatos/PKGBUILD'" \
+  "package installs the auto-update helper"
+assert "grep -q 'sweetpotatos-auto-update apply' '${ROOT}/packaging/sweetpotatos/sweetpotatos.install'" \
+  "package upgrade keeps the saved auto-update choice"
+assert "grep -q 'Auto updates' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
+  "Hub Controls offers Auto updates"
+assert "grep -q 'spo-seg' '${ROOT}/../SweetPotato/swirl/scripts/spo_ui.py'" \
+  "Auto updates buttons use the theme accent"
 assert "grep -q 'sweetpotatos-update-notify applied' '${UPD}'" \
   "update shows what changed after packages are installed"
 assert "grep -q 'pacman -S --print --print-format' '${UPD}'" \
@@ -149,6 +169,28 @@ assert "grep -q 'nvidia-open' '${ROOT}/profile/airootfs/etc/calamares/branding/s
   "Notes page mentions nvidia-open"
 assert "! grep -qE '^nvidia-open$|^nvidia-utils$' '${ROOT}/profile/packages.x86_64'" \
   "ISO base does not bake in nvidia packages"
+
+sched_tmp="$(mktemp -d)"
+HELPER="${ROOT}/packaging/sweetpotatos/files/usr/local/bin/sweetpotatos-auto-update"
+export SWEETPOTATOS_AUTO_UPDATE_APPLY_ONLY=1
+export SWEETPOTATOS_AUTO_UPDATE_STATE="${sched_tmp}/state"
+export SWEETPOTATOS_AUTO_UPDATE_DROPIN="${sched_tmp}/timer.d/schedule.conf"
+export SWEETPOTATOS_AUTO_UPDATE_SYSTEMCTL_LOG="${sched_tmp}/systemctl.log"
+: >"${SWEETPOTATOS_AUTO_UPDATE_SYSTEMCTL_LOG}"
+bash "${HELPER}" set daily >/dev/null
+assert "[[ \$(tr -d '[:space:]' < '${sched_tmp}/state') == daily ]]" "set daily records the choice"
+assert "grep -q 'OnCalendar=\\*-\\*-\\* 10:00:00' '${sched_tmp}/timer.d/schedule.conf'" \
+  "daily timer is every morning"
+assert "[[ \$(bash '${HELPER}' get) == daily ]]" "get reports daily"
+bash "${HELPER}" set off >/dev/null
+assert "[[ \$(bash '${HELPER}' get) == off ]]" "set off is remembered"
+assert "grep -q 'disable --now' '${sched_tmp}/systemctl.log'" "off disables the timer"
+bash "${HELPER}" set weekly >/dev/null
+assert "[[ \$(bash '${HELPER}' get) == weekly ]]" "set weekly is remembered"
+assert "[[ ! -f '${sched_tmp}/timer.d/schedule.conf' ]]" "weekly uses the packaged Monday timer"
+unset SWEETPOTATOS_AUTO_UPDATE_APPLY_ONLY SWEETPOTATOS_AUTO_UPDATE_STATE \
+  SWEETPOTATOS_AUTO_UPDATE_DROPIN SWEETPOTATOS_AUTO_UPDATE_SYSTEMCTL_LOG
+rm -rf "${sched_tmp}"
 
 echo
 echo "update/channel: ${PASS} passed, ${FAIL} failed"

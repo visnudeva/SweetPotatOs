@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SweetPotatOs update notices.
 #   check    (root) refresh the channel and record packages that would change
+#   weekly   (root) install channel updates, then Arch, AUR, and Flatpak
 #   show     (user) show that record once per check, after the desktop is up
 #   applied  (after sweetpotatos-update) show what changed
 set -euo pipefail
@@ -171,6 +172,34 @@ cmd_check() {
     touch "${STAMP}"
     chmod 644 "${STAMP}"
   fi
+}
+
+# Monday timer. Channel packages install when they would change. Arch, AUR,
+# and Flatpak install in the same run, with no y/N (there is no terminal).
+cmd_weekly() {
+  live_iso && exit 0
+  if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" != 1 ]]; then
+    exec sudo -- "$0" weekly
+  fi
+  install -d "${STATE_DIR}"
+  local pending
+  if ! pending="$(sweetpotatos-update --check)"; then
+    exit 0
+  fi
+  pending="$(printf '%s\n' "${pending}" | sed '/^$/d')"
+  if [[ -n "${pending}" ]]; then
+    echo "[*] Weekly update: ${pending//$'\n'/, }"
+    if SWEETPOTATOS_UPDATE_UNATTENDED=1 sweetpotatos-update; then
+      rm -f "${PENDING}" "${STAMP}"
+      return 0
+    fi
+    printf '%s\n' "${pending}" >"${PENDING}"
+    chmod 644 "${PENDING}"
+    notify_sessions "SweetPotatOs updates" "$(notice_body "${pending}")" || true
+    exit 0
+  fi
+  echo "[*] Weekly update: SweetPotatOs channel is current."
+  SWEETPOTATOS_UPDATE_UNATTENDED=1 SWEETPOTATOS_UPDATE_EXTRAS_ONLY=1 sweetpotatos-update
 }
 
 cmd_show() {
@@ -387,10 +416,11 @@ cmd_applied() {
 
 case "${1:-check}" in
   check) cmd_check ;;
+  weekly) cmd_weekly ;;
   show) cmd_show ;;
   applied) cmd_applied ;;
   *)
-    echo "Usage: sweetpotatos-update-notify [check|show|applied]" >&2
+    echo "Usage: sweetpotatos-update-notify [check|weekly|show|applied]" >&2
     exit 2
     ;;
 esac

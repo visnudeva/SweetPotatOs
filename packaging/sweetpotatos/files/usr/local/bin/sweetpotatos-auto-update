@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# SweetPotatOs auto-update schedule: daily, weekly, or off.
+#   sweetpotatos-auto-update get
+#   sudo sweetpotatos-auto-update set daily|weekly|off
+#   sweetpotatos-auto-update apply     # re-apply the saved choice (package upgrade)
+set -euo pipefail
+
+STATE="${SWEETPOTATOS_AUTO_UPDATE_STATE:-/etc/sweetpotatos/auto-update}"
+UNIT="${SWEETPOTATOS_AUTO_UPDATE_UNIT:-sweetpotatos-update-check.timer}"
+DROPIN="${SWEETPOTATOS_AUTO_UPDATE_DROPIN:-/etc/systemd/system/${UNIT}.d/schedule.conf}"
+
+usage() {
+  echo "Usage: sweetpotatos-auto-update get|apply|set daily|weekly|off" >&2
+  exit 2
+}
+
+run_systemctl() {
+  if [[ "${SWEETPOTATOS_AUTO_UPDATE_APPLY_ONLY:-}" == 1 ]]; then
+    if [[ -n "${SWEETPOTATOS_AUTO_UPDATE_SYSTEMCTL_LOG:-}" ]]; then
+      printf '%s\n' "$*" >>"${SWEETPOTATOS_AUTO_UPDATE_SYSTEMCTL_LOG}"
+    fi
+    return 0
+  fi
+  systemctl "$@"
+}
+
+normalize() {
+  local mode="${1:-}"
+  case "${mode}" in
+    daily|weekly|off) printf '%s\n' "${mode}" ;;
+    *) printf '%s\n' weekly ;;
+  esac
+}
+
+read_mode() {
+  local mode=""
+  if [[ -f "${STATE}" ]]; then
+    mode="$(tr -d '[:space:]' <"${STATE}" || true)"
+    case "${mode}" in
+      daily|weekly|off)
+        printf '%s\n' "${mode}"
+        return
+        ;;
+    esac
+  fi
+  if [[ "${SWEETPOTATOS_AUTO_UPDATE_APPLY_ONLY:-}" == 1 ]]; then
+    printf '%s\n' weekly
+    return
+  fi
+  if systemctl is-enabled --quiet "${UNIT}" 2>/dev/null; then
+    printf '%s\n' weekly
+  else
+    printf '%s\n' off
+  fi
+}
+
+apply_mode() {
+  local mode
+  mode="$(read_mode)"
+  case "${mode}" in
+    off)
+      run_systemctl disable --now "${UNIT}" >/dev/null 2>&1 || true
+      ;;
+    daily)
+      install -d "$(dirname "${DROPIN}")"
+      cat >"${DROPIN}" <<'EOF'
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 10:00:00
+EOF
+      run_systemctl daemon-reload >/dev/null 2>&1 || true
+      run_systemctl enable --now "${UNIT}" >/dev/null 2>&1 || true
+      ;;
+    weekly)
+      rm -f "${DROPIN}"
+      rmdir "$(dirname "${DROPIN}")" 2>/dev/null || true
+      run_systemctl daemon-reload >/dev/null 2>&1 || true
+      run_systemctl enable --now "${UNIT}" >/dev/null 2>&1 || true
+      ;;
+  esac
+  printf '%s\n' "${mode}"
+}
+
+cmd="${1:-}"
+case "${cmd}" in
+  get)
+    read_mode
+    ;;
+  apply)
+    if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_AUTO_UPDATE_APPLY_ONLY:-}" != 1 ]]; then
+      exec sudo -- "$0" apply
+    fi
+    apply_mode >/dev/null
+    ;;
+  set)
+    mode="$(normalize "${2:-}")"
+    if [[ "${2:-}" != daily && "${2:-}" != weekly && "${2:-}" != off ]]; then
+      usage
+    fi
+    if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_AUTO_UPDATE_APPLY_ONLY:-}" != 1 ]]; then
+      exec sudo -- "$0" set "${mode}"
+    fi
+    install -d "$(dirname "${STATE}")"
+    printf '%s\n' "${mode}" >"${STATE}"
+    chmod 644 "${STATE}"
+    apply_mode >/dev/null
+    ;;
+  *)
+    usage
+    ;;
+esac

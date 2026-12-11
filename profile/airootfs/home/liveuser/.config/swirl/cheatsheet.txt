@@ -81,7 +81,7 @@
 
   Desktop / package updates
   sudo sweetpotatos-update
-  A notice once a week when updates are ready
+  Updates install once a week (Monday morning, or the next boot)
   After an update, a note says what changed
 
   sweetpotatos-pruning

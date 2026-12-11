@@ -1,3 +1,15 @@
+@2026.10.3-370
+What changed: Hub Controls uses the icon buttons again. Auto updates (Daily, Weekly, Off) stays under Controls, and the window is a little taller so that row fits. sudo sweetpotatos-update, then reopen Hub.
+
+@2026.10.3-369
+What changed: Hub → Controls has Auto updates (Daily, Weekly, or Off). The choice follows the theme accent. Weekly stays the default. sudo sweetpotatos-update, then Mod+Shift+c.
+
+@2026.10.3-368
+What changed: Updates install once a week (Monday morning, or the next time the machine is on). That covers SweetPotatOs packages plus waiting Arch, AUR, and Flatpak updates. Flatpak is skipped when it is not installed.
+
+@2026.10.3-367
+What changed: sweetpotatos-update also offers AUR packages (yay -Sua) and installed Flatpaks, with the same y/N prompt as Arch. Flatpak is skipped when it is not installed.
+
 @2026.10.3-366
 What changed: Laniakea matches the original finesse again (0.2.17 denser unit-step 0.5px dots). sudo sweetpotatos-update, then fully quit and reopen Laniakea.
 

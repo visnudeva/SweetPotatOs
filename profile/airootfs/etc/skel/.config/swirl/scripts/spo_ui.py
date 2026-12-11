@@ -18,6 +18,20 @@ HIGHLIGHT_DEFAULT = "f79b29"
 ON_HIGHLIGHT_DEFAULT = "1d1f21"
 
 
+def _icon_label_row(icon: str, label: str) -> Gtk.Box:
+    """Power-rail style: Nerd Font glyph + text, left-aligned."""
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    ic = Gtk.Label(label=icon)
+    ic.get_style_context().add_class("hub-power-icon")
+    ic.set_xalign(0)
+    txt = Gtk.Label(label=label)
+    txt.set_xalign(0)
+    txt.set_hexpand(True)
+    row.pack_start(ic, False, False, 0)
+    row.pack_start(txt, True, True, 0)
+    return row
+
+
 def make_on_off_toggle(
     handler: Callable | None = None,
 ) -> Gtk.ToggleButton:
@@ -35,11 +49,52 @@ def make_on_off_toggle(
     return btn
 
 
+def make_icon_toggle(
+    label: str,
+    icon: str,
+    handler: Callable | None = None,
+) -> Gtk.ToggleButton:
+    """Icon + label toggle; accent fill when on (power-rail layout)."""
+    btn = Gtk.ToggleButton()
+    btn.get_style_context().add_class("spo-toggle")
+    btn.get_style_context().add_class("spo-icon-toggle")
+    btn.set_relief(Gtk.ReliefStyle.NONE)
+    btn.set_halign(Gtk.Align.FILL)
+    btn.set_hexpand(True)
+    btn.add(_icon_label_row(icon, label))
+    if handler is not None:
+        btn.connect("notify::active", handler)
+    return btn
+
+
+def make_icon_button(
+    label: str,
+    icon: str,
+    handler: Callable | None = None,
+    *,
+    css_class: str | None = None,
+) -> Gtk.Button:
+    """Icon + label action button (Look / Resources rows)."""
+    btn = Gtk.Button()
+    btn.get_style_context().add_class("spo-icon-btn")
+    if css_class:
+        btn.get_style_context().add_class(css_class)
+    btn.set_relief(Gtk.ReliefStyle.NONE)
+    btn.set_halign(Gtk.Align.FILL)
+    btn.set_hexpand(True)
+    btn.add(_icon_label_row(icon, label))
+    if handler is not None:
+        btn.connect("clicked", handler)
+    return btn
+
+
 def set_on_off_active(btn: Gtk.ToggleButton | None, active: bool) -> None:
     if btn is None:
         return
     btn.set_active(active)
-    btn.set_label("On" if active else "Off")
+    ctx = btn.get_style_context()
+    if ctx.has_class("spo-toggle") and not ctx.has_class("spo-icon-toggle"):
+        btn.set_label("On" if active else "Off")
 
 
 def theme_mode(root: Path) -> str:
@@ -305,7 +360,9 @@ def panel_css(
               min-height: 26px;
               min-width: 0;
             }}
-            #hub-power-bar .hub-power-icon {{
+            #hub-power-bar .hub-power-icon,
+            button.spo-icon-toggle .hub-power-icon,
+            button.spo-icon-btn .hub-power-icon {{
               font-family: "Symbols Nerd Font Mono", sans-serif;
               font-size: 11pt;
               min-width: 1.2em;
@@ -313,6 +370,33 @@ def panel_css(
             #hub-power-bar button:hover {{
               background-color: #{p['hover']};
               border-color: #{p['border']};
+            }}
+            /* Power-rail style chrome: quiet when idle, accent when toggled on. */
+            button.spo-icon-toggle,
+            button.spo-icon-btn {{
+              background-color: transparent;
+              border: 1px solid transparent;
+              border-radius: {r}px;
+              padding: 5px 8px;
+              min-height: 28px;
+              min-width: 0;
+            }}
+            button.spo-icon-toggle:hover,
+            button.spo-icon-btn:hover {{
+              background-color: #{p['hover']};
+              border-color: #{p['border']};
+            }}
+            button.spo-icon-btn.spo-update {{
+              background-color: #{p['highlight_fill']};
+              border-color: #{p['highlight']};
+              color: #{p['on_highlight']};
+            }}
+            button.spo-icon-btn.spo-update label {{
+              color: #{p['on_highlight']};
+            }}
+            button.spo-icon-btn.spo-update:hover {{
+              background-color: #{p['highlight']};
+              border-color: #{p['highlight']};
             }}
             /* Horizontal System sub-tabs — equal share of the row. */
             stackswitcher {{
@@ -376,6 +460,19 @@ def panel_css(
               padding: 1px 10px;
               font-weight: bold;
             }}
+            button.spo-toggle.spo-icon-toggle {{
+              font-weight: normal;
+              padding: 5px 8px;
+              min-height: 28px;
+              min-width: 0;
+            }}
+            /* Equal-width Controls radios — ignore label length for layout. */
+            button.spo-icon-toggle {{
+              min-width: 0;
+            }}
+            button.spo-icon-toggle > box {{
+              min-width: 0;
+            }}
             button.spo-toggle:checked {{
               background-image: none;
               background-color: #{p['accent']};
@@ -389,6 +486,32 @@ def panel_css(
               border-color: #{p['highlight']};
             }}
             button.spo-toggle:checked label {{
+              color: #{p['on_accent']};
+            }}
+            /* Auto updates: Daily / Weekly / Off share the accent fill. */
+            button.spo-seg,
+            radiobutton.spo-seg {{
+              min-height: 24px;
+              min-width: 0;
+              padding: 1px 8px;
+              font-weight: bold;
+              background-image: none;
+              background-color: #{p['raised']};
+              color: #{p['fg']};
+              border: 1px solid #{p['border']};
+            }}
+            button.spo-seg label,
+            radiobutton.spo-seg label {{
+              color: #{p['fg']};
+            }}
+            button.spo-seg:checked,
+            radiobutton.spo-seg:checked {{
+              background-image: none;
+              background-color: #{p['accent']};
+              border-color: #{p['accent']};
+            }}
+            button.spo-seg:checked label,
+            radiobutton.spo-seg:checked label {{
               color: #{p['on_accent']};
             }}
             """.encode()

@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=sweetpotatos
 pkgver=2026.10.3
-pkgrel=366
+pkgrel=370
 pkgdesc='SweetPotatOs system branding, hooks, helpers, and update channel'
 arch=('any')
 url='https://github.com/visnudeva/SweetPotatOs'
@@ -9,7 +9,8 @@ license=('MIT')
 depends=('bash' 'fish' 'pacman' 'plymouth' 'systemd' 'findutils' 'coreutils' 'libnotify' 'python' 'python-gobject' 'gtk3' 'ttf-nerd-fonts-symbols-mono' 'tumbler')
 optdepends=(
   'swirl: desktop compositor'
-  'yay-bin: AUR helper'
+  'yay-bin: AUR helper (sweetpotatos-update can upgrade AUR packages)'
+  'flatpak: update installed Flatpaks from sweetpotatos-update'
   'shelly-bin: package manager GUI'
   'localsend-bin: nearby file sharing'
   'spore: web radio and local music player'
@@ -58,6 +59,7 @@ package() {
     sweetpotatos-fix-sway-keyboard \
     sweetpotatos-fix-swirl-config \
     sweetpotatos-settings-update \
+    sweetpotatos-auto-update \
     sweetpotatos-hues \
     sweetpotatos-settings \
     sweetpotatos-renewm \

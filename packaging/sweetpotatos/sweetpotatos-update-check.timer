@@ -1,5 +1,5 @@
 [Unit]
-Description=Weekly SweetPotatOs update check
+Description=Weekly SweetPotatOs update
 
 [Timer]
 OnCalendar=Mon *-*-* 10:00:00

@@ -67,6 +67,13 @@
         <img class="origin-flag" src="flag-reunion.png" width="22" height="22" alt="">
         <span data-i18n="origin.made">Made in Réunion Island</span>
       </a>
+      <!-- Begin SourceForge Favorite badge -->
+      <div class="sf-root" data-id="4125300" data-badge="oss-sf-favorite-black" data-metadata="achievement=oss-sf-favorite" style="width:80px">
+        <a href="https://sourceforge.net/projects/sweetpotatos/" target="_blank" rel="noopener noreferrer">SweetPotatOs</a>
+      </div>
+      <script>(function () {var sc=document.createElement('script');sc.async=true;sc.src='https://b.sf-syn.com/badge_js?sf_id=4125300';var p=document.getElementsByTagName('script')[0];p.parentNode.insertBefore(sc, p);})();</script>
+      <!-- End SourceForge Favorite badge -->
+      <a class="sf-downloads" href="https://sourceforge.net/projects/sweetpotatos/files/latest/download"><img alt="Download SweetPotatOs" src="https://img.shields.io/sourceforge/dt/sweetpotatos.svg"></a>
     </div>
     <p class="lead" data-i18n-html="home.lead1">
       A live graphical ISO with the SweetPotato <strong>Swirl</strong> desktop and a Calamares installer —
@@ -215,8 +222,10 @@
       That installs or upgrades SPO-owned packages (theme, Swirl, Spore, Tuber, …) and refreshes shipped
       <code>~/.config</code> defaults. New apps added on the channel (for example Tuber replacing
       Transmission) land on the next update — you do not need a fresh ISO. After the SPO packages, if
-      Arch/system updates are waiting you are asked whether to run <code>pacman -Syu</code> as well
-      (<code>y</code>/<code>N</code>). New Harvest ISOs remain for fresh installs and marketing.
+      Arch, AUR (yay), or Flatpak updates are waiting you are asked whether to install those as well
+      (<code>y</code>/<code>N</code>). Flatpak is skipped when it is not installed.
+      Once a week (Monday morning, or the next time the machine is on) those updates install on their own.
+      New Harvest ISOs remain for fresh installs and marketing.
     </p>
     <p data-i18n-html="home.updates3">
       If experiments leave the desktop messy, reset shipped config to the channel defaults. It clears

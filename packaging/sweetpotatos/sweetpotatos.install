@@ -162,7 +162,11 @@ post_upgrade() {
   _fix_thunar_open_terminal
   _ly_session_wrapper
   systemctl daemon-reload || true
-  systemctl enable sweetpotatos-update-check.timer >/dev/null 2>&1 || true
+  if [[ -x /usr/local/bin/sweetpotatos-auto-update ]]; then
+    /usr/local/bin/sweetpotatos-auto-update apply || true
+  else
+    systemctl enable sweetpotatos-update-check.timer >/dev/null 2>&1 || true
+  fi
   # Always pin GRUB_DISABLE_BOOTNEXT (fresh install + upgrades). Calamares
   # may skip its defaults when /etc/default/grub already exists from the grub
   # package; without this, grub 2.16+ lists every firmware Boot#### entry.

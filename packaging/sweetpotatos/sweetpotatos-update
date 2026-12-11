@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Upgrade SweetPotatOs-owned packages from [sweetpotatos], install any that are
 # new on the channel, then refresh shipped config.
-# After SPO packages, may offer an optional pacman -Syu if Arch updates wait (y/N).
+# After SPO packages, may offer Arch (pacman -Syu), AUR (yay -Sua), and
+# installed Flatpaks in one y/N prompt. Flatpak is skipped when absent.
 set -euo pipefail
 
 REPO_NAME=sweetpotatos
@@ -186,6 +187,12 @@ if [[ "${check_only}" == 1 ]]; then
   pacman -S --print --print-format '%n' --needed --noconfirm "${to_touch[@]}" 2>/dev/null || true
   exit 0
 fi
+
+# Weekly job when the channel is already current: Arch, AUR, and Flatpak only.
+# Skipping the reinstall avoids sprouting the desktop every Monday.
+if [[ "${SWEETPOTATOS_UPDATE_EXTRAS_ONLY:-}" == 1 ]]; then
+  echo "[*] SweetPotatOs channel already current."
+else
 
 echo "[*] Syncing package databases…"
 # Drop the cached channel DB so switching --testing <-> --stable (or a stale
@@ -467,25 +474,116 @@ if command -v sweetpotatos-update-notify >/dev/null 2>&1; then
     sweetpotatos-update-notify applied || true
 fi
 
-waiting="$(pacman -Qu 2>/dev/null | wc -l | tr -d ' ')"
+fi
+
+# Desktop user for yay and per-user Flatpaks. pkexec sets PKEXEC_UID, not SUDO_USER.
+# The weekly timer is a system service, so also accept a logged-in user or the
+# first normal account when nobody is sitting at the machine.
+desktop_user() {
+  local user="${SUDO_USER:-}"
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    if [[ -n "${PKEXEC_UID:-}" ]]; then
+      user="$(getent passwd "${PKEXEC_UID}" | cut -d: -f1 || true)"
+    fi
+  fi
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    user="$(logname 2>/dev/null || true)"
+  fi
+  if [[ -z "${user}" || "${user}" == root ]] && command -v loginctl >/dev/null 2>&1; then
+    user="$(loginctl list-users --no-legend 2>/dev/null | awk '$1 >= 1000 && $2 != "liveuser" {print $2; exit}')"
+  fi
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    user="$(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 && $1 != "nobody" && $1 != "liveuser" {print $1; exit}')"
+  fi
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    return 1
+  fi
+  printf '%s\n' "${user}"
+}
+
+arch_waiting="$(pacman -Qu 2>/dev/null | grep -c . || true)"
+aur_waiting=0
+flatpak_waiting=0
+desk_user=""
+desk_home=""
+if desk_user="$(desktop_user)"; then
+  desk_home="$(getent passwd "${desk_user}" | cut -d: -f6 || true)"
+fi
+
+if command -v yay >/dev/null 2>&1 && [[ -n "${desk_user}" && -d "${desk_home}" ]]; then
+  echo "[*] Checking AUR packages…"
+  # yay refuses to build as root. Count only real upgrade lines (name old -> new).
+  aur_waiting="$(sudo -u "${desk_user}" HOME="${desk_home}" yay -Qua 2>/dev/null | grep -c ' -> ' || true)"
+fi
+
+if command -v flatpak >/dev/null 2>&1; then
+  echo "[*] Checking Flatpaks…"
+  flatpak update --appstream >/dev/null 2>&1 || true
+  sys_n="$(flatpak remote-ls --updates 2>/dev/null | grep -c . || true)"
+  user_n=0
+  if [[ -n "${desk_user}" && -d "${desk_home}" ]]; then
+    sudo -u "${desk_user}" HOME="${desk_home}" \
+      XDG_DATA_HOME="${desk_home}/.local/share" \
+      flatpak update --user --appstream >/dev/null 2>&1 || true
+    user_n="$(sudo -u "${desk_user}" HOME="${desk_home}" \
+      XDG_DATA_HOME="${desk_home}/.local/share" \
+      flatpak remote-ls --user --updates 2>/dev/null | grep -c . || true)"
+  fi
+  flatpak_waiting=$(( ${sys_n:-0} + ${user_n:-0} ))
+fi
+
 echo "[+] SweetPotatOs update done. Open Mod+? for the help sheet — nothing else to run."
-if [[ "${waiting}" != 0 ]]; then
-  echo "    Arch/system packages waiting: ${waiting}"
-  # Prompt on a real terminal (sudo still has /dev/tty). Non-interactive runs skip.
-  if [[ -r /dev/tty ]]; then
-    printf '    Do you want to update the Arch/system packages as well? [y/N] ' >/dev/tty
-    reply=""
+later=()
+if [[ "${arch_waiting}" != 0 ]]; then
+  echo "    Arch/system packages waiting: ${arch_waiting}"
+  later+=("pacman -Syu")
+fi
+if [[ "${aur_waiting}" != 0 ]]; then
+  echo "    AUR packages waiting: ${aur_waiting}"
+  later+=("yay -Sua")
+fi
+if [[ "${flatpak_waiting}" != 0 ]]; then
+  echo "    Flatpak updates waiting: ${flatpak_waiting}"
+  later+=("flatpak update")
+fi
+if [[ "${#later[@]}" -gt 0 ]]; then
+  # The weekly timer has no terminal and applies these. A person at a
+  # terminal is still asked. Other non-interactive runs skip.
+  reply=""
+  if [[ "${SWEETPOTATOS_UPDATE_UNATTENDED:-}" == 1 ]]; then
+    echo "[*] Applying those without asking."
+    reply=y
+  elif [[ -r /dev/tty ]]; then
+    printf '    Do you want to update those as well? [y/N] ' >/dev/tty
     IFS= read -r reply </dev/tty || true
-    case "${reply}" in
+  else
+    echo "    (Optional later: ${later[*]})"
+  fi
+  case "${reply}" in
       y|Y|yes|Yes|YES)
-        echo "[*] Running pacman -Syu…"
-        pacman -Syu
+        if [[ "${arch_waiting}" != 0 ]]; then
+          echo "[*] Running pacman -Syu…"
+          pacman -Syu
+        fi
+        if [[ "${aur_waiting}" != 0 ]]; then
+          echo "[*] Updating AUR packages as ${desk_user}…"
+          sudo -u "${desk_user}" HOME="${desk_home}" yay -Sua --noconfirm \
+            || echo "[!] AUR update failed." >&2
+        fi
+        if [[ "${flatpak_waiting}" != 0 ]]; then
+          echo "[*] Updating Flatpaks…"
+          flatpak update -y || echo "[!] System Flatpak update failed." >&2
+          if [[ -n "${desk_user}" && -d "${desk_home}" ]]; then
+            sudo -u "${desk_user}" HOME="${desk_home}" \
+              XDG_DATA_HOME="${desk_home}/.local/share" \
+              flatpak update --user -y || echo "[!] User Flatpak update failed." >&2
+          fi
+        fi
         ;;
       *)
-        echo "    Skipped. Optional later: pacman -Syu"
+        if [[ "${SWEETPOTATOS_UPDATE_UNATTENDED:-}" != 1 && -r /dev/tty ]]; then
+          echo "    Skipped. Optional later: ${later[*]}"
+        fi
         ;;
     esac
-  else
-    echo "    (Optional later: pacman -Syu)"
-  fi
 fi

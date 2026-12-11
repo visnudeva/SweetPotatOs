@@ -189,6 +189,40 @@ assert "grep -q 'Cyberpunk tray' \"${NOTIFY_LOG}\"" "the log path includes the m
 assert "grep -q 'every version' \"${NOTIFY_LOG}\"" "the log path includes the newest note"
 assert "[[ \"\$(grep -c 'SweetPotatOs updated' \"${NOTIFY_LOG}\")\" == 3 ]]" "the log path sends one notification per note"
 
+cat >"${tmp}/bin/sweetpotatos-update" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${UPDATE_LOG}"
+if [[ "${1:-}" == "--check" ]]; then
+  if [[ -s "${PACMAN_PRINT}" ]]; then
+    cat "${PACMAN_PRINT}"
+  fi
+  exit 0
+fi
+printf 'UNATTENDED=%s\n' "${SWEETPOTATOS_UPDATE_UNATTENDED:-}" >>"${UPDATE_LOG}"
+printf 'EXTRAS=%s\n' "${SWEETPOTATOS_UPDATE_EXTRAS_ONLY:-}" >>"${UPDATE_LOG}"
+exit 0
+EOF
+chmod 755 "${tmp}/bin/sweetpotatos-update"
+export UPDATE_LOG="${tmp}/update.log"
+
+printf '%s\n' tuber >"${PACMAN_PRINT}"
+: >"${UPDATE_LOG}"
+bash "${NOTE}" weekly
+assert "grep -q '^$' \"${UPDATE_LOG}\" || grep -q -- '--check' \"${UPDATE_LOG}\"" \
+  "weekly looks up channel packages first"
+assert "grep -q 'UNATTENDED=1' \"${UPDATE_LOG}\"" \
+  "weekly applies a waiting channel update"
+assert "! grep -q 'EXTRAS=1' \"${UPDATE_LOG}\"" \
+  "a waiting channel update still refreshes the desktop"
+
+: >"${PACMAN_PRINT}"
+: >"${UPDATE_LOG}"
+bash "${NOTE}" weekly
+assert "grep -q 'EXTRAS=1' \"${UPDATE_LOG}\"" \
+  "a current channel still updates Arch, AUR, and Flatpak"
+assert "grep -q 'UNATTENDED=1' \"${UPDATE_LOG}\"" \
+  "that extra update does not ask y/N"
+
 echo
 echo "update/notify: ${PASS} passed, ${FAIL} failed"
 [[ "${FAIL}" -eq 0 ]]
