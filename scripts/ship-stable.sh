@@ -87,9 +87,9 @@ fi
 
 if (( DO_CHANGELOG )); then
   N="$(spo_next_fifth "${ROOT}/sourceforge/htdocs/i18n.js")"
-  echo "[*] SF changelog → fifth.${N}"
+  echo "[*] SF changelog → sixth.${N}"
   if (( DRY )); then
-    echo "    dry-run: append fifth.${N}"
+    echo "    dry-run: append sixth.${N}"
     echo "    EN: ${EN}"
     echo "    FR: ${FR}"
   else

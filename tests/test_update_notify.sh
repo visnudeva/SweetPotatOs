@@ -130,23 +130,27 @@ EOF
 export SWEETPOTATOS_UPDATE_NEWS="${tmp}/news"
 : >"${NOTIFY_LOG}"
 printf '%s\n' tuber >"${tmp}/state/pending-updates"
-bash "${NOTE}" applied </dev/null
-assert "grep -q 'SweetPotatOs updated' \"${NOTIFY_LOG}\"" "after an update the notice title says updated"
-assert "grep -q 'desktop note' \"${NOTIFY_LOG}\"" "after an update the notice quotes what changed"
+bash "${NOTE}" applied </dev/null >"${tmp}/applied.out"
+assert "grep -q 'SweetPotatOs updated' \"${tmp}/applied.out\"" "after an update the terminal says updated"
+assert "grep -q 'desktop note' \"${tmp}/applied.out\"" "after an update the terminal quotes what changed"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "after an update there is no desktop notification"
 assert "[[ ! -f \"${tmp}/state/pending-updates\" ]]" "a finished update clears the pending notice"
 assert "[[ -s \"${tmp}/state/update-news-shown\" ]]" "the shown note is remembered"
 
 : >"${NOTIFY_LOG}"
-bash "${NOTE}" applied </dev/null
-assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "the same note is not shown again"
+bash "${NOTE}" applied </dev/null >"${tmp}/applied.out"
+assert "[[ ! -s \"${tmp}/applied.out\" ]]" "the same note is not printed again"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "a repeated update still does not notify"
 
 : >"${NOTIFY_LOG}"
-printf '%s\n' tuber | bash "${NOTE}" applied
-assert "grep -q 'Updated: tuber' \"${NOTIFY_LOG}\"" "a later package update names the package"
+printf '%s\n' tuber | bash "${NOTE}" applied >"${tmp}/applied.out"
+assert "grep -q 'Updated: tuber' \"${tmp}/applied.out\"" "a later package update names the package"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "naming a package does not notify"
 
 : >"${NOTIFY_LOG}"
-printf '%s\n' tuber | SWEETPOTATOS_UPDATE_LIVE=1 bash "${NOTE}" applied
-assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "live ISO does not show the after-update note"
+printf '%s\n' tuber | SWEETPOTATOS_UPDATE_LIVE=1 bash "${NOTE}" applied >"${tmp}/applied.out"
+assert "[[ ! -s \"${tmp}/applied.out\" ]]" "live ISO does not print the after-update note"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "live ISO does not notify after an update"
 
 cat >"${tmp}/news" <<'EOF'
 # kept
@@ -161,33 +165,35 @@ What changed: 23 new wallpapers are in the picker.
 EOF
 rm -f "${tmp}/state/update-news-shown"
 : >"${NOTIFY_LOG}"
-SWEETPOTATOS_UPDATE_FROM=2026.10.3-81 bash "${NOTE}" applied </dev/null
-assert "grep -q 'Cyberpunk tray' \"${NOTIFY_LOG}\"" "a jump shows the note after the installed version"
-assert "grep -q 'every version' \"${NOTIFY_LOG}\"" "a jump also shows the newer note"
-assert "! grep -q 'wallpapers' \"${NOTIFY_LOG}\"" "a jump does not repeat the note for the version already installed"
-tray_line="$(grep -n 'Cyberpunk tray' "${NOTIFY_LOG}" | cut -d: -f1)"
-every_line="$(grep -n 'every version' "${NOTIFY_LOG}" | cut -d: -f1)"
-assert "[[ \"${tray_line}\" -lt \"${every_line}\" ]]" "notes are shown from the old version toward the new one"
-assert "[[ \"\$(grep -c 'SweetPotatOs updated' \"${NOTIFY_LOG}\")\" == 2 ]]" "each change is its own notification"
+SWEETPOTATOS_UPDATE_FROM=2026.10.3-81 bash "${NOTE}" applied </dev/null >"${tmp}/applied.out"
+assert "grep -q 'Cyberpunk tray' \"${tmp}/applied.out\"" "a jump prints the note after the installed version"
+assert "grep -q 'every version' \"${tmp}/applied.out\"" "a jump also prints the newer note"
+assert "! grep -q 'wallpapers' \"${tmp}/applied.out\"" "a jump does not repeat the note for the version already installed"
+tray_line="$(grep -n 'Cyberpunk tray' "${tmp}/applied.out" | cut -d: -f1)"
+every_line="$(grep -n 'every version' "${tmp}/applied.out" | cut -d: -f1)"
+assert "[[ \"${tray_line}\" -lt \"${every_line}\" ]]" "notes are printed from the old version toward the new one"
+assert "[[ \"\$(grep -c 'SweetPotatOs updated' \"${tmp}/applied.out\")\" == 2 ]]" "each change is its own terminal note"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "a jump does not send a desktop notification"
 
 : >"${NOTIFY_LOG}"
-SWEETPOTATOS_UPDATE_FROM=2026.10.3-81 bash "${NOTE}" applied </dev/null
-assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "notes already shown are not repeated"
+SWEETPOTATOS_UPDATE_FROM=2026.10.3-81 bash "${NOTE}" applied </dev/null >"${tmp}/applied.out"
+assert "[[ ! -s \"${tmp}/applied.out\" ]]" "notes already printed are not repeated"
 
 : >"${NOTIFY_LOG}"
-printf '%s\n' tuber | SWEETPOTATOS_UPDATE_FROM=2026.10.3-83 bash "${NOTE}" applied
-assert "grep -q 'Updated: tuber' \"${NOTIFY_LOG}\"" "with no new note, the notice names the package"
+printf '%s\n' tuber | SWEETPOTATOS_UPDATE_FROM=2026.10.3-83 bash "${NOTE}" applied >"${tmp}/applied.out"
+assert "grep -q 'Updated: tuber' \"${tmp}/applied.out\"" "with no new note, the terminal names the package"
 
 cat >"${tmp}/pacman.log" <<'EOF'
 [2026-10-02T18:00:00+0400] [ALPM] upgraded sweetpotatos (2026.10.3-80 -> 2026.10.3-83)
 EOF
 rm -f "${tmp}/state/update-news-shown"
 : >"${NOTIFY_LOG}"
-SWEETPOTATOS_PACMAN_LOG="${tmp}/pacman.log" bash "${NOTE}" applied </dev/null
-assert "grep -q 'wallpapers' \"${NOTIFY_LOG}\"" "without a passed version, pacman.log supplies the old one"
-assert "grep -q 'Cyberpunk tray' \"${NOTIFY_LOG}\"" "the log path includes the middle note"
-assert "grep -q 'every version' \"${NOTIFY_LOG}\"" "the log path includes the newest note"
-assert "[[ \"\$(grep -c 'SweetPotatOs updated' \"${NOTIFY_LOG}\")\" == 3 ]]" "the log path sends one notification per note"
+SWEETPOTATOS_PACMAN_LOG="${tmp}/pacman.log" bash "${NOTE}" applied </dev/null >"${tmp}/applied.out"
+assert "grep -q 'wallpapers' \"${tmp}/applied.out\"" "without a passed version, pacman.log supplies the old one"
+assert "grep -q 'Cyberpunk tray' \"${tmp}/applied.out\"" "the log path includes the middle note"
+assert "grep -q 'every version' \"${tmp}/applied.out\"" "the log path includes the newest note"
+assert "[[ \"\$(grep -c 'SweetPotatOs updated' \"${tmp}/applied.out\")\" == 3 ]]" "the log path prints one note per release"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "the log path does not notify"
 
 cat >"${tmp}/bin/sweetpotatos-update" <<'EOF'
 #!/usr/bin/env bash

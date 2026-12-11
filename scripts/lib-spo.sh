@@ -14,11 +14,11 @@ spo_need() {
   command -v "$1" >/dev/null 2>&1 || spo_die "Need $1 on PATH"
 }
 
-# Next changelog.fifth.N (max existing + 1).
+# Next changelog.sixth.N (max existing + 1). Sixth Harvest is the current list.
 spo_next_fifth() {
   local i18n="$1"
   local n
-  n="$(grep -oE 'changelog\.fifth\.[0-9]+' "${i18n}" | grep -oE '[0-9]+$' | sort -n | tail -1)"
+  n="$(grep -oE 'changelog\.sixth\.[0-9]+' "${i18n}" | grep -oE '[0-9]+$' | sort -n | tail -1)"
   [[ -n "${n}" ]] || n=0
   echo $((n + 1))
 }
@@ -28,7 +28,7 @@ spo_js_escape() {
   python3 -c 'import json,sys; print(json.dumps(sys.argv[1])[1:-1])' "$1"
 }
 
-# Insert a new fifth.N entry at the top of the Fifth Harvest list (EN + FR + HTML).
+# Insert a new sixth.N entry at the top of the Sixth Harvest list (EN + FR + HTML).
 # Args: root, N, en_html, fr_html
 spo_changelog_append() {
   local root="$1" n="$2" en="$3" fr="$4"
@@ -37,15 +37,15 @@ spo_changelog_append() {
   local en_esc fr_esc prev
 
   [[ -f "${i18n}" && -f "${html}" ]] || spo_die "Missing changelog files under sourceforge/htdocs/"
-  grep -q "changelog.fifth.${n}" "${i18n}" && spo_die "changelog.fifth.${n} already exists"
+  grep -q "changelog.sixth.${n}" "${i18n}" && spo_die "changelog.sixth.${n} already exists"
 
   en_esc="$(spo_js_escape "${en}")"
   fr_esc="$(spo_js_escape "${fr}")"
   prev=$((n - 1))
-  while ((prev > 0)) && ! grep -q "\"changelog.fifth.${prev}\"" "${i18n}"; do
+  while ((prev > 0)) && ! grep -q "\"changelog.sixth.${prev}\"" "${i18n}"; do
     prev=$((prev - 1))
   done
-  ((prev > 0)) || spo_die "Could not find a previous changelog.fifth.* anchor in i18n.js"
+  ((prev > 0)) || spo_die "Could not find a previous changelog.sixth.* anchor in i18n.js"
 
   python3 - "${i18n}" "${html}" "${n}" "${prev}" "${en_esc}" "${fr_esc}" "${en}" <<'PY'
 import pathlib, sys
@@ -53,9 +53,9 @@ i18n_path, html_path, n, prev, en_esc, fr_esc, en_html = sys.argv[1:8]
 i18n = pathlib.Path(i18n_path).read_text()
 html = pathlib.Path(html_path).read_text()
 
-en_line = f'      "changelog.fifth.{n}": "{en_esc}",\n'
-fr_line = f'      "changelog.fifth.{n}": "{fr_esc}",\n'
-anchor = f'"changelog.fifth.{prev}":'
+en_line = f'      "changelog.sixth.{n}": "{en_esc}",\n'
+fr_line = f'      "changelog.sixth.{n}": "{fr_esc}",\n'
+anchor = f'"changelog.sixth.{prev}":'
 
 # First occurrence = English block, second = French.
 idxs = []
@@ -67,24 +67,24 @@ while True:
     idxs.append(i)
     start = i + 1
 if len(idxs) < 2:
-    raise SystemExit(f"Need EN+FR anchors for changelog.fifth.{prev}, found {len(idxs)}")
+    raise SystemExit(f"Need EN+FR anchors for changelog.sixth.{prev}, found {len(idxs)}")
 
 # Insert before each anchor (FR first from the end so offsets stay valid).
 for i, line in ((idxs[1], fr_line), (idxs[0], en_line)):
     i18n = i18n[:i] + line + "      " + i18n[i:]
 
-needle = f'<li data-i18n-html="changelog.fifth.{prev}">'
+needle = f'<li data-i18n-html="changelog.sixth.{prev}">'
 if needle not in html:
-    raise SystemExit(f"Missing HTML anchor for fifth.{prev}")
+    raise SystemExit(f"Missing HTML anchor for sixth.{prev}")
 li = (
-    f'<li data-i18n-html="changelog.fifth.{n}">{en_html}</li>\n'
+    f'<li data-i18n-html="changelog.sixth.{n}">{en_html}</li>\n'
     f'        {needle}'
 )
 html = html.replace(needle, li, 1)
 
 pathlib.Path(i18n_path).write_text(i18n)
 pathlib.Path(html_path).write_text(html)
-print(f"[+] changelog.fifth.{n} added (EN/FR + HTML)")
+print(f"[+] changelog.sixth.{n} added (EN/FR + HTML)")
 PY
 }
 

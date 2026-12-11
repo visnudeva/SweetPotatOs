@@ -1,3 +1,6 @@
+@2026.10.3-371
+What changed: After an update, what changed is printed in the terminal only. The desktop “SweetPotatOs updated” note is gone. The same changes are on the website changelog.
+
 @2026.10.3-370
 What changed: Hub Controls uses the icon buttons again. Auto updates (Daily, Weekly, Off) stays under Controls, and the window is a little taller so that row fits. sudo sweetpotatos-update, then reopen Hub.
 

@@ -143,14 +143,14 @@ assert "grep -q 'Auto updates' '${ROOT}/../SweetPotato/swirl/scripts/settings.py
 assert "grep -q 'spo-seg' '${ROOT}/../SweetPotato/swirl/scripts/spo_ui.py'" \
   "Auto updates buttons use the theme accent"
 assert "grep -q 'sweetpotatos-update-notify applied' '${UPD}'" \
-  "update shows what changed after packages are installed"
+  "update prints what changed in the terminal"
 assert "grep -q 'pacman -S --print --print-format' '${UPD}'" \
   "package preview prints names and does not install them"
 assert "grep -q 'runuser' '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-notify'" \
   "root delivers the note with runuser"
-assert "grep -q 'After an update, a note says what changed' \
+assert "grep -q 'What changed is printed in the terminal' \
   '${ROOT}/profile/airootfs/etc/skel/.config/swirl/cheatsheet.txt'" \
-  "cheatsheet mentions the after-update note"
+  "cheatsheet points what-changed at the terminal"
 assert "[[ -f '${ROOT}/packaging/sweetpotatos/update-news' ]]" \
   "package ships the what-changed note"
 assert "[[ \$(grep -c '^@' '${ROOT}/packaging/sweetpotatos/update-news') -ge 2 ]]" \

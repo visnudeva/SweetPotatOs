@@ -3,7 +3,7 @@
 #   check    (root) refresh the channel and record packages that would change
 #   weekly   (root) install channel updates, then Arch, AUR, and Flatpak
 #   show     (user) show that record once per check, after the desktop is up
-#   applied  (after sweetpotatos-update) show what changed
+#   applied  (after sweetpotatos-update) print what changed in the terminal
 set -euo pipefail
 
 # A short PATH (no /usr/bin) still has to find notify-send, sudo, and loginctl.
@@ -289,7 +289,13 @@ previous_sweetpotatos_version() {
   printf '%s\n' "${line}" | sed -n 's/.*upgraded sweetpotatos (\([^ ]*\) -> .*/\1/p'
 }
 
-# One notification per release note newer than the version that was installed.
+# Print each release note newer than the version that was installed.
+# The desktop does not get a notification; the website changelog has the same text.
+print_applied() {
+  printf '%s\n%s\n' "$1" "$2"
+}
+
+# One terminal note per release newer than the version that was installed.
 cmd_applied_versions() {
   local pkgs="$1"
   local -a versions=() bodies=() show=()
@@ -364,14 +370,14 @@ cmd_applied_versions() {
   rm -f "${PENDING}" "${STAMP}"
   if ((${#show[@]} == 0)); then
     if [[ -n "${pkgs}" ]]; then
-      send_notice "SweetPotatOs updated" "$(package_summary "${pkgs}")" 20000 || true
+      print_applied "SweetPotatOs updated" "$(package_summary "${pkgs}")"
     fi
     return 0
   fi
 
   install -d "${STATE_DIR}"
   for i in "${show[@]}"; do
-    send_notice "SweetPotatOs updated" "${bodies[$i]}" 20000 || true
+    print_applied "SweetPotatOs updated" "${bodies[$i]}"
     if [[ -z "${highest}" ]] || version_newer "${versions[$i]}" "${highest}"; then
       highest="${versions[$i]}"
     fi
@@ -411,7 +417,7 @@ cmd_applied() {
   else
     exit 0
   fi
-  send_notice "SweetPotatOs updated" "${body}" 20000 || true
+  print_applied "SweetPotatOs updated" "${body}"
 }
 
 case "${1:-check}" in
