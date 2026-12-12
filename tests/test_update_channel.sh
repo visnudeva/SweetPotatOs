@@ -111,8 +111,9 @@ assert "grep -q 'OnCalendar=Mon' '${ROOT}/packaging/sweetpotatos/sweetpotatos-up
   "weekly timer is Monday morning"
 assert "grep -q 'Persistent=true' '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-check.timer'" \
   "missed weekly check runs at next boot"
-assert "grep -q 'notify-send' '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-notify'" \
-  "notice uses the desktop notification daemon"
+assert "! grep -q 'notify_sessions \"SweetPotatOs updates\"' \
+  '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-notify'" \
+  "no desktop notice when updates are ready"
 assert "grep -q '/run/archiso' '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-notify'" \
   "live ISO does not notify"
 assert "grep -q 'sweetpotatos-update-check.timer' '${ROOT}/packaging/sweetpotatos/sweetpotatos.install'" \

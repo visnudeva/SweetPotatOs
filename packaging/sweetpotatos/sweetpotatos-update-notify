@@ -168,10 +168,6 @@ cmd_check() {
   fi
   printf '%s\n' "${pending}" >"${PENDING}"
   chmod 644 "${PENDING}"
-  if notify_sessions "SweetPotatOs updates" "$(notice_body "${pending}")"; then
-    touch "${STAMP}"
-    chmod 644 "${STAMP}"
-  fi
 }
 
 # Monday timer. Channel packages install when they would change. Arch, AUR,
@@ -193,9 +189,7 @@ cmd_weekly() {
       rm -f "${PENDING}" "${STAMP}"
       return 0
     fi
-    printf '%s\n' "${pending}" >"${PENDING}"
-    chmod 644 "${PENDING}"
-    notify_sessions "SweetPotatOs updates" "$(notice_body "${pending}")" || true
+    echo "[!] Weekly update failed. Run: sudo sweetpotatos-update" >&2
     exit 0
   fi
   echo "[*] Weekly update: SweetPotatOs channel is current."
@@ -203,50 +197,19 @@ cmd_weekly() {
 }
 
 cmd_show() {
-  local interactive=0 body user_stamp
-  local -a icon_args=()
-  # A person running this in a terminal should always see the result.
-  # The login service is not a terminal, and still shows each check once.
+  local interactive=0
+  # Login used to pop “updates are ready”. Automatic updates install instead,
+  # so this stays quiet. A person at a terminal can still read the record.
   [[ -t 1 || -t 2 ]] && interactive=1
   live_iso && exit 0
-  if [[ ! -s "${PENDING}" ]]; then
-    if [[ "${interactive}" == 1 ]]; then
-      echo "sweetpotatos-update-notify: no pending updates" >&2
-    fi
-    exit 0
-  fi
-  user_stamp="${XDG_STATE_HOME:-${HOME}/.local/state}/sweetpotatos/update-notified"
   if [[ "${interactive}" != 1 ]]; then
-    if [[ -f "${STAMP}" && ! "${PENDING}" -nt "${STAMP}" ]]; then
-      exit 0
-    fi
-    if [[ -f "${user_stamp}" && ! "${PENDING}" -nt "${user_stamp}" ]]; then
-      exit 0
-    fi
-    # mako is started by the Swirl session; give it a moment at login.
-    if [[ "${SWEETPOTATOS_NOTIFY_NO_SLEEP:-}" != 1 ]]; then
-      sleep 4
-    fi
-  fi
-  if ! command -v notify-send >/dev/null 2>&1; then
-    echo "sweetpotatos-update-notify: notify-send is not installed" >&2
     exit 0
   fi
-  ensure_session
-  body="$(notice_body "$(cat "${PENDING}")")"
-  if [[ "${interactive}" == 1 ]]; then
-    printf 'SweetPotatOs updates\n%s\n' "${body}" >&2
-  fi
-  if [[ -f "${ICON}" ]]; then
-    icon_args=(-i "${ICON}")
-  fi
-  if ! notify-send -t 15000 -a "SweetPotatOs" "${icon_args[@]}" \
-    "SweetPotatOs updates" "${body}"; then
-    echo "sweetpotatos-update-notify: the desktop did not show the notice" >&2
+  if [[ ! -s "${PENDING}" ]]; then
+    echo "sweetpotatos-update-notify: no pending updates" >&2
     exit 0
   fi
-  install -d "$(dirname "${user_stamp}")"
-  touch "${user_stamp}"
+  printf 'SweetPotatOs updates\n%s\n' "$(notice_body "$(cat "${PENDING}")")" >&2
 }
 
 package_summary() {

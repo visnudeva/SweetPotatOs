@@ -1,3 +1,6 @@
+@2026.10.3-372
+What changed: The weekly “updates are ready” desktop notice is gone. Automatic updates install on their own, with no notification when they succeed or fail. If one fails, the system journal says to run sudo sweetpotatos-update.
+
 @2026.10.3-371
 What changed: After an update, what changed is printed in the terminal only. The desktop “SweetPotatOs updated” note is gone. The same changes are on the website changelog.
 

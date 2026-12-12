@@ -102,20 +102,14 @@ bash "${NOTE}" check
 assert "[[ \"\$(cat \"${tmp}/state/pending-updates\")\" == tuber ]]" "check records the pending package"
 assert "[[ ! -f \"${tmp}/state/update-notified\" ]]" "check does not mark the notice sent without a session"
 
-bash "${NOTE}" show
-assert "grep -q 'SweetPotatOs updates' \"${NOTIFY_LOG}\"" "login notice shows the title"
-assert "grep -q 'sudo sweetpotatos-update' \"${NOTIFY_LOG}\"" "login notice tells the user the command"
-assert "grep -q tuber \"${NOTIFY_LOG}\"" "login notice names the package"
-lines="$(wc -l <"${NOTIFY_LOG}" | tr -d ' ')"
-bash "${NOTE}" show
-assert "[[ \"\$(wc -l <\"${NOTIFY_LOG}\" | tr -d ' ')\" == \"${lines}\" ]]" "the same check does not notify twice"
-
-printf '%s\n' tuber sweetpotatos >"${tmp}/state/pending-updates"
-sleep 0.05
-touch "${tmp}/state/update-notified"
 : >"${NOTIFY_LOG}"
 bash "${NOTE}" show
-assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "a notice already delivered is not repeated at login"
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "login does not show an updates-are-ready notice"
+
+printf '%s\n' tuber sweetpotatos >"${tmp}/state/pending-updates"
+: >"${NOTIFY_LOG}"
+bash "${NOTE}" show
+assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "a pending record still does not notify at login"
 
 SWEETPOTATOS_UPDATE_LIVE=1 bash "${NOTE}" show
 assert "[[ ! -s \"${NOTIFY_LOG}\" ]]" "live ISO does not show the notice"
