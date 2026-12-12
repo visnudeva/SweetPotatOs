@@ -66,6 +66,21 @@ rm -rf "${STAGE}"
 mkdir -p "${STAGE}"
 cp -a "${upload[@]}" "${STAGE}/"
 
+# GitHub release asset names cannot contain ':'. makepkg puts the epoch in
+# the filename (pkg-1:ver-rel-arch). Pacman downloads %FILENAME% from the
+# db, so drop that "N:" marker before repo-add. .PKGINFO still carries the
+# epoch, so upgrades keep sorting.
+shopt -s nullglob
+for p in "${STAGE}"/*.pkg.tar.zst; do
+  base="$(basename "${p}")"
+  if [[ "${base}" == *:* ]]; then
+    fixed="${base/-[0-9]:/-}"
+    echo "[*] Filename omits epoch: ${base} → ${fixed}"
+    mv "${p}" "${STAGE}/${fixed}"
+  fi
+done
+shopt -u nullglob
+
 (
   cd "${STAGE}"
   rm -f sweetpotatos.db sweetpotatos.db.tar.gz sweetpotatos.db.tar.gz.old \
