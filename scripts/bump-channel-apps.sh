@@ -8,6 +8,7 @@
 #   ./scripts/bump-channel-apps.sh --check-only     # print outdated only
 #   ./scripts/bump-channel-apps.sh --apps brave,tuber
 #   ./scripts/bump-channel-apps.sh --publish-testing
+#   ./scripts/bump-channel-apps.sh --publish-stable
 #   ./scripts/bump-channel-apps.sh --news "tuber font scaling; channel app refresh."
 #
 # Apps (default all):
@@ -23,7 +24,9 @@
 # First-party apps must be bumped here so sweetpotatos-update can deliver them;
 # the client only installs whatever is already published on the channel.
 #
-# Does not push to stable. Use ./scripts/ship-stable.sh after testing.
+# --publish-stable uploads the rebuilt repo to the live channel (regular
+# updates) and to testing. It does not write the website changelog.
+# Use ./scripts/ship-stable.sh when a change also needs a changelog entry.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,6 +35,7 @@ source "${ROOT}/scripts/lib-spo.sh"
 
 CHECK_ONLY=0
 PUBLISH_TESTING=0
+PUBLISH_STABLE=0
 NEWS=""
 APPS_CSV="brave,shelly,localsend,yay,waypaper,tuber,spore,laniakea"
 DRY=0
@@ -46,6 +50,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --check-only) CHECK_ONLY=1; shift ;;
     --publish-testing) PUBLISH_TESTING=1; shift ;;
+    --publish-stable) PUBLISH_STABLE=1; shift ;;
     --news) NEWS="${2:-}"; shift 2 ;;
     --apps) APPS_CSV="${2:-}"; shift 2 ;;
     --force-rebuild) FORCE_REBUILD=1; shift ;;
@@ -181,7 +186,7 @@ bump_aur() {
     if ! ls "${ROOT}/repo"/python-imageio-ffmpeg-*.pkg.tar.* >/dev/null 2>&1; then
       spo_makepkg_aur "${ROOT}" python-imageio-ffmpeg https://aur.archlinux.org/python-imageio-ffmpeg.git
     fi
-    sudo pacman -U --needed --noconfirm \
+    sudo -n pacman -U --needed --noconfirm \
       "${ROOT}/repo"/python-screeninfo-*.pkg.tar.* \
       "${ROOT}/repo"/python-imageio-ffmpeg-*.pkg.tar.* 2>/dev/null || true
   fi
@@ -312,14 +317,20 @@ echo "[*] Rebuild sweetpotatos ${ver}"
 spo_makepkg_local "${ROOT}" sweetpotatos
 spo_repo_add_refresh "${ROOT}"
 
-if (( PUBLISH_TESTING )); then
+if (( PUBLISH_STABLE )); then
+  echo "[*] Publish stable channel (regular sweetpotatos-update)"
+  ./scripts/publish-repo.sh stable
+  echo "[*] Publish testing channel"
+  ./scripts/publish-repo.sh testing
+elif (( PUBLISH_TESTING )); then
   echo "[*] Publish testing channel"
   ./scripts/publish-repo.sh testing
   echo "    On an SPO box: sudo sweetpotatos-update --testing"
 else
   echo "[*] Packages in repo/. Publish when ready:"
   echo "      ./scripts/publish-repo.sh testing"
-  echo "    Or ship live (after testing):"
+  echo "      ./scripts/bump-channel-apps.sh --publish-stable"
+  echo "    Or ship live with a changelog entry:"
   echo "      ./scripts/ship-stable.sh --en \"${NEWS}\""
 fi
 

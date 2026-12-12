@@ -1,3 +1,6 @@
+@2026.10.3-374
+What changed: Hub System uses the same cards, titles, and accent segments as the other tabs. On Resources, Daily, Weekly, and Off match the Wi-Fi and Bluetooth buttons, and Auto updates and Projects use the theme accent. The homepage drops the tagline, and the Favorite badge and download counter sit below the text. sudo sweetpotatos-update, then reopen Hub.
+
 @2026.10.3-373
 What changed: Hub Auto updates (Daily, Weekly, Off) moved from Controls to Resources. Wi-Fi, Bluetooth, and Caffeine labels are centered, and so are Laniakea and Waypaper. The website contact page adds Mastodon above XMPP, the Favorite badge is larger, and Made in Réunion Island stays in the footer. sudo sweetpotatos-update, then reopen Hub.
 

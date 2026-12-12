@@ -406,13 +406,53 @@ def panel_css(
               background-color: #{p['highlight']};
               border-color: #{p['highlight']};
             }}
-            /* Horizontal System sub-tabs — equal share of the row. */
-            stackswitcher {{
+            /* System sub-tabs — same accent segments as Auto updates. */
+            #hub-system-switcher {{
               background-color: transparent;
             }}
-            stackswitcher > button {{
+            #hub-system-switcher > button,
+            #hub-system-switcher > radiobutton {{
+              background-image: none;
+              background-color: #{p['raised']};
+              color: #{p['fg']};
+              border: 1px solid #{p['border']};
+              border-radius: {r}px;
+              border-right-width: 1px;
+              box-shadow: none;
+              margin: 0;
+              min-height: 28px;
               min-width: 0;
-              padding: 2px 4px;
+              padding: 2px 2px;
+              font-weight: bold;
+              font-size: 8.5pt;
+            }}
+            #hub-system-switcher > button label,
+            #hub-system-switcher > radiobutton label {{
+              font-size: 8.5pt;
+            }}
+            #hub-system-switcher > button:first-child,
+            #hub-system-switcher > radiobutton:first-child,
+            #hub-system-switcher > button:last-child,
+            #hub-system-switcher > radiobutton:last-child {{
+              border-radius: {r}px;
+              margin: 0;
+            }}
+            #hub-system-switcher > button:hover,
+            #hub-system-switcher > radiobutton:hover {{
+              background-image: none;
+              background-color: #{p['hover']};
+              border-color: #{p['accent']};
+            }}
+            #hub-system-switcher > button:checked,
+            #hub-system-switcher > radiobutton:checked {{
+              background-image: none;
+              background-color: #{p['accent']};
+              border-color: #{p['accent']};
+              color: #{p['on_accent']};
+            }}
+            #hub-system-switcher > button:checked label,
+            #hub-system-switcher > radiobutton:checked label {{
+              color: #{p['on_accent']};
             }}
             .spo-card {{
               background-color: #{p['raised']};
@@ -434,6 +474,9 @@ def panel_css(
               color: #{p['fg']};
               font-weight: bold;
               font-size: 9.5pt;
+            }}
+            .spo-row-title.spo-accent {{
+              color: #{p['accent']};
             }}
             .spo-row-desc {{
               color: #{p['muted']};
@@ -496,21 +539,28 @@ def panel_css(
             button.spo-toggle:checked label {{
               color: #{p['on_accent']};
             }}
-            /* Auto updates: Daily / Weekly / Off share the accent fill. */
+            /* Auto updates: same size as the Controls Wi-Fi / Bluetooth buttons. */
             button.spo-seg,
             radiobutton.spo-seg {{
-              min-height: 24px;
+              min-height: 28px;
               min-width: 0;
-              padding: 1px 8px;
-              font-weight: bold;
+              padding: 5px 8px;
+              font-weight: normal;
               background-image: none;
-              background-color: #{p['raised']};
+              background-color: transparent;
               color: #{p['fg']};
-              border: 1px solid #{p['border']};
+              border: 1px solid transparent;
+              border-radius: {r}px;
             }}
             button.spo-seg label,
             radiobutton.spo-seg label {{
               color: #{p['fg']};
+            }}
+            button.spo-seg:hover,
+            radiobutton.spo-seg:hover {{
+              background-image: none;
+              background-color: #{p['hover']};
+              border-color: #{p['border']};
             }}
             button.spo-seg:checked,
             radiobutton.spo-seg:checked {{

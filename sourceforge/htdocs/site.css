@@ -308,13 +308,13 @@ header.page {
 }
 .hero-enter .tag-row {
   animation: spo-rise-soft 0.5s cubic-bezier(0.22, 0.8, 0.2, 1) both;
-  animation-delay: 0.2s;
+  animation-delay: 0.32s;
 }
 .hero-enter > .lead {
   animation: spo-rise 0.5s cubic-bezier(0.22, 0.8, 0.2, 1) both;
 }
-.hero-enter > .lead:nth-child(4) { animation-delay: 0.3s; }
-.hero-enter > .lead:nth-child(5) { animation-delay: 0.38s; }
+.hero-enter > .lead:nth-child(2) { animation-delay: 0.12s; }
+.hero-enter > .lead:nth-child(3) { animation-delay: 0.22s; }
 body.page-enter .topnav {
   animation: spo-rise 0.4s cubic-bezier(0.22, 0.8, 0.2, 1) both;
 }

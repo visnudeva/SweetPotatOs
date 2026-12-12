@@ -18,7 +18,29 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from spo_ui import make_on_off_toggle, set_on_off_active  # noqa: E402
+from spo_ui import make_icon_button, make_on_off_toggle, set_on_off_active  # noqa: E402
+
+
+def _title(text: str) -> Gtk.Label:
+    lbl = Gtk.Label(label=text)
+    lbl.get_style_context().add_class("spo-row-title")
+    lbl.set_xalign(0)
+    lbl.set_valign(Gtk.Align.CENTER)
+    return lbl
+
+
+def _note(text: str = "") -> Gtk.Label:
+    lbl = Gtk.Label(label=text)
+    lbl.get_style_context().add_class("spo-row-desc")
+    lbl.set_xalign(0)
+    lbl.set_line_wrap(True)
+    return lbl
+
+
+def _quiet(text: str) -> Gtk.Button:
+    btn = Gtk.Button.new_with_label(text)
+    btn.get_style_context().add_class("spo-icon-btn")
+    return btn
 
 
 def _run(cmd: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
@@ -65,12 +87,9 @@ class WifiTab(Gtk.Box):
         self._setting = False
 
         top = Gtk.Box(spacing=8)
-        lbl = Gtk.Label(label="Wi-Fi")
-        lbl.set_name("section")
-        lbl.set_xalign(0)
-        top.pack_start(lbl, True, True, 0)
+        top.pack_start(_title("Wi-Fi"), True, True, 0)
 
-        self._scan_btn = Gtk.Button.new_with_label("Scan")
+        self._scan_btn = _quiet("Scan")
         self._scan_btn.connect("clicked", lambda *_: self.refresh(rescan=True))
         top.pack_start(self._scan_btn, False, False, 0)
 
@@ -78,18 +97,13 @@ class WifiTab(Gtk.Box):
         top.pack_start(self._sw, False, False, 0)
         self.pack_start(top, False, False, 0)
 
-        self._status = Gtk.Label(label="")
-        self._status.set_name("muted")
-        self._status.set_xalign(0)
+        self._status = _note()
         self.pack_start(self._status, False, False, 0)
 
         self._list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.pack_start(_scrolled(self._list), True, True, 0)
 
-        adv = Gtk.Button.new_with_label("Network menu")
-        adv.set_halign(Gtk.Align.END)
-        adv.connect("clicked", on_advanced)
-        self.pack_start(adv, False, False, 0)
+        self.pack_start(make_icon_button("Network menu", "\uf1eb", on_advanced), False, False, 0)
 
     def _on_toggle(self, sw, _pspec):
         if self._setting:
@@ -184,17 +198,18 @@ class WifiTab(Gtk.Box):
                 lock = " · lock" if net["secured"] else ""
                 tag = " (connected)" if net["active"] else ""
                 name = Gtk.Label(label=f"{net['ssid']}{tag}")
+                name.get_style_context().add_class("spo-row-title")
                 name.set_xalign(0)
                 name.set_hexpand(True)
                 info = Gtk.Label(label=f"{net['signal']}%{lock}")
-                info.set_name("muted")
+                info.get_style_context().add_class("spo-row-desc")
                 row.pack_start(name, True, True, 0)
                 row.pack_start(info, False, False, 0)
                 if net["active"]:
-                    btn = Gtk.Button.new_with_label("Disconnect")
+                    btn = _quiet("Disconnect")
                     btn.connect("clicked", lambda _b, s=net["ssid"]: self._disconnect(s))
                 else:
-                    btn = Gtk.Button.new_with_label("Connect")
+                    btn = _quiet("Connect")
                     is_saved = net["ssid"] in saved
                     btn.connect(
                         "clicked",
@@ -281,12 +296,9 @@ class BluetoothTab(Gtk.Box):
         self._setting = False
 
         top = Gtk.Box(spacing=8)
-        lbl = Gtk.Label(label="Bluetooth")
-        lbl.set_name("section")
-        lbl.set_xalign(0)
-        top.pack_start(lbl, True, True, 0)
+        top.pack_start(_title("Bluetooth"), True, True, 0)
 
-        self._scan_btn = Gtk.Button.new_with_label("Scan")
+        self._scan_btn = _quiet("Scan")
         self._scan_btn.connect("clicked", lambda *_: self._scan())
         top.pack_start(self._scan_btn, False, False, 0)
 
@@ -294,18 +306,15 @@ class BluetoothTab(Gtk.Box):
         top.pack_start(self._sw, False, False, 0)
         self.pack_start(top, False, False, 0)
 
-        self._status = Gtk.Label(label="")
-        self._status.set_name("muted")
-        self._status.set_xalign(0)
+        self._status = _note()
         self.pack_start(self._status, False, False, 0)
 
         self._list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.pack_start(_scrolled(self._list), True, True, 0)
 
-        adv = Gtk.Button.new_with_label("Advanced (Blueman)")
-        adv.set_halign(Gtk.Align.END)
-        adv.connect("clicked", on_advanced)
-        self.pack_start(adv, False, False, 0)
+        self.pack_start(
+            make_icon_button("Advanced (Blueman)", "\uf293", on_advanced), False, False, 0
+        )
 
     def _on_toggle(self, sw, _pspec):
         if self._setting:
@@ -395,14 +404,15 @@ class BluetoothTab(Gtk.Box):
                 row = Gtk.Box(spacing=8)
                 tag = " (connected)" if dev["connected"] else ""
                 lbl = Gtk.Label(label=f"{dev['name']}{tag}")
+                lbl.get_style_context().add_class("spo-row-title")
                 lbl.set_xalign(0)
                 lbl.set_hexpand(True)
                 row.pack_start(lbl, True, True, 0)
                 if dev["connected"]:
-                    btn = Gtk.Button.new_with_label("Disconnect")
+                    btn = _quiet("Disconnect")
                     btn.connect("clicked", lambda _b, d=dev: self._act("disconnect", d))
                 else:
-                    btn = Gtk.Button.new_with_label("Connect")
+                    btn = _quiet("Connect")
                     btn.connect("clicked", lambda _b, d=dev: self._act("connect", d))
                 row.pack_start(btn, False, False, 0)
                 self._list.pack_start(row, False, False, 0)
@@ -426,15 +436,10 @@ class SoundTab(Gtk.Box):
         self._sinks: list[tuple[str, str]] = []
         self._sources: list[tuple[str, str]] = []
 
-        self._status = Gtk.Label(label="")
-        self._status.set_name("muted")
-        self._status.set_xalign(0)
+        self._status = _note()
         self.pack_start(self._status, False, False, 0)
 
-        out_lbl = Gtk.Label(label="Output")
-        out_lbl.set_name("section")
-        out_lbl.set_xalign(0)
-        self.pack_start(out_lbl, False, False, 0)
+        self.pack_start(_title("Output"), False, False, 0)
 
         self._sink_combo = Gtk.ComboBoxText()
         self._sink_combo.connect("changed", self._on_sink_changed)
@@ -447,15 +452,13 @@ class SoundTab(Gtk.Box):
         self._out_scale.set_hexpand(True)
         self._out_scale.connect("value-changed", self._on_out_vol)
         self._out_mute = Gtk.ToggleButton.new_with_label("Mute")
+        self._out_mute.get_style_context().add_class("spo-mute")
         self._out_mute.connect("toggled", self._on_out_mute)
         out_row.pack_start(self._out_scale, True, True, 0)
         out_row.pack_start(self._out_mute, False, False, 0)
         self.pack_start(out_row, False, False, 0)
 
-        in_lbl = Gtk.Label(label="Input")
-        in_lbl.set_name("section")
-        in_lbl.set_xalign(0)
-        self.pack_start(in_lbl, False, False, 0)
+        self.pack_start(_title("Input"), False, False, 0)
 
         self._src_combo = Gtk.ComboBoxText()
         self._src_combo.connect("changed", self._on_src_changed)
@@ -468,15 +471,15 @@ class SoundTab(Gtk.Box):
         self._in_scale.set_hexpand(True)
         self._in_scale.connect("value-changed", self._on_in_vol)
         self._in_mute = Gtk.ToggleButton.new_with_label("Mute")
+        self._in_mute.get_style_context().add_class("spo-mute")
         self._in_mute.connect("toggled", self._on_in_mute)
         in_row.pack_start(self._in_scale, True, True, 0)
         in_row.pack_start(self._in_mute, False, False, 0)
         self.pack_start(in_row, False, False, 0)
 
-        adv = Gtk.Button.new_with_label("Advanced (pavucontrol)")
-        adv.set_halign(Gtk.Align.END)
-        adv.connect("clicked", on_advanced)
-        self.pack_end(adv, False, False, 0)
+        self.pack_start(
+            make_icon_button("Advanced (pavucontrol)", "\uf028", on_advanced), False, False, 0
+        )
 
     def _parse_pct(self, text: str) -> int:
         m = re.search(r"(\d+)%", text)
@@ -606,18 +609,14 @@ class SoundTab(Gtk.Box):
 class DisplaysTab(Gtk.Box):
     def __init__(self, on_open_displays):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        lbl = Gtk.Label(label="Displays")
-        lbl.set_name("section")
-        lbl.set_xalign(0)
-        self.pack_start(lbl, False, False, 0)
+        self.pack_start(_title("Displays"), False, False, 0)
 
         self._list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.pack_start(_scrolled(self._list), True, True, 0)
 
-        btn = Gtk.Button.new_with_label("Arrange displays")
-        btn.set_halign(Gtk.Align.END)
-        btn.connect("clicked", on_open_displays)
-        self.pack_start(btn, False, False, 0)
+        self.pack_start(
+            make_icon_button("Arrange displays", "\uf108", on_open_displays), False, False, 0
+        )
 
     def refresh(self):
         def probe():
@@ -634,9 +633,7 @@ class DisplaysTab(Gtk.Box):
         def done(outputs):
             _clear(self._list)
             if not outputs:
-                lbl = Gtk.Label(label="Open nwg-displays to configure monitors.")
-                lbl.set_name("muted")
-                lbl.set_xalign(0)
+                lbl = _note("Open nwg-displays to configure monitors.")
                 self._list.pack_start(lbl, False, False, 0)
             else:
                 for out in outputs:
@@ -648,6 +645,7 @@ class DisplaysTab(Gtk.Box):
                     active = out.get("active", False)
                     detail = f"{w}×{h} @ {hz}Hz · scale {scale}" if active and w else "disabled"
                     row = Gtk.Label(label=f"{name}  —  {detail}")
+                    row.get_style_context().add_class("spo-row-title")
                     row.set_xalign(0)
                     self._list.pack_start(row, False, False, 0)
             self._list.show_all()
@@ -664,24 +662,17 @@ class TimeTab(Gtk.Box):
         self._zones: list[str] = []
 
         top = Gtk.Box(spacing=8)
-        lbl = Gtk.Label(label="Time")
-        lbl.set_name("section")
-        lbl.set_xalign(0)
-        top.pack_start(lbl, True, True, 0)
-        self._refresh_btn = Gtk.Button.new_with_label("Refresh")
+        top.pack_start(_title("Time"), True, True, 0)
+        self._refresh_btn = _quiet("Refresh")
         self._refresh_btn.connect("clicked", lambda *_: self.refresh())
         top.pack_start(self._refresh_btn, False, False, 0)
         self.pack_start(top, False, False, 0)
 
-        self._now = Gtk.Label(label="…")
-        self._now.set_name("muted")
-        self._now.set_xalign(0)
-        self._now.set_line_wrap(True)
+        self._now = _note("…")
         self.pack_start(self._now, False, False, 0)
 
         tz_row = Gtk.Box(spacing=8)
-        tz_lbl = Gtk.Label(label="Time zone")
-        tz_lbl.set_xalign(0)
+        tz_lbl = _title("Time zone")
         tz_lbl.set_size_request(90, -1)
         tz_row.pack_start(tz_lbl, False, False, 0)
         self._tz = Gtk.ComboBoxText.new_with_entry()
@@ -691,18 +682,14 @@ class TimeTab(Gtk.Box):
         self.pack_start(tz_row, False, False, 0)
 
         ntp_row = Gtk.Box(spacing=8)
-        ntp_lbl = Gtk.Label(label="Set time automatically (NTP)")
-        ntp_lbl.set_xalign(0)
+        ntp_lbl = _title("Set time automatically (NTP)")
         ntp_lbl.set_hexpand(True)
         self._ntp = make_on_off_toggle(self._on_ntp)
         ntp_row.pack_start(ntp_lbl, True, True, 0)
         ntp_row.pack_start(self._ntp, False, False, 0)
         self.pack_start(ntp_row, False, False, 0)
 
-        self._status = Gtk.Label(label="")
-        self._status.set_name("muted")
-        self._status.set_xalign(0)
-        self._status.set_line_wrap(True)
+        self._status = _note()
         self.pack_start(self._status, False, False, 0)
 
     def _parse_status(self, out: str) -> dict:
@@ -823,8 +810,8 @@ class SystemPanel(Gtk.Box):
     """Native System hub page: Wi-Fi, Bluetooth, Sound, Displays, Time."""
 
     def __init__(self, on_displays, on_sound_adv, on_wifi_adv, on_bt_adv):
-        # Dense System: horizontal sub-tabs on top, full-width content below.
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        # Same gap as the other Hub pages.
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.set_hexpand(True)
         self.set_vexpand(True)
 
@@ -849,13 +836,16 @@ class SystemPanel(Gtk.Box):
         self._stack.add_titled(self._power, "power", "Power")
 
         switcher_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        switcher_card.get_style_context().add_class("spo-card")
-        switcher_card.get_style_context().add_class("spo-card-dense")
+        switcher_card.get_style_context().add_class("spo-tile")
         switcher_card.set_hexpand(True)
 
         switcher = Gtk.StackSwitcher()
+        switcher.set_name("hub-system-switcher")
+        switcher.get_style_context().remove_class("linked")
         switcher.set_stack(self._stack)
         switcher.set_orientation(Gtk.Orientation.HORIZONTAL)
+        switcher.set_homogeneous(True)
+        switcher.set_spacing(4)
         switcher.set_halign(Gtk.Align.FILL)
         switcher.set_hexpand(True)
         switcher_card.pack_start(switcher, True, True, 0)
