@@ -18,17 +18,22 @@ HIGHLIGHT_DEFAULT = "f79b29"
 ON_HIGHLIGHT_DEFAULT = "1d1f21"
 
 
-def _icon_label_row(icon: str, label: str) -> Gtk.Box:
-    """Power-rail style: Nerd Font glyph + text, left-aligned."""
+def _icon_label_row(icon: str, label: str, *, center: bool = False) -> Gtk.Box:
+    """Power-rail style: Nerd Font glyph + text. Left-aligned unless center."""
     row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
     ic = Gtk.Label(label=icon)
     ic.get_style_context().add_class("hub-power-icon")
-    ic.set_xalign(0)
     txt = Gtk.Label(label=label)
-    txt.set_xalign(0)
-    txt.set_hexpand(True)
     row.pack_start(ic, False, False, 0)
-    row.pack_start(txt, True, True, 0)
+    if center:
+        row.set_halign(Gtk.Align.CENTER)
+        row.set_hexpand(True)
+        row.pack_start(txt, False, False, 0)
+    else:
+        ic.set_xalign(0)
+        txt.set_xalign(0)
+        txt.set_hexpand(True)
+        row.pack_start(txt, True, True, 0)
     return row
 
 
@@ -53,6 +58,8 @@ def make_icon_toggle(
     label: str,
     icon: str,
     handler: Callable | None = None,
+    *,
+    center: bool = False,
 ) -> Gtk.ToggleButton:
     """Icon + label toggle; accent fill when on (power-rail layout)."""
     btn = Gtk.ToggleButton()
@@ -61,7 +68,7 @@ def make_icon_toggle(
     btn.set_relief(Gtk.ReliefStyle.NONE)
     btn.set_halign(Gtk.Align.FILL)
     btn.set_hexpand(True)
-    btn.add(_icon_label_row(icon, label))
+    btn.add(_icon_label_row(icon, label, center=center))
     if handler is not None:
         btn.connect("notify::active", handler)
     return btn
@@ -73,6 +80,7 @@ def make_icon_button(
     handler: Callable | None = None,
     *,
     css_class: str | None = None,
+    center: bool = False,
 ) -> Gtk.Button:
     """Icon + label action button (Look / Resources rows)."""
     btn = Gtk.Button()
@@ -82,7 +90,7 @@ def make_icon_button(
     btn.set_relief(Gtk.ReliefStyle.NONE)
     btn.set_halign(Gtk.Align.FILL)
     btn.set_hexpand(True)
-    btn.add(_icon_label_row(icon, label))
+    btn.add(_icon_label_row(icon, label, center=center))
     if handler is not None:
         btn.connect("clicked", handler)
     return btn

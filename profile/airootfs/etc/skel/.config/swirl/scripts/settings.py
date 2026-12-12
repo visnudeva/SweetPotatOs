@@ -580,7 +580,7 @@ class Settings(Gtk.Window):
             ("Laniakea", "\uf005", self._close_after(lambda *_: spawn("laniakea"))),
             ("Waypaper", "\uf03e", self._close_after(open_wallpaper)),
         ):
-            btn = spo_ui.make_icon_button(label, icon, handler)
+            btn = spo_ui.make_icon_button(label, icon, handler, center=True)
             walls.pack_start(btn, True, True, 0)
         return box
 
@@ -609,38 +609,13 @@ class Settings(Gtk.Window):
         tiles.set_orientation(Gtk.Orientation.HORIZONTAL)
         tiles.set_spacing(6)
         tiles.set_homogeneous(True)
-        self.sw_wifi = spo_ui.make_icon_toggle("Wi-Fi", "\uf1eb", self._on_wifi)
-        self.sw_bt = spo_ui.make_icon_toggle("Bluetooth", "\uf293", self._on_bluetooth)
-        self.sw_caffeine = spo_ui.make_icon_toggle("Caffeine", "\uf0f4", self._on_caffeine)
+        self.sw_wifi = spo_ui.make_icon_toggle("Wi-Fi", "\uf1eb", self._on_wifi, center=True)
+        self.sw_bt = spo_ui.make_icon_toggle("Bluetooth", "\uf293", self._on_bluetooth, center=True)
+        self.sw_caffeine = spo_ui.make_icon_toggle("Caffeine", "\uf0f4", self._on_caffeine, center=True)
         for btn in (self.sw_wifi, self.sw_bt, self.sw_caffeine):
             btn.set_hexpand(True)
             btn.set_halign(Gtk.Align.FILL)
             tiles.pack_start(btn, True, True, 0)
-
-        auto = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        auto.get_style_context().add_class("spo-tile")
-        auto.set_hexpand(True)
-        auto_lbl = Gtk.Label(label="Auto updates")
-        auto_lbl.get_style_context().add_class("spo-row-title")
-        auto_lbl.set_xalign(0)
-        auto_lbl.set_valign(Gtk.Align.CENTER)
-        seg = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        seg.set_homogeneous(True)
-        seg.set_hexpand(True)
-        group = None
-        for key, label in (("daily", "Daily"), ("weekly", "Weekly"), ("off", "Off")):
-            btn = Gtk.RadioButton.new_with_label_from_widget(group, label)
-            if group is None:
-                group = btn
-            btn.set_mode(False)
-            btn.set_hexpand(True)
-            btn.get_style_context().add_class("spo-seg")
-            btn.connect("toggled", self._on_auto_update, key)
-            seg.pack_start(btn, True, True, 0)
-            self._auto_btns[key] = btn
-        auto.pack_start(auto_lbl, False, False, 0)
-        auto.pack_start(seg, True, True, 0)
-        sheet.pack_start(auto, False, False, 0)
 
         levels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         levels.get_style_context().add_class("spo-card")
@@ -722,6 +697,31 @@ class Settings(Gtk.Window):
         self._icon_action_card_row(
             maint, "Pruning", "\uf1bb", self._close_after(lambda *_a: open_pruning(self))
         )
+
+        auto = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        auto.get_style_context().add_class("spo-tile")
+        auto.set_hexpand(True)
+        auto_lbl = Gtk.Label(label="Auto updates")
+        auto_lbl.get_style_context().add_class("spo-row-title")
+        auto_lbl.set_xalign(0)
+        auto_lbl.set_valign(Gtk.Align.CENTER)
+        seg = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        seg.set_homogeneous(True)
+        seg.set_hexpand(True)
+        group = None
+        for key, label in (("daily", "Daily"), ("weekly", "Weekly"), ("off", "Off")):
+            btn = Gtk.RadioButton.new_with_label_from_widget(group, label)
+            if group is None:
+                group = btn
+            btn.set_mode(False)
+            btn.set_hexpand(True)
+            btn.get_style_context().add_class("spo-seg")
+            btn.connect("toggled", self._on_auto_update, key)
+            seg.pack_start(btn, True, True, 0)
+            self._auto_btns[key] = btn
+        auto.pack_start(auto_lbl, False, False, 0)
+        auto.pack_start(seg, True, True, 0)
+        sheet.pack_start(auto, False, False, 0)
 
         proj = self._card(sheet, "Project")
         self._icon_action_card_row(

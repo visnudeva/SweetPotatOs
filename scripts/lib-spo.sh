@@ -127,7 +127,9 @@ spo_sweetpotatos_news() {
   local note="$3"
   local news="${root}/packaging/sweetpotatos/update-news"
   local block
-  block="$(printf '@%s\n%s\n\n' "${rel}" "${note}")"
+  # Keep the blank line. Command substitution would strip it from printf.
+  block="$(printf '@%s\n%s' "${rel}" "${note}")"
+  block+=$'\n\n'
   if grep -q "^@${rel}$" "${news}"; then
     spo_die "update-news already has @${rel}"
   fi

@@ -140,7 +140,7 @@ assert "grep -q 'sweetpotatos-auto-update' '${ROOT}/packaging/sweetpotatos/PKGBU
 assert "grep -q 'sweetpotatos-auto-update apply' '${ROOT}/packaging/sweetpotatos/sweetpotatos.install'" \
   "package upgrade keeps the saved auto-update choice"
 assert "grep -q 'Auto updates' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
-  "Hub Controls offers Auto updates"
+  "Hub Resources offers Auto updates"
 assert "grep -q 'spo-seg' '${ROOT}/../SweetPotato/swirl/scripts/spo_ui.py'" \
   "Auto updates buttons use the theme accent"
 assert "grep -q 'sweetpotatos-update-notify applied' '${UPD}'" \
