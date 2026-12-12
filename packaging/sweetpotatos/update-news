@@ -1,3 +1,6 @@
+@2026.10.3-376
+What changed: Hub Resources renames Auto updates to Background auto updates. sudo sweetpotatos-update, then reopen Hub.
+
 @2026.10.3-375
 Channel app refresh: Brave Origin 1.101.63, Shelly 3.4.3.
 

@@ -699,7 +699,7 @@ class Settings(Gtk.Window):
         )
 
         auto_wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        auto_lbl = Gtk.Label(label="Auto updates")
+        auto_lbl = Gtk.Label(label="Background auto updates")
         auto_lbl.get_style_context().add_class("spo-row-title")
         auto_lbl.get_style_context().add_class("spo-accent")
         auto_lbl.set_xalign(0)
