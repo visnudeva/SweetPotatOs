@@ -83,7 +83,21 @@ bump_brave() {
   local pb="${ROOT}/packaging/brave-origin-bin/PKGBUILD"
   local cur latest
   cur="$(spo_pkgbuild_get "${pb}" pkgver)"
-  latest="$(spo_gh_latest_tag brave/brave-browser brave-origin-)"
+  # Stable zips are brave-origin-1.x-linux-amd64.zip. Nightly and beta tags
+  # also contain "brave-origin-" and are not the channel package.
+  latest="$(
+    gh api "repos/brave/brave-browser/releases?per_page=100" \
+      | python3 -c 'import json,re,sys
+pat = re.compile(r"brave-origin-[0-9].*-linux-amd64\.zip$")
+for r in json.load(sys.stdin):
+    if r.get("draft") or r.get("prerelease"):
+        continue
+    names = [a.get("name") or "" for a in (r.get("assets") or [])]
+    if any(pat.fullmatch(n) for n in names):
+        print((r.get("tag_name") or "").lstrip("v"))
+        break
+'
+  )"
   [[ -n "${latest}" ]] || spo_die "Could not resolve latest brave-origin release"
   echo "[*] brave-origin-bin: ${cur} → ${latest}"
   if ! ver_gt "${latest}" "${cur}" && (( ! FORCE_REBUILD )); then

@@ -3,7 +3,7 @@
 # Upstream AUR: https://aur.archlinux.org/packages/brave-origin-bin
 # Maintainer upstream: brave <aur-release@brave.com>
 pkgname=brave-origin-bin
-pkgver=1.99.55
+pkgver=1.101.63
 pkgrel=1
 epoch=1
 # Epoch kept so upgrades from 1:1.95.101 sort correctly. Filenames omit epoch.
@@ -25,8 +25,8 @@ source_aarch64=("${pkgname}-${pkgver}-aarch64.zip::https://github.com/brave/brav
 noextract=("${pkgname}-${pkgver}-x86_64.zip" "${pkgname}-${pkgver}-aarch64.zip")
 sha256sums=('5ff70ee473f35c2fc7642c422c8abe20aaac0d7cc30a3292744eb9fbeafba1bd'
             'c70bc71c696b6764247070375ae111bd76c8bad9c7bda4d46e03975b95571a8a')
-sha256sums_x86_64=('9d0e39e4020bfdf7aafc51308017d440ec009f8f3bbd91b67876b0d65a55505d')
-sha256sums_aarch64=('6000e3cbc78ef4a1683d59c2b2a1d8d58749aabb288e0c083f29241971f1a31d')
+sha256sums_x86_64=('b7548bab2bc0d191f11d6e5d6623e2005d35d21db791c4c851ae00815331941e')
+sha256sums_aarch64=('f266c6fe97365ff9f7da79ffeed2adae09fedef5a74022533367685c7e2c4032')
 
 prepare() {
 	mkdir -p brave

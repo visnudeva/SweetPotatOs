@@ -3,7 +3,7 @@
 # Flatpak backend package omitted (SweetPotatOs ships no Flatpak).
 # Upstream: https://github.com/Seafoam-Labs/Shelly-ALPM
 pkgname=shelly-bin
-pkgver=3.4.2
+pkgver=3.4.3
 pkgrel=1
 pkgdesc="Shelly: A Modern Arch Package Manager (prebuilt binary)"
 arch=('x86_64')
@@ -41,7 +41,7 @@ source=(
   "shelly-updates-symbolic-${pkgver}.svg::https://raw.githubusercontent.com/Seafoam-Labs/Shelly-ALPM/v${pkgver}/assets/shelly-updates-symbolic.svg"
   "shelly-shell-symbolic-${pkgver}.svg::https://raw.githubusercontent.com/Seafoam-Labs/Shelly-ALPM/v${pkgver}/assets/shelly-shell-symbolic.svg"
 )
-sha256sums=('2dffff8f920e1a0df7af87c91a4443ede44268a80eed4aa3638952f1e85abd75'
+sha256sums=('14141b4890fec5c453652d2a059a5e57ba334d51bf4e2f2e13d4001d4118c994'
             'cfec9274ece30407404b3c41187c465c68f1a6017394ac31c0be937d06f8a850'
             '27eb0cf269296254f45c68c88a27b0e43817bb6107db8e7edb87ea030730bf25')
 

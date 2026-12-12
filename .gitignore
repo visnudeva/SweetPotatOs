@@ -1,5 +1,7 @@
 # Build artifacts
 work/
+# makepkg downloads these beside the PKGBUILD; they are not source.
+packaging/brave-origin-bin/*.zip
 out/
 .aur-build/
 .container-build/
