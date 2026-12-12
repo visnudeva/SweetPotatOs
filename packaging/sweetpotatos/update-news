@@ -1,3 +1,6 @@
+@2026.10.3-377
+What changed: Hub Keybinds is its own tab. On Resources, Customize opens ~/.config/swirl/config.d/user in Geany. Install software, Update, and Pruning name Shelly, sudo sweetpotatos-update, and sweetpotatos-pruning. Hover text explains Customize, Pruning, Spore, and tuber. The window is a little taller so those buttons fit. sudo sweetpotatos-update, then reopen Hub.
+
 @2026.10.3-376
 What changed: Hub Resources renames Auto updates to Background auto updates. sudo sweetpotatos-update, then reopen Hub.
 

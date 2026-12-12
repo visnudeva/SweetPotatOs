@@ -29,7 +29,6 @@ APP_ID = "sweetpotato-cheatsheet"
 # Section headings in cheatsheet.txt (leading spaces stripped for match).
 SECTIONS = {
     "Main",
-    "This page",
     "Apps",
     "Window / layout",
     "Workspaces / overview",
@@ -38,9 +37,6 @@ SECTIONS = {
     "Screenshots / media keys",
     "Gestures",
     "Resize mode (after Mod+Shift+r)",
-    "Customize",
-    "Desktop / package updates",
-    "sweetpotatos-pruning",
 }
 
 
@@ -65,8 +61,9 @@ def parse_sheet(path: Path) -> list[tuple[str, str]]:
             rows.append(("section", stripped))
             continue
         # Bind lines: key column then spaces then description
-        if stripped.startswith("Esc or Mod+q"):
-            rows.append(("bind", "Esc or Mod+q\tClose this window"))
+        if stripped.startswith("Mod+, / Mod+Esc"):
+            desc = stripped[len("Mod+, / Mod+Esc") :].strip()
+            rows.append(("bind", f"Mod+, / Mod+Esc\t{desc}"))
             continue
         if stripped.startswith(
             (
@@ -100,7 +97,7 @@ def parse_sheet(path: Path) -> list[tuple[str, str]]:
 
 
 class CheatsheetPanel(Gtk.Box):
-    """Keybinds list without window chrome — embed in Settings Help."""
+    """Keybinds list without window chrome — embed in the Hub Keybinds tab."""
 
     def __init__(self, show_close_hint: bool = False):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)

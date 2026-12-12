@@ -124,8 +124,8 @@ assert "grep -q \"'tumbler'\" '${ROOT}/packaging/sweetpotatos/PKGBUILD'" \
   "sweetpotatos pulls in picture previews"
 assert "grep -q '^tumbler$' '${ROOT}/profile/packages.x86_64'" \
   "ISO installs tumbler for Thunar previews"
-assert "grep -q 'Updates install once a week' '${ROOT}/profile/airootfs/etc/skel/.config/swirl/cheatsheet.txt'" \
-  "cheatsheet mentions the weekly install"
+assert "grep -q 'Update (sudo sweetpotatos-update)' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
+  "Hub Update button names sudo sweetpotatos-update"
 assert "grep -q 'ExecStart=/usr/local/bin/sweetpotatos-update-notify weekly' \
   '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-check.service'" \
   "weekly timer applies updates"
@@ -149,9 +149,16 @@ assert "grep -q 'pacman -S --print --print-format' '${UPD}'" \
   "package preview prints names and does not install them"
 assert "grep -q 'runuser' '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-notify'" \
   "root delivers the note with runuser"
-assert "grep -q 'What changed is printed in the terminal' \
-  '${ROOT}/profile/airootfs/etc/skel/.config/swirl/cheatsheet.txt'" \
-  "cheatsheet points what-changed at the terminal"
+assert "grep -q 'Pruning (sweetpotatos-pruning)' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
+  "Hub Pruning button names sweetpotatos-pruning"
+assert "grep -q 'Install software (Shelly)' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
+  "Hub Install software button names Shelly"
+assert "grep -q '\"Customize\"' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
+  "Hub Resources has a Customize button"
+assert "grep -q 'Changes survive updates; later binds win over defaults.' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \
+  "Customize hover explains that user binds survive updates"
+assert "! grep -q '  Customize$' '${ROOT}/profile/airootfs/etc/skel/.config/swirl/cheatsheet.txt'" \
+  "keybinds list no longer has a Customize section"
 assert "[[ -f '${ROOT}/packaging/sweetpotatos/update-news' ]]" \
   "package ships the what-changed note"
 assert "[[ \$(grep -c '^@' '${ROOT}/packaging/sweetpotatos/update-news') -ge 2 ]]" \

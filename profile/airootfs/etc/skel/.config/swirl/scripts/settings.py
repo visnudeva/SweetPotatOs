@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """SweetPotatOs Hub — sectioned controls over existing desktop tools.
 
-Pages: controls (landing), look (embedded themer), system, help (Resources).
-Deep-link: sweetpotatos-settings open controls|look|system|help
+Pages: controls (landing), look (embedded themer), system, keybinds, help (Resources).
+Deep-link: sweetpotatos-settings open controls|look|system|keybinds|help
 Toggles stay wrappers around the owning scripts — do not fork state.
 Always opens on Controls unless a page is passed explicitly (deep-link).
 """
@@ -29,6 +29,9 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import hue as spo_hue  # noqa: E402
+_spo_prgname = GLib.get_prgname()
+import cheatsheet as spo_cheat  # noqa: E402
+GLib.set_prgname(_spo_prgname)
 import power_panel as spo_power  # noqa: E402
 import spo_ui  # noqa: E402
 import system_panel as spo_system  # noqa: E402
@@ -47,6 +50,7 @@ PAGES = (
     ("controls", "Controls"),
     ("look", "Look"),
     ("system", "System"),
+    ("keybinds", "Keybinds"),
     ("help", "Resources"),
 )
 PAGE_KEYS = {key for key, _ in PAGES}
@@ -242,6 +246,11 @@ def open_updates(*_args):
     )
 
 
+def open_user_config(*_args):
+    """Open personal Swirl overrides in Geany."""
+    spawn("geany", str(ROOT / "swirl" / "config.d" / "user"))
+
+
 def open_pruning(parent, *_args):
     dlg = Gtk.MessageDialog(
         transient_for=parent,
@@ -310,11 +319,6 @@ def open_website(*_args):
     )
 
 
-def open_keybinds(*_args):
-    """Same floating keybinds page as Mod+?."""
-    run_script("cheatsheet.sh")
-
-
 def open_spore(*_args):
     term = shutil.which("foot") or shutil.which("xterm") or "foot"
     spawn(term, "-e", "spore")
@@ -331,7 +335,7 @@ def open_tuber(*_args):
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
-        self.set_default_size(560, 488)
+        self.set_default_size(560, 520)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
@@ -468,6 +472,7 @@ class Settings(Gtk.Window):
         self._stack.add_named(self._build_controls(), "controls")
         self._stack.add_named(self._build_look(), "look")
         self._stack.add_named(self._build_system(), "system")
+        self._stack.add_named(self._build_keybinds(), "keybinds")
         self._stack.add_named(self._build_help(), "help")
 
     def _page_box(self):
@@ -551,7 +556,7 @@ class Settings(Gtk.Window):
         card.pack_start(btn, False, False, 0)
         return btn
 
-    def _icon_action_card_row(self, card, title, icon, handler, css_class=None):
+    def _icon_action_card_row(self, card, title, icon, handler, css_class=None, tooltip=None):
         """Full-row icon+label action button (Resources / Look)."""
         if getattr(card, "_spo_rows", 0) > 0:
             sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
@@ -559,6 +564,8 @@ class Settings(Gtk.Window):
             card.pack_start(sep, False, False, 0)
         card._spo_rows = getattr(card, "_spo_rows", 0) + 1  # noqa: SLF001
         btn = spo_ui.make_icon_button(title, icon, handler, css_class=css_class)
+        if tooltip:
+            btn.set_tooltip_text(tooltip)
         card.pack_start(btn, False, False, 0)
         return btn
 
@@ -675,27 +682,37 @@ class Settings(Gtk.Window):
         box.pack_start(self._power, True, True, 0)
         return box
 
+    def _build_keybinds(self):
+        box = self._page_box()
+        box.pack_start(spo_cheat.CheatsheetPanel(show_close_hint=False), True, True, 0)
+        return box
+
     def _build_help(self):
         box, sheet = self._scrolled_sheet()
-        # Keybinds first — no section head (row is the whole button).
-        keys = self._card(sheet)
-        self._icon_action_card_row(
-            keys, "Keybinds (Mod+?)", "\uf11c", self._close_after(open_keybinds)
-        )
-
         maint = self._card(sheet)
         self._icon_action_card_row(
-            maint, "Install software", "\uf1b2", self._close_after(open_shelly)
+            maint, "Install software (Shelly)", "\uf1b2", self._close_after(open_shelly)
         )
         self._icon_action_card_row(
             maint,
-            "Update",
+            "Update (sudo sweetpotatos-update)",
             "\uf021",
             self._close_after(open_updates),
             css_class="spo-update",
         )
         self._icon_action_card_row(
-            maint, "Pruning", "\uf1bb", self._close_after(lambda *_a: open_pruning(self))
+            maint,
+            "Customize",
+            "\uf040",
+            self._close_after(open_user_config),
+            tooltip="Changes survive updates; later binds win over defaults.",
+        )
+        self._icon_action_card_row(
+            maint,
+            "Pruning (sweetpotatos-pruning)",
+            "\uf1bb",
+            self._close_after(lambda *_a: open_pruning(self)),
+            tooltip="Resets shipped desktop config after experiments go wrong.\nOnly keeps your customizations made in config.d/user and kanshi.",
         )
 
         auto_wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -741,10 +758,18 @@ class Settings(Gtk.Window):
         proj_wrap.pack_start(proj, False, False, 0)
         sheet.pack_start(proj_wrap, False, False, 0)
         self._icon_action_card_row(
-            proj, "Spore (Mod+r)", "\uf001", self._close_after(open_spore)
+            proj,
+            "Spore (Mod+r)",
+            "\uf001",
+            self._close_after(open_spore),
+            tooltip="Sweetpotatos CLI web radio and local music player.",
         )
         self._icon_action_card_row(
-            proj, "tuber (Mod+t)", "\uf019", self._close_after(open_tuber)
+            proj,
+            "tuber (Mod+t)",
+            "\uf019",
+            self._close_after(open_tuber),
+            tooltip="Sweetpotatos CLI bittorrent client.",
         )
         self._icon_action_card_row(
             proj, "Website", "\uf0ac", self._close_after(open_website)

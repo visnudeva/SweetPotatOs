@@ -5,9 +5,6 @@
   Mod+, / Mod+Esc    Hub (Controls; also power menu — toggle)
   Mod+Space          App launcher (Esc closes it)
 
-  This page
-  Esc or Mod+q         Close this window
-
   Apps
   Mod+Return         Terminal (foot, fish)
   Mod+w              Web browser (Brave Origin)
@@ -74,17 +71,3 @@
   Resize mode (after Mod+Shift+r)
   hjkl or arrows     Resize focused window
   Enter / Esc        Leave resize mode
-
-  Customize
-  Edit ~/.config/swirl/config.d/user then Mod+Shift+c
-  (survives updates; later binds win over defaults)
-
-  Desktop / package updates
-  sudo sweetpotatos-update
-  Updates install once a week (Monday morning, or the next boot)
-  What changed is printed in the terminal and on the website changelog
-
-  sweetpotatos-pruning
-  Reset shipped desktop config after experiments go wrong
-  Keeps config.d/user and kanshi; clears user_edits
-  Run as your user, then Mod+Shift+c if needed
