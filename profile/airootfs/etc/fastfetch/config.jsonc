@@ -12,6 +12,9 @@
   },
   "display": {
     "separator": "  ",
+    // A half-width terminal is too narrow for a wrapped line. Wrapping
+    // starts again at column 0 and paints over the sixel logo.
+    "disableLinewrap": true,
     "color": {
       "keys": "#a73b50",
       "title": "#f79b29"
@@ -20,13 +23,24 @@
   "modules": [
     "title",
     "separator",
-    "os",
-    "host",
+    {
+      "type": "os",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "host",
+      // Family is the readable name. The DMI product name repeats the model.
+      "format": "{?family}{family}{?}{/family}{name}{/}"
+    },
     "kernel",
     "uptime",
     "packages",
     "shell",
-    "display",
+    {
+      "type": "display",
+      "key": "Display",
+      "format": "{width}x{height} @ {refresh-rate} Hz"
+    },
     {
       "type": "de",
       "format": "Swirl"
@@ -36,11 +50,24 @@
       "format": "Swirl ({protocol-name})"
     },
     "terminal",
-    "cpu",
-    "gpu",
+    {
+      "type": "cpu",
+      "format": "{name} ({cores-logical})"
+    },
+    {
+      "type": "gpu",
+      "format": "{vendor} {name}"
+    },
     "memory",
-    "disk",
-    "battery",
+    {
+      "type": "disk",
+      "format": "{size-used} / {size-total} ({size-percentage})"
+    },
+    {
+      "type": "battery",
+      "key": "Battery",
+      "format": "{capacity} [{status}]"
+    },
     "break",
     "colors"
   ]

@@ -1,3 +1,6 @@
+@2026.10.3-381
+What changed: In a half-width terminal, fastfetch keeps each line beside the logo. sudo sweetpotatos-update, then open a new terminal.
+
 @2026.10.3-380
 What changed: Compressed swap uses lz4. GTK windows share the desktop's rounded corners. Hub text is three sizes, the sliders match the buttons, and the keybinds window matches the Hub. Volume, brightness, and Wi-Fi show their state right away when Bluetooth is off. sudo sweetpotatos-update, then log in again.
 
