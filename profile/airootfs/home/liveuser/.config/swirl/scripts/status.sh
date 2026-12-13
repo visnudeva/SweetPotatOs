@@ -54,7 +54,9 @@ build_line() {
         wifi_display="$(ico 0xF05AA)"
     fi
 
-    if command -v bluetoothctl >/dev/null 2>&1 \
+    # is-active does not dbus-activate. A masked unit stays off.
+    if systemctl is-active --quiet bluetooth.service \
+        && command -v bluetoothctl >/dev/null 2>&1 \
         && probe bluetoothctl show | grep -q 'Powered: yes'; then
         bt_name=$(probe bluetoothctl devices Connected \
             | head -1 | sed 's/^Device [^ ]* //')

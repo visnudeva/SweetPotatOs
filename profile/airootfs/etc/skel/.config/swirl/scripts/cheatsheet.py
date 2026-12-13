@@ -164,7 +164,7 @@ class CheatsheetPanel(Gtk.Box):
 class Cheatsheet(Gtk.Window):
     def __init__(self):
         super().__init__(title=TITLE)
-        self.set_default_size(520, 640)
+        self.set_default_size(560, 520)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
@@ -177,10 +177,10 @@ class Cheatsheet(Gtk.Window):
         self._apply_css(spo_ui.theme_mode(ROOT))
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        outer.set_margin_top(14)
-        outer.set_margin_bottom(14)
-        outer.set_margin_start(14)
-        outer.set_margin_end(14)
+        outer.set_margin_top(10)
+        outer.set_margin_bottom(10)
+        outer.set_margin_start(10)
+        outer.set_margin_end(10)
         self.add(outer)
 
         title = Gtk.Label(label=TITLE)
@@ -251,7 +251,7 @@ def float_window():
             [
                 "swaymsg",
                 f'[app_id="{APP_ID}"] floating enable, sticky enable, '
-                "border pixel 2, resize set width 42 ppt height 80 ppt, "
+                "border pixel 2, resize set 560 520, "
                 "move position center",
             ],
             check=False,

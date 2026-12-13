@@ -109,6 +109,15 @@ include ~/.config/sway/workspaces\
     bindsym $mod+Ctrl+d exec ~/.config/swirl/scripts/nwg-displays.sh' "${f}"
   fi
   sed -i 's|bindsym \$mod+Ctrl+w exec ~/.config/swirl/scripts/wallpaper.sh|bindsym $mod+Ctrl+w exec waypaper|' "${f}"
+  # Login used to unblock the radio. Bluetooth stays off until the Hub toggle.
+  sed -i "/rfkill unblock bluetooth/d" "${f}"
+  # waypaper execs its own swaybg. "-" keeps swirl from spawning an empty one.
+  if ! grep -q '^swaybg_command ' "${f}"; then
+    sed -i '/^exec_always waypaper --restore/i\
+# waypaper runs its own swaybg. Do not let swirl spawn an empty one.\
+swaybg_command -
+' "${f}"
+  fi
 }
 
 inject_live_calamares() {

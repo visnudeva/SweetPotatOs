@@ -1,0 +1,78 @@
+#!/bin/bash
+# After grub-install. HP (and a few other UEFI firmwares) keep the old
+# Windows Boot Manager NVRAM entry across a disk erase. That entry still
+# points at \EFI\Microsoft\Boot\bootmgfw.efi on a partition UUID that no
+# longer exists, so the first boot opens firmware setup and never loads
+# the new GRUB. Spec fallback \EFI\BOOT\BOOTX64.EFI is not enough: those
+# firmwares do not use it for an internal disk while a boot entry exists.
+#
+# Runs in the Calamares target chroot, after the bootloader module.
+# Best-effort: a firmware that rejects NVRAM writes must not fail install.
+set -u
+
+[[ -d /sys/firmware/efi ]] || exit 0
+
+esp=""
+for candidate in /boot/efi /efi /boot; do
+  [[ -d "${candidate}/EFI" ]] || continue
+  esp="${candidate}"
+  break
+done
+[[ -n "${esp}" ]] || exit 0
+
+grub_efi=""
+while IFS= read -r -d '' f; do
+  grub_efi="${f}"
+  break
+done < <(find "${esp}/EFI" -type f -iname 'grubx64.efi' -print0 2>/dev/null || true)
+[[ -n "${grub_efi}" ]] || exit 0
+
+install -d "${esp}/EFI/BOOT"
+install -m 644 "${grub_efi}" "${esp}/EFI/BOOT/BOOTX64.EFI"
+
+ms_dir="${esp}/EFI/Microsoft/Boot"
+planted=0
+if [[ ! -f "${ms_dir}/bootmgfw.efi" ]]; then
+  install -d "${ms_dir}"
+  install -m 644 "${grub_efi}" "${ms_dir}/bootmgfw.efi"
+  planted=1
+fi
+
+# Partition UUIDs that exist right now. An NVRAM entry whose GPT UUID is
+# not in this list is the previous Windows install.
+current_uuids="$(lsblk -ndo PARTUUID 2>/dev/null | tr '[:upper:]' '[:lower:]' | grep -E '^[0-9a-f-]{36}$' || true)"
+
+if command -v efibootmgr >/dev/null 2>&1 && [[ -n "${current_uuids}" ]]; then
+  boot_dump="$(efibootmgr -v 2>/dev/null || true)"
+  while IFS= read -r line; do
+    [[ "${line}" =~ ^Boot([0-9A-Fa-f]{4}) ]] || continue
+    num="${BASH_REMATCH[1]}"
+    uuid="$(sed -n 's/.*HD([0-9][0-9]*,GPT,\([0-9A-Fa-f-]\{36\}\),.*/\1/p' <<<"${line}" | tr '[:upper:]' '[:lower:]')"
+    [[ -n "${uuid}" ]] || continue
+    if ! grep -Fxq "${uuid}" <<<"${current_uuids}"; then
+      efibootmgr -b "${num}" -B >/dev/null 2>&1 || true
+    fi
+  done <<<"${boot_dump}"
+
+  if [[ "${planted}" -eq 1 ]]; then
+    still=""
+    still="$(efibootmgr -v 2>/dev/null | grep -i 'bootmgfw.efi' || true)"
+    if [[ -z "${still}" ]]; then
+      src="$(findmnt -nro SOURCE --target "${esp}" 2>/dev/null | head -n1 || true)"
+      # findmnt may print /dev/nvme0n1p1[/sub]
+      src="${src%%[*}"
+      if [[ -n "${src}" && -b "${src}" ]]; then
+        pk="$(lsblk -ndo PKNAME "${src}" 2>/dev/null || true)"
+        partn="$(lsblk -ndo PARTN "${src}" 2>/dev/null || true)"
+        if [[ -n "${pk}" && -n "${partn}" && -b "/dev/${pk}" ]]; then
+          efibootmgr -c -d "/dev/${pk}" -p "${partn}" \
+            -L "Windows Boot Manager" \
+            -l '\EFI\Microsoft\Boot\bootmgfw.efi' >/dev/null 2>&1 || true
+        fi
+      fi
+    fi
+  fi
+fi
+
+echo "sweetpotatos-fix-uefi-boot: fallback EFI paths installed under ${esp}"
+exit 0

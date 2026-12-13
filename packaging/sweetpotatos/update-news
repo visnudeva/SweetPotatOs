@@ -1,3 +1,12 @@
+@2026.10.3-380
+What changed: Compressed swap uses lz4. GTK windows share the desktop's rounded corners. Hub text is three sizes, the sliders match the buttons, and the keybinds window matches the Hub. Volume, brightness, and Wi-Fi show their state right away when Bluetooth is off. sudo sweetpotatos-update, then log in again.
+
+@2026.10.3-379
+What changed: The updater installs official Arch packages that SweetPotatOs depends on, including the compressed-swap package. sudo sweetpotatos-update --testing
+
+@2026.10.3-378
+What changed: Compressed swap is on (half of RAM, at most 4 GiB). Swirl no longer starts an empty wallpaper process. udiskie is no longer started; disks still mount in Thunar. sudo sweetpotatos-update, then log in again.
+
 @2026.10.3-377
 What changed: Hub Keybinds is its own tab. On Resources, Customize opens ~/.config/swirl/config.d/user in Geany. Install software, Update, and Pruning name Shelly, sudo sweetpotatos-update, and sweetpotatos-pruning. Hover text explains Customize, Pruning, Spore, and tuber. The window is a little taller so those buttons fit. sudo sweetpotatos-update, then reopen Hub.
 

@@ -632,7 +632,7 @@ class Settings(Gtk.Window):
         self._vol_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 1)
         self._vol_scale.set_draw_value(True)
         self._vol_scale.set_value_pos(Gtk.PositionType.RIGHT)
-        self._vol_scale.set_size_request(-1, 22)
+        self._vol_scale.set_size_request(-1, 28)
         self._vol_scale.connect("value-changed", self._on_volume)
         self._vol_mute = Gtk.ToggleButton.new_with_label("Mute")
         self._vol_mute.get_style_context().add_class("spo-mute")
@@ -642,7 +642,7 @@ class Settings(Gtk.Window):
         self._bright_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 100, 1)
         self._bright_scale.set_draw_value(True)
         self._bright_scale.set_value_pos(Gtk.PositionType.RIGHT)
-        self._bright_scale.set_size_request(-1, 22)
+        self._bright_scale.set_size_request(-1, 28)
         self._bright_scale.connect("value-changed", self._on_brightness)
         self._bright_row = self._level_row(levels, "Brightness", self._bright_scale)
 
@@ -942,11 +942,10 @@ class Settings(Gtk.Window):
                 _, radio, _ = _run_cmd(["nmcli", "radio", "wifi"], timeout=3)
                 wifi = radio.strip().lower() == "enabled"
 
-            bt = None
-            if shutil.which("bluetoothctl"):
+            bt = False
+            if shutil.which("bluetoothctl") and spo_system.bluetooth_service_active():
                 rc, show, _ = _run_cmd(["bluetoothctl", "show"], timeout=3)
-                if rc == 0:
-                    bt = "Powered: yes" in show
+                bt = rc == 0 and "Powered: yes" in show
 
             return vol, muted, bright, wifi, bt
 
@@ -1020,9 +1019,16 @@ class Settings(Gtk.Window):
         state = "on" if switch.get_active() else "off"
 
         def work():
+            # bluetooth.service is masked by default so dbus cannot start it.
             if state == "on":
-                _run_cmd(["rfkill", "unblock", "bluetooth"], timeout=3)
-            return _run_cmd(["bluetoothctl", "power", state], timeout=6)
+                _run_cmd(["systemctl", "unmask", "bluetooth.service"], timeout=20)
+                _run_cmd(["systemctl", "enable", "--now", "bluetooth.service"], timeout=20)
+                if shutil.which("rfkill"):
+                    _run_cmd(["rfkill", "unblock", "bluetooth"], timeout=3)
+                return _run_cmd(["bluetoothctl", "power", "on"], timeout=8)
+            _run_cmd(["bluetoothctl", "power", "off"], timeout=6)
+            _run_cmd(["systemctl", "disable", "--now", "bluetooth.service"], timeout=20)
+            return _run_cmd(["systemctl", "mask", "bluetooth.service"], timeout=20)
 
         _bg_cmd(work, lambda _: self._refresh_controls())
 

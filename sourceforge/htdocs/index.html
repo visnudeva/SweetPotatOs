@@ -207,20 +207,14 @@
 
     <h2 data-i18n="home.updates">Staying updated</h2>
     <p data-i18n-html="home.updates1">
-      From <strong>Third Harvest</strong> onward, desktop and SweetPotatOs package fixes ship as a
-      <strong>rolling</strong> channel. On an installed system, update with one click from
-      <strong>SweetPotatOs Settings</strong> (<code>Mod+,</code> → Updates, or the app menu), or in a terminal:
+      Open the <strong>Hub</strong> (<code>Mod+,</code>). On <strong>Resources</strong>,
+      <strong>Update</strong> runs a manual update.
+      <strong>Background auto updates</strong> also run on their own:
+      Daily, Weekly, or Off. <strong>Weekly</strong> is the default, so you do not
+      have to do anything if you do not want to.
     </p>
+    <p data-i18n="home.updates.term">If you prefer the terminal:</p>
     <pre><code>sudo sweetpotatos-update</code></pre>
-    <p data-i18n-html="home.updates2">
-      That installs or upgrades SPO-owned packages (theme, Swirl, Spore, Tuber, …) and refreshes shipped
-      <code>~/.config</code> defaults. New apps added on the channel (for example Tuber replacing
-      Transmission) land on the next update — you do not need a fresh ISO. After the SPO packages, if
-      Arch, AUR (yay), or Flatpak updates are waiting you are asked whether to install those as well
-      (<code>y</code>/<code>N</code>). Flatpak is skipped when it is not installed.
-      Once a week (Monday morning, or the next time the machine is on) those updates install on their own.
-      New Harvest ISOs remain for fresh installs and marketing.
-    </p>
     <p data-i18n-html="home.updates3">
       If experiments leave the desktop messy, reset shipped config to the channel defaults. It clears
       <code>user_edits</code> forks, keeps <code>~/.config/swirl/config.d/user</code> and your display

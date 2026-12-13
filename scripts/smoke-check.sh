@@ -50,7 +50,11 @@ check_file "${ISO}/etc/skel/.config/foot/foot.ini"
 check_file "${ISO}/etc/skel/.config/swirl/scripts/tips.sh"
 check_file "${ISO}/etc/skel/.config/swirl/scripts/cheatsheet.sh"
 check_file "${ISO}/etc/skel/.config/swirl/cheatsheet.txt"
-check_file "${ISO}/etc/systemd/system/multi-user.target.wants/bluetooth.service"
+[[ -L "${ISO}/etc/systemd/system/bluetooth.service" \
+  && "$(readlink "${ISO}/etc/systemd/system/bluetooth.service")" == "/dev/null" ]] \
+  && ok "bluetooth.service masked by default" || bad "bluetooth.service is not masked"
+[[ ! -e "${ISO}/etc/systemd/system/multi-user.target.wants/bluetooth.service" ]] \
+  && ok "bluetooth.service not wanted at boot" || bad "bluetooth.service still enabled at boot"
 check_file "${ISO}/etc/systemd/system/multi-user.target.wants/power-profiles-daemon.service"
 
 check_grep '\[colors-dark\]' "${ISO}/etc/skel/.config/foot/foot.ini" "foot uses [colors-dark]"
@@ -74,7 +78,10 @@ check_grep 'swayimg.decoration = true' "${ISO}/etc/skel/.config/swayimg/init.lua
 check_grep 'set \$term foot' "${ISO}/home/liveuser/.config/swirl/config" "liveuser Mod+Return → foot"
 check_grep 'sleep 10' "${ISO}/etc/skel/.config/swirl/scripts/status.sh" "status bar every 10s"
 check_grep 'default_input = password' "${ISO}/etc/ly/config.ini" "Ly focuses password"
-check_grep 'rfkill unblock bluetooth' "${ISO}/etc/skel/.config/swirl/config" "bluetooth unblock on session start"
+check_nogrep 'rfkill unblock bluetooth' "${ISO}/etc/skel/.config/swirl/config" "session does not unblock bluetooth"
+check_grep '^swaybg_command -$' "${ISO}/etc/skel/.config/swirl/config" "swirl does not spawn an empty swaybg"
+check_grep 'is-active --quiet bluetooth.service' \
+  "${ISO}/etc/skel/.config/swirl/scripts/status.sh" "status bar does not start bluetoothd"
 check_grep 'tips\.sh' "${ISO}/etc/skel/.config/swirl/config" "first-boot / live tips"
 check_grep 'exec_always --no-startup-id /usr/local/bin/sweetpotatos-sway-xkb-watch' \
   "${ISO}/home/liveuser/.config/swirl/config" "liveuser locale1 keyboard watcher"
@@ -95,11 +102,21 @@ check_grep 'fingerprint' "${ISO}/usr/local/bin/sweetpotatos-sway-xkb-watch" \
   "xkb watcher polls locale1 via busctl"
 check_nogrep '^[[:space:]]*dbus-monitor' "${ISO}/usr/local/bin/sweetpotatos-sway-xkb-watch" \
   "xkb watcher does not invoke dbus-monitor"
-check_grep 'name: "bluetooth.service"' \
-  "${ROOT}/profile/airootfs/etc/calamares/modules/services-systemd.conf" "Calamares enables bluetooth"
+check_grep 'airootfs masks bluetooth.service' \
+  "${ROOT}/profile/airootfs/etc/calamares/modules/services-systemd.conf" "Calamares leaves bluetooth disabled"
+check_file "${PKG_FILES}/etc/systemd/zram-generator.conf"
+check_grep 'zram-size = min\(ram / 2, 4096\)' \
+  "${PKG_FILES}/etc/systemd/zram-generator.conf" "zram swap is half of RAM, capped"
+check_grep 'compression-algorithm = lz4' \
+  "${PKG_FILES}/etc/systemd/zram-generator.conf" "zram uses lz4"
+check_grep '^zram-generator$' "${ROOT}/profile/packages.x86_64" "zram-generator package listed"
+check_file "${PKG_FILES}/etc/polkit-1/rules.d/50-sweetpotato-bluetooth.rules"
+check_grep 'systemctl", "unmask", "bluetooth.service"' \
+  "${ISO}/etc/skel/.config/swirl/scripts/settings.py" "Hub can start bluetooth"
 check_grep 'name: "power-profiles-daemon.service"' \
   "${ROOT}/profile/airootfs/etc/calamares/modules/services-systemd.conf" "Calamares enables power-profiles-daemon"
 
+check_nogrep '^udiskie$' "${ROOT}/profile/packages.x86_64" "no udiskie package"
 check_nogrep '^kitty$' "${ROOT}/profile/packages.x86_64" "no kitty package"
 check_nogrep '^wlsunset$' "${ROOT}/profile/packages.x86_64" "no wlsunset package"
 check_nogrep '^gammastep$' "${ROOT}/profile/packages.x86_64" "no gammastep package"

@@ -35,6 +35,55 @@ write_state() {
   printf '%s\n' "$1" >"${STATE_FILE}"
 }
 
+# Rewrite the SPO-RADIUS block in the user GTK css. px is 0 or RADIUS_ON.
+write_gtk_radius() {
+  local px="$1"
+  local win="0" header="0"
+  if [[ "${px}" != "0" ]]; then
+    win="${px}px"
+    header="${px}px ${px}px 0 0"
+  fi
+  python3 - "${win}" "${header}" "${ROOT}/gtk-3.0/gtk.css" "${ROOT}/gtk-4.0/gtk.css" <<'PY'
+import pathlib, sys
+win, header = sys.argv[1], sys.argv[2]
+block = (
+    "/* SPO-RADIUS-START */\n"
+    "window,\n"
+    "decoration,\n"
+    ".csd > decoration,\n"
+    ".window-frame {\n"
+    f"  border-radius: {win};\n"
+    "}\n"
+    ".titlebar,\n"
+    "headerbar {\n"
+    f"  border-radius: {header};\n"
+    "}\n"
+    "menu,\n"
+    ".menu,\n"
+    "popover,\n"
+    "tooltip {\n"
+    f"  border-radius: {win};\n"
+    "}\n"
+    "/* SPO-RADIUS-END */\n"
+)
+start, end = "/* SPO-RADIUS-START */", "/* SPO-RADIUS-END */"
+for raw in sys.argv[3:]:
+    path = pathlib.Path(raw)
+    if not path.is_file():
+        continue
+    text = path.read_text()
+    if start in text and end in text:
+        pre, rest = text.split(start, 1)
+        _, post = rest.split(end, 1)
+        text = pre.rstrip() + "\n\n" + block + post.lstrip("\n")
+    else:
+        text = text.rstrip() + "\n\n" + block
+    if not text.endswith("\n"):
+        text += "\n"
+    path.write_text(text)
+PY
+}
+
 view_ids() {
   swaymsg -t get_tree | python3 -c '
 import json, sys
@@ -89,6 +138,10 @@ apply_now() {
   else
     swaymsg "bar ${BAR_ID} gaps 0; bar ${BAR_ID} border 0; bar ${BAR_ID} border_radius 0" >/dev/null || true
   fi
+
+  # GTK draws its own corners. Keep them in step with the compositor clip,
+  # so a frame-off desktop is square in the theme too.
+  write_gtk_radius "${radius}"
 
   # Keep autotile's gap cache in sync with the state file.
   swaymsg "mark --add __spo_gaps" >/dev/null 2>&1 || true

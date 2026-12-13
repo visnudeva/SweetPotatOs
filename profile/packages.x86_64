@@ -75,6 +75,8 @@ squashfs-tools
 sudo
 syslinux
 systemd-resolvconf
+# Compressed RAM swap (zram-generator). Config ships in the sweetpotatos package.
+zram-generator
 terminus-font
 testdisk
 tmux
@@ -161,7 +163,6 @@ blueman
 bluez
 bluez-utils
 mako
-udiskie
 file-roller
 xdg-user-dirs
 qt6-wayland

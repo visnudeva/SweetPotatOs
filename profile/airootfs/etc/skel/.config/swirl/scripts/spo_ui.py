@@ -212,6 +212,7 @@ def panel_css(
               border-radius: {r}px;
             }}
             label {{ color: #{p['fg']}; }}
+            /* Type scale: title 13pt, row 10pt, hint 8.5pt. */
             #title {{
               color: #{p['fg']};
               font-weight: bold;
@@ -219,14 +220,18 @@ def panel_css(
             }}
             #hub-user {{
               color: #{p['muted']};
-              font-size: 10pt;
+              font-size: 8.5pt;
             }}
             #section {{
               color: #{p['highlight']};
               font-weight: bold;
+              font-size: 10pt;
               margin-top: 2px;
             }}
-            #muted {{ color: #{p['muted']}; }}
+            #muted {{
+              color: #{p['muted']};
+              font-size: 8.5pt;
+            }}
             #bind-key {{
               color: #{p['accent']};
               font-family: monospace;
@@ -321,9 +326,13 @@ def panel_css(
               border-radius: {r}px;
               min-width: 8px;
             }}
+            scale {{
+              min-height: 28px;
+            }}
             scale trough {{
               background-color: #{p['raised']};
               border-radius: {r}px;
+              min-height: 6px;
             }}
             scale highlight {{
               background-color: #{p['accent']};
@@ -466,21 +475,21 @@ def panel_css(
             .spo-card-head {{
               color: #{p['highlight']};
               font-weight: bold;
-              font-size: 8pt;
+              font-size: 8.5pt;
               letter-spacing: 0.6px;
               margin-bottom: 0;
             }}
             .spo-row-title {{
               color: #{p['fg']};
               font-weight: bold;
-              font-size: 9.5pt;
+              font-size: 10pt;
             }}
             .spo-row-title.spo-accent {{
               color: #{p['accent']};
             }}
             .spo-row-desc {{
               color: #{p['muted']};
-              font-size: 8pt;
+              font-size: 8.5pt;
             }}
             .spo-row-sep {{
               background-color: #{p['border']};
@@ -490,7 +499,7 @@ def panel_css(
             .spo-level-label {{
               color: #{p['fg']};
               font-weight: bold;
-              font-size: 9pt;
+              font-size: 10pt;
               min-width: 78px;
             }}
             .spo-tile {{
@@ -500,15 +509,15 @@ def panel_css(
               padding: 6px 8px;
             }}
             button.spo-mute {{
-              min-height: 24px;
+              min-height: 28px;
               min-width: 48px;
-              padding: 1px 6px;
+              padding: 4px 8px;
             }}
-            /* Hub on/off controls — raised when off, accent fill when on. */
+            /* Hub on/off controls — same height as the icon rows. */
             button.spo-toggle {{
-              min-height: 24px;
+              min-height: 28px;
               min-width: 44px;
-              padding: 1px 10px;
+              padding: 4px 10px;
               font-weight: bold;
             }}
             button.spo-toggle.spo-icon-toggle {{

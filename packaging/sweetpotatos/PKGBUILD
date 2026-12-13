@@ -1,12 +1,12 @@
 # Maintainer: visnudeva
 pkgname=sweetpotatos
 pkgver=2026.10.3
-pkgrel=377
+pkgrel=380
 pkgdesc='SweetPotatOs system branding, hooks, helpers, and update channel'
 arch=('any')
 url='https://github.com/visnudeva/SweetPotatOs'
 license=('MIT')
-depends=('bash' 'fish' 'pacman' 'plymouth' 'systemd' 'findutils' 'coreutils' 'libnotify' 'python' 'python-gobject' 'gtk3' 'ttf-nerd-fonts-symbols-mono' 'tumbler')
+depends=('bash' 'fish' 'pacman' 'plymouth' 'systemd' 'zram-generator' 'findutils' 'coreutils' 'libnotify' 'python' 'python-gobject' 'gtk3' 'ttf-nerd-fonts-symbols-mono' 'tumbler')
 optdepends=(
   'swirl: desktop compositor'
   'yay-bin: AUR helper (sweetpotatos-update can upgrade AUR packages)'
@@ -142,6 +142,10 @@ package() {
       "${pkgdir}/usr/share/plymouth/themes/sweetpotatos/${ply}"
   done
 
+  install -Dm644 "${files}/etc/systemd/zram-generator.conf" \
+    "${pkgdir}/etc/systemd/zram-generator.conf"
+  install -Dm644 "${files}/etc/polkit-1/rules.d/50-sweetpotato-bluetooth.rules" \
+    "${pkgdir}/etc/polkit-1/rules.d/50-sweetpotato-bluetooth.rules"
   install -Dm644 "${files}/etc/systemd/logind.conf.d/lid-sleep.conf" \
     "${pkgdir}/etc/systemd/logind.conf.d/50-sweetpotatos-lid-sleep.conf"
 

@@ -147,6 +147,8 @@ assert "grep -q 'sweetpotatos-update-notify applied' '${UPD}'" \
   "update prints what changed in the terminal"
 assert "grep -q 'pacman -S --print --print-format' '${UPD}'" \
   "package preview prints names and does not install them"
+assert "grep -q 'installed by plain name' '${UPD}'" \
+  "Arch dependencies are not forced onto the sweetpotatos repo"
 assert "grep -q 'runuser' '${ROOT}/packaging/sweetpotatos/sweetpotatos-update-notify'" \
   "root delivers the note with runuser"
 assert "grep -q 'Pruning (sweetpotatos-pruning)' '${ROOT}/../SweetPotato/swirl/scripts/settings.py'" \

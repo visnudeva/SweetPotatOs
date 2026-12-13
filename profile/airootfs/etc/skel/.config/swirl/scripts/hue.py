@@ -206,7 +206,7 @@ class ThemerPanel(Gtk.Box):
         scale.set_value(value)
         scale.set_draw_value(False)
         scale.set_hexpand(True)
-        scale.set_size_request(-1, 22)
+        scale.set_size_request(-1, 28)
         scale.connect("value-changed", self._on_value)
         swatch = self._dot(18 if self._compact else 22)
         swatch.set_valign(Gtk.Align.CENTER)

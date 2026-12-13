@@ -26,3 +26,22 @@ button.suggested-action {
   background-color: @accent_bg_color;
   color: @accent_fg_color;
 }
+
+/* SPO-RADIUS-START */
+window,
+decoration,
+.csd > decoration,
+.window-frame {
+  border-radius: 8px;
+}
+.titlebar,
+headerbar {
+  border-radius: 8px 8px 0 0;
+}
+menu,
+.menu,
+popover,
+tooltip {
+  border-radius: 8px;
+}
+/* SPO-RADIUS-END */

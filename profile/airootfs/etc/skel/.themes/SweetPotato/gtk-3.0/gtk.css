@@ -63,12 +63,12 @@ decoration,
   box-shadow: none;
   border-style: none;
   margin: 0;
-  border-radius: 0;
+  border-radius: 8px;
 }
 
 .titlebar,
 headerbar {
-  border-radius: 0;
+  border-radius: 8px 8px 0 0;
   box-shadow: none;
 }
 

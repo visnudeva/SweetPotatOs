@@ -274,10 +274,16 @@ _clear_unowned_spo_bins
 
 # Only install packages that actually need an upgrade — avoids a wall of
 # "up to date -- skipping" warnings for every channel candidate.
+# --print also lists Arch dependencies (zram-generator). Those are not in
+# the SweetPotatOs repo, so they must be installed by plain name.
 to_install=()
 while IFS= read -r name; do
   [[ -n "${name}" ]] || continue
-  to_install+=("${REPO_NAME}/${name}")
+  if pacman -Si "${REPO_NAME}/${name}" >/dev/null 2>&1; then
+    to_install+=("${REPO_NAME}/${name}")
+  else
+    to_install+=("${name}")
+  fi
 done < <(printf '%s\n' "${changed}")
 
 if ((${#to_install[@]} > 0)); then

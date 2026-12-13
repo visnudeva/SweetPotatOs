@@ -43,6 +43,12 @@ def _quiet(text: str) -> Gtk.Button:
     return btn
 
 
+def bluetooth_service_active() -> bool:
+    """bluetoothctl show blocks for seconds when bluetoothd is not running."""
+    rc, _, _ = _run(["systemctl", "is-active", "--quiet", "bluetooth.service"], timeout=2)
+    return rc == 0
+
+
 def _run(cmd: list[str], timeout: float = 5.0) -> tuple[int, str, str]:
     try:
         res = subprocess.run(
@@ -323,9 +329,16 @@ class BluetoothTab(Gtk.Box):
         self._status.set_text(f"Turning Bluetooth {state}…")
 
         def work():
-            if state == "on" and shutil.which("rfkill"):
-                _run(["rfkill", "unblock", "bluetooth"], timeout=3)
-            return _run(["bluetoothctl", "power", state], timeout=6)
+            # bluetooth.service is masked by default so dbus cannot start it.
+            if state == "on":
+                _run(["systemctl", "unmask", "bluetooth.service"], timeout=20)
+                _run(["systemctl", "enable", "--now", "bluetooth.service"], timeout=20)
+                if shutil.which("rfkill"):
+                    _run(["rfkill", "unblock", "bluetooth"], timeout=3)
+                return _run(["bluetoothctl", "power", "on"], timeout=8)
+            _run(["bluetoothctl", "power", "off"], timeout=6)
+            _run(["systemctl", "disable", "--now", "bluetooth.service"], timeout=20)
+            return _run(["systemctl", "mask", "bluetooth.service"], timeout=20)
 
         _bg(work, lambda _: self.refresh())
 
@@ -353,9 +366,15 @@ class BluetoothTab(Gtk.Box):
         self._busy = True
 
         def probe():
+            if not bluetooth_service_active():
+                # Daemon stopped or masked. Asking bluetoothctl blocks for seconds.
+                return (True, False, [])
             rc, show_out, _ = _run(["bluetoothctl", "show"], timeout=4)
-            if rc != 0 or not show_out.strip():
+            if "No default controller" in show_out:
                 return (False, False, [])
+            # Daemon stopped or masked. The toggle can start it; this is off, not "no adapter".
+            if rc != 0 or not show_out.strip():
+                return (True, False, [])
             powered = "Powered: yes" in show_out
             if not powered:
                 return (True, False, [])
@@ -450,6 +469,7 @@ class SoundTab(Gtk.Box):
         self._out_scale.set_draw_value(True)
         self._out_scale.set_value_pos(Gtk.PositionType.RIGHT)
         self._out_scale.set_hexpand(True)
+        self._out_scale.set_size_request(-1, 28)
         self._out_scale.connect("value-changed", self._on_out_vol)
         self._out_mute = Gtk.ToggleButton.new_with_label("Mute")
         self._out_mute.get_style_context().add_class("spo-mute")
@@ -469,6 +489,7 @@ class SoundTab(Gtk.Box):
         self._in_scale.set_draw_value(True)
         self._in_scale.set_value_pos(Gtk.PositionType.RIGHT)
         self._in_scale.set_hexpand(True)
+        self._in_scale.set_size_request(-1, 28)
         self._in_scale.connect("value-changed", self._on_in_vol)
         self._in_mute = Gtk.ToggleButton.new_with_label("Mute")
         self._in_mute.get_style_context().add_class("spo-mute")

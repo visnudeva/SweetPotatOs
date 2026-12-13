@@ -162,6 +162,10 @@ post_upgrade() {
   _fix_thunar_open_terminal
   _ly_session_wrapper
   systemctl daemon-reload || true
+  # Generator creates dev-zram0.swap on reload. Start it on a booted system.
+  if [[ -d /run/systemd/system && -f /etc/systemd/zram-generator.conf ]]; then
+    systemctl start dev-zram0.swap || true
+  fi
   if [[ -x /usr/local/bin/sweetpotatos-auto-update ]]; then
     /usr/local/bin/sweetpotatos-auto-update apply || true
   else

@@ -86,7 +86,7 @@ headerbar {
   background-image: none;
   background-color: @potato_chrome;
   color: @potato_fg;
-  border-radius: 0;
+  border-radius: 8px 8px 0 0;
   box-shadow: none;
   border-color: @borders_color;
 }
@@ -439,3 +439,22 @@ paned > notebook > stack {
   border-color: @borders_color;
   box-shadow: none;
 }
+
+/* SPO-RADIUS-START */
+window,
+decoration,
+.csd > decoration,
+.window-frame {
+  border-radius: 8px;
+}
+.titlebar,
+headerbar {
+  border-radius: 8px 8px 0 0;
+}
+menu,
+.menu,
+popover,
+tooltip {
+  border-radius: 8px;
+}
+/* SPO-RADIUS-END */

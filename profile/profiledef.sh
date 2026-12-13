@@ -27,6 +27,7 @@ file_permissions=(
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/usr/local/bin/sweetpotatos-calamares"]="0:0:755"
   ["/usr/local/bin/sweetpotatos-cleanup-live"]="0:0:755"
+  ["/usr/local/bin/sweetpotatos-fix-uefi-boot"]="0:0:755"
   ["/etc/sudoers.d/10-wheel"]="0:0:440"
   ["/usr/local/bin/sweetpotatos-sway-xkb-sync"]="0:0:755"
   ["/usr/local/bin/sweetpotatos-sway-xkb-watch"]="0:0:755"
