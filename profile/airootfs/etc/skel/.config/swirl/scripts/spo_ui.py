@@ -365,6 +365,16 @@ def panel_css(
               background-color: #{p['bg']};
               border: none;
             }}
+            /* Selected rows are bold and draw an accent border. The border
+               is what adds height, so keep 1px on every row and the tabs
+               below stay put when the weight changes. */
+            #hub-rail row {{
+              border: 1px solid transparent;
+            }}
+            #hub-rail row:selected {{
+              background-color: #{p['raised']};
+              border: 1px solid #{p['accent']};
+            }}
             #hub-rail-col {{
               border-right: 1px solid #{p['border']};
               padding-right: 10px;

@@ -1,3 +1,6 @@
+@2026.10.3-388
+What changed: Hub tabs stay in place when you select one, and Background auto updates shows Daily, Weekly, or Off as soon as Resources opens. sudo sweetpotatos-update, then reopen Hub.
+
 @2026.10.3-387
 What changed: Clicking a Hub tab opens that page, and the System tab keeps the window at the size it opened with. sudo sweetpotatos-update, then reopen Hub.
 

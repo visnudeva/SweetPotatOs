@@ -21,10 +21,11 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+gi.require_version("Pango", "1.0")
 from gi.repository import GLib
 
 GLib.set_prgname("sweetpotato-settings")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gdk, Gtk, Pango  # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
@@ -292,6 +293,16 @@ def open_pruning(parent, *_args):
 
 def auto_update_mode() -> str:
     """daily, weekly, or off. Weekly when nothing has been chosen yet."""
+    state = Path(
+        os.environ.get("SWEETPOTATOS_AUTO_UPDATE_STATE", "/etc/sweetpotatos/auto-update")
+    )
+    try:
+        mode = state.read_text(encoding="utf-8").strip()
+    except OSError:
+        mode = ""
+    if mode in ("daily", "weekly", "off"):
+        return mode
+    # No saved choice. The helper asks systemd whether the timer is enabled.
     helper = shutil.which("sweetpotatos-auto-update") or "/usr/local/bin/sweetpotatos-auto-update"
     if os.path.isfile(helper):
         try:
@@ -440,6 +451,14 @@ class Settings(Gtk.Window):
             text.set_margin_end(6)
             text.set_margin_top(3)
             text.set_margin_bottom(3)
+            # Hold the bolder face's box so selecting a tab does not reflow the rail.
+            bold = text.create_pango_layout(label)
+            desc = bold.get_font_description() or text.get_pango_context().get_font_description()
+            desc = desc.copy()
+            desc.set_weight(Pango.Weight.BOLD)
+            bold.set_font_description(desc)
+            tw, th = bold.get_pixel_size()
+            text.set_size_request(tw, th)
             row.add(text)
             self._rail.add(row)
             self._rail_rows[key] = row
@@ -767,6 +786,10 @@ class Settings(Gtk.Window):
             btn.connect("toggled", self._on_auto_update, key)
             auto.pack_start(btn, True, True, 0)
             self._auto_btns[key] = btn
+        # The first radio lights up as soon as it exists. Mark the saved
+        # choice now, before the page is shown, so Daily does not sit there
+        # until the next one-second refresh.
+        self._set_auto_update(auto_update_mode())
 
         proj_wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         proj_lbl = Gtk.Label(label="Projects")
