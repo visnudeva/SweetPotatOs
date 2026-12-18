@@ -1,3 +1,6 @@
+@2026.10.3-384
+What changed: Workspace switches take 220 ms, and the top bar stays put while the windows move. The overview eases in and out over 250 ms. sudo sweetpotatos-update, then log out and back in.
+
 @2026.10.3-381
 What changed: In a half-width terminal, fastfetch keeps each line beside the logo. sudo sweetpotatos-update, then open a new terminal.
 

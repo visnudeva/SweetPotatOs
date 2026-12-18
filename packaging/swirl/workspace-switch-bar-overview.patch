@@ -1,0 +1,415 @@
+--- a/include/sway/output.h
++++ b/include/sway/output.h
+@@ -87,6 +87,9 @@
+ 	struct sway_scroller_output_options scroller_options;
+ 	uint32_t animation_id;  // id for the animation owning the scheduled frame
+ 	bool workspace_switching;
++	/* Layout box windows are clipped to during a workspace switch, so the
++	 * top bar's band, including its gaps, stays still. */
++	struct wlr_box workspace_switch_clip;
+ 
+ 	bool allow_tearing;
+ 	bool hdr;
+--- a/include/sway/tree/layout.h
++++ b/include/sway/tree/layout.h
+@@ -168,6 +168,8 @@
+ void layout_overview_workspaces_global_to_local(struct sway_workspace *workspace, double *lx, double *ly);
+ void layout_overview_workspaces_local_to_global(struct sway_workspace *workspace, double *lx, double *ly);
+ void layout_overview_workspaces_recompute_scale();
++/* Ease jump boxes while the overview animation is running. */
++void layout_overview_workspaces_step(void);
+ 
+ void layout_scale_set(struct sway_workspace *workspace, double scale);
+ void layout_scale_reset(struct sway_workspace *workspace);
+--- a/include/sway/tree/workspace.h
++++ b/include/sway/tree/workspace.h
+@@ -66,6 +66,12 @@
+ 		double x, y;
+ 		double width, height;
+ 		double scale;
++		/* Start and end of the overview zoom. x/y/width/height/scale are
++		 * the frame currently drawn. */
++		double x0, y0, w0, h0, s0;
++		double x1, y1, w1, h1, s1;
++		bool morph;
++		bool dismiss;
+ 		struct wlr_scene_tree *text_tree;
+ 		struct sway_text_node *text;
+ 		struct wlr_scene_tree *name_tree;
+--- a/subprojects/wlroots/types/scene/wlr_scene.c
++++ b/subprojects/wlroots/types/scene/wlr_scene.c
+@@ -766,9 +766,22 @@
+ }
+ 
+ static void scene_node_apply_workspace_visibility(struct wlr_scene_node *node) {
+-	struct wlr_box *box = wlr_scene_node_info_get_workspace_box(node);
+-	if (box) {
+-		pixman_region32_intersect_rect(&node->visible, &node->visible, box->x, box->y, box->width, box->height);
++	struct wlr_scene_tree *tree;
++	if (node->type == WLR_SCENE_NODE_TREE) {
++		tree = wlr_scene_tree_from_node(node);
++	} else {
++		tree = node->parent;
++	}
++
++	/* Every ancestor box applies. A workspace split keeps its own box, and a
++	 * parent clip (the bar band during a workspace switch) still cuts it. */
++	while (tree != NULL) {
++		struct wlr_box *box = tree->node.info.output_box;
++		if (box) {
++			pixman_region32_intersect_rect(&node->visible, &node->visible,
++				box->x, box->y, box->width, box->height);
++		}
++		tree = tree->node.parent;
+ 	}
+ }
+ 
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -1422,9 +1422,16 @@
+ 		if (surface->animation.w1 != 0.0 && surface->animation.h1 != 0.0) {
+ 			surface->animation.wt = fmax(1, linear_scale(surface->animation.w0, surface->animation.w1, t));
+ 			surface->animation.ht = fmax(1, linear_scale(surface->animation.h0, surface->animation.h1, t));
+-			animation_set_animation_enabled(surface->animation.w1 != surface->animation.w0);
+-			animation_set_animation_enabled(surface->animation.h1 != surface->animation.h0);
+-			wlr_scene_node_for_each_buffer(&surface->tree->node, layer_surface_resize_iterator, surface);
++			bool width_changes = surface->animation.w1 != surface->animation.w0;
++			bool height_changes = surface->animation.h1 != surface->animation.h0;
++			animation_set_animation_enabled(width_changes);
++			animation_set_animation_enabled(height_changes);
++			/* Resizing a stable surface every frame (the top bar during a
++			 * workspace slide) clears and rescales it, which reads as a flash. */
++			if (width_changes || height_changes) {
++				wlr_scene_node_for_each_buffer(&surface->tree->node,
++					layer_surface_resize_iterator, surface);
++			}
+ 		} else {
+ 			surface->animation.wt = surface->layer_surface->current.desired_width;
+ 			surface->animation.ht = surface->layer_surface->current.desired_height;
+@@ -1446,6 +1453,76 @@
+ 	}
+ }
+ 
++/* Force a visibility update after output_box changes. set_position returns
++ * immediately when the coordinates are unchanged, so nudge and restore. */
++static void scene_node_refresh(struct wlr_scene_node *node) {
++	double x = node->x;
++	double y = node->y;
++	wlr_scene_node_set_position(node, x + 1.0, y);
++	wlr_scene_node_set_position(node, x, y);
++}
++
++static bool output_has_exclusive_band(struct sway_output *output) {
++	if (output->usable_area.width <= 0 || output->usable_area.height <= 0 ||
++			output->width <= 0 || output->height <= 0) {
++		return false;
++	}
++	return output->usable_area.x > 0 || output->usable_area.y > 0 ||
++		output->usable_area.width < output->width ||
++		output->usable_area.height < output->height;
++}
++
++static void output_clip_floating(struct sway_output *output, bool hold) {
++	for (int i = 0; i < output->current.workspaces->length; i++) {
++		struct sway_workspace *ws = output->current.workspaces->items[i];
++		if (!ws) {
++			continue;
++		}
++		for (int j = 0; j < ws->current.floating->length; j++) {
++			struct sway_container *floater = ws->current.floating->items[j];
++			if (!floater || !floater->scene_tree || floater->node.destroying) {
++				continue;
++			}
++			struct wlr_scene_node *node = &floater->scene_tree->node;
++			if (hold) {
++				if (node->info.output_box == NULL) {
++					node->info.output_box = &output->workspace_switch_clip;
++					scene_node_refresh(node);
++				}
++			} else if (node->info.output_box == &output->workspace_switch_clip) {
++				node->info.output_box = NULL;
++				scene_node_refresh(node);
++			}
++		}
++	}
++}
++
++/* Clip tiling and floating windows to the usable area so a workspace slide
++ * cannot draw through the top bar, its gaps, or its transparent corners. */
++static void output_workspace_switch_clip(struct sway_output *output, bool hold) {
++	struct wlr_scene_node *tiling = &output->layers.tiling->node;
++	if (!hold || !output_has_exclusive_band(output)) {
++		if (tiling->info.output_box == &output->workspace_switch_clip) {
++			tiling->info.output_box = NULL;
++			scene_node_refresh(tiling);
++		}
++		output_clip_floating(output, false);
++		return;
++	}
++
++	output->workspace_switch_clip = (struct wlr_box){
++		.x = output->lx + output->usable_area.x,
++		.y = output->ly + output->usable_area.y,
++		.width = output->usable_area.width,
++		.height = output->usable_area.height,
++	};
++	if (tiling->info.output_box == NULL) {
++		tiling->info.output_box = &output->workspace_switch_clip;
++		scene_node_refresh(tiling);
++	}
++	output_clip_floating(output, true);
++}
++
+ static void animate_layers(struct sway_output *output) {
+ 	double t, x, y;
+ 	animation_get_values(&t, &x, &y);
+@@ -1455,14 +1532,22 @@
+ 			&usable_area.width, &usable_area.height);
+ 	const struct wlr_box full_area = usable_area;
+ 
++	/* The docked bar is already placed. Leave it there for the slide so it
++	 * does not resize or shift while windows move underneath. */
++	bool hold_top = output->workspace_switching;
++
+ 	animation_set_animation_enabled(false);
+ 	animate_layer(output->layers.shell_overlay, t, &full_area, &usable_area, true);
+-	animate_layer(output->layers.shell_top, t, &full_area, &usable_area, true);
++	if (!hold_top) {
++		animate_layer(output->layers.shell_top, t, &full_area, &usable_area, true);
++	}
+ 	animate_layer(output->layers.shell_bottom, t, &full_area, &usable_area, true);
+ 	animate_layer(output->layers.shell_background, t, &full_area, &usable_area, true);
+ 
+ 	animate_layer(output->layers.shell_overlay, t, &full_area, &usable_area, false);
+-	animate_layer(output->layers.shell_top, t, &full_area, &usable_area, false);
++	if (!hold_top) {
++		animate_layer(output->layers.shell_top, t, &full_area, &usable_area, false);
++	}
+ 	animate_layer(output->layers.shell_bottom, t, &full_area, &usable_area, false);
+ 	animate_layer(output->layers.shell_background, t, &full_area, &usable_area, false);
+ 
+@@ -1470,6 +1555,9 @@
+ }
+ 
+ static void arrange_output(struct sway_output *output) {
++	if (!output->workspace_switching) {
++		output_workspace_switch_clip(output, false);
++	}
+ 	arrange_layers(output);
+ 	bool output_fs = root->filters->output_fullscreen_filter(output, root->filters->output_fullscreen_filter_data);
+ 	for (int i = 0; i < output->current.workspaces->length; i++) {
+@@ -1542,6 +1630,10 @@
+ }
+ 
+ static void animate_output(struct sway_output *output) {
++	layout_overview_workspaces_step();
++	if (output->workspace_switching) {
++		output_workspace_switch_clip(output, true);
++	}
+ 	animate_layers(output);
+ 
+ 	for (int i = 0; i < output->current.workspaces->length; i++) {
+--- a/sway/tree/layout.c
++++ b/sway/tree/layout.c
+@@ -438,7 +438,22 @@
+ 	wlr_scene_node_set_enabled(&ws->jump.name_tree->node, true);
+ }
+ 
+-static void overview_workspaces_recompute_scale(struct sway_output *output) {
++static void overview_jump_clear_link(struct sway_workspace *ws) {
++	if (!ws) {
++		return;
++	}
++	if (ws->layers.tiling) {
++		ws->layers.tiling->node.info.workspace = NULL;
++	}
++	for (int f = 0; f < ws->floating->length; ++f) {
++		struct sway_container *con = ws->floating->items[f];
++		if (con && con->scene_tree) {
++			con->scene_tree->node.info.workspace = NULL;
++		}
++	}
++}
++
++static void overview_workspaces_recompute_scale(struct sway_output *output, bool enter) {
+ 	/* Stack workspaces as equal-height horizontal stripes (stable hit targets). */
+ 	const struct wlr_box *usable_area = &output->usable_area;
+ 	const double left = usable_area->x;
+@@ -478,11 +493,45 @@
+ 		wlr_scene_node_reparent(&child->jump.text_tree->node, output->layers.shell_overlay);
+ 		wlr_scene_node_reparent(&child->jump.name_tree->node, output->layers.shell_overlay);
+ 		child->layout.fullscreen = child->fullscreen;
+-		child->jump.x = round(x);
+-		child->jump.y = round(y + label_h);
+-		child->jump.width = jump_w;
+-		child->jump.height = jump_h;
+-		child->jump.scale = scale;
++		child->jump.x1 = round(x);
++		child->jump.y1 = round(y + label_h);
++		child->jump.w1 = jump_w;
++		child->jump.h1 = jump_h;
++		child->jump.s1 = scale;
++		if (enter) {
++			struct sway_workspace *active = output->current.active_workspace;
++			if (child == active) {
++				/* Full desktop, then ease into this stripe. */
++				child->jump.x0 = 0;
++				child->jump.y0 = 0;
++				child->jump.w0 = output->width;
++				child->jump.h0 = output->height;
++				child->jump.s0 = 1.0;
++			} else {
++				/* Slide in from the near edge instead of popping on top. */
++				child->jump.x0 = child->jump.x1;
++				child->jump.w0 = child->jump.w1;
++				child->jump.h0 = child->jump.h1;
++				child->jump.s0 = child->jump.s1;
++				double mid = child->jump.y1 + 0.5 * child->jump.h1;
++				child->jump.y0 = mid < output->height * 0.5
++					? -child->jump.h1 : (double) output->height;
++			}
++			child->jump.x = child->jump.x0;
++			child->jump.y = child->jump.y0;
++			child->jump.width = child->jump.w0;
++			child->jump.height = child->jump.h0;
++			child->jump.scale = child->jump.s0;
++			child->jump.morph = true;
++			child->jump.dismiss = false;
++		} else {
++			child->jump.x = child->jump.x1;
++			child->jump.y = child->jump.y1;
++			child->jump.width = child->jump.w1;
++			child->jump.height = child->jump.h1;
++			child->jump.scale = child->jump.s1;
++			child->jump.morph = false;
++		}
+ 		child->layers.tiling->node.info.workspace = child;
+ 		node_set_dirty(&child->node);
+ 		if (child->fullscreen) {
+@@ -505,7 +554,51 @@
+ 	}
+ 	for (int i = 0; i < root->outputs->length; i++) {
+ 		struct sway_output *output = root->outputs->items[i];
+-		overview_workspaces_recompute_scale(output);
++		overview_workspaces_recompute_scale(output, false);
++	}
++}
++
++void layout_overview_workspaces_step(void) {
++	if (!root) {
++		return;
++	}
++	double t, x, y;
++	animation_get_values(&t, &x, &y);
++	if (t < 0.0) {
++		t = 0.0;
++	} else if (t > 1.0) {
++		t = 1.0;
++	}
++	for (int i = 0; i < root->outputs->length; i++) {
++		struct sway_output *output = root->outputs->items[i];
++		bool damaged = false;
++		for (int j = 0; j < output->workspaces->length; ++j) {
++			struct sway_workspace *ws = output->workspaces->items[j];
++			if (!ws || !ws->jump.morph) {
++				continue;
++			}
++			ws->jump.x = linear_scale(ws->jump.x0, ws->jump.x1, t);
++			ws->jump.y = linear_scale(ws->jump.y0, ws->jump.y1, t);
++			ws->jump.width = linear_scale(ws->jump.w0, ws->jump.w1, t);
++			ws->jump.height = linear_scale(ws->jump.h0, ws->jump.h1, t);
++			ws->jump.scale = linear_scale(ws->jump.s0, ws->jump.s1, t);
++			damaged = true;
++			/* The animation system drops a frame that does not resize a
++			 * window. The overview zoom is only the jump box, so keep it. */
++			if (t < 1.0) {
++				animation_set_animation_enabled(true);
++			}
++			if (t >= 1.0) {
++				ws->jump.morph = false;
++				if (ws->jump.dismiss) {
++					ws->jump.dismiss = false;
++					overview_jump_clear_link(ws);
++				}
++			}
++		}
++		if (damaged) {
++			output_damage_whole(output);
++		}
+ 	}
+ }
+ 
+@@ -526,7 +619,7 @@
+ 					layout_overview_set(ws, OVERVIEW_ALL);
+ 				}
+ 			}
+-			overview_workspaces_recompute_scale(output);
++			overview_workspaces_recompute_scale(output, true);
+ 		} else {
+ 			/* Clear overview on every workspace we may have armed above —
+ 			 * not only output->current.workspaces (stuck OVERVIEW_ALL made
+@@ -537,11 +630,31 @@
+ 					layout_overview_set(ws, OVERVIEW_DISABLED);
+ 				}
+ 			}
++			struct sway_workspace *active = output->current.active_workspace;
++			if (active && active->layers.tiling &&
++					active->layers.tiling->node.info.workspace == active) {
++				/* Grow the open desktop back out of its stripe. */
++				active->jump.x0 = active->jump.x;
++				active->jump.y0 = active->jump.y;
++				active->jump.w0 = active->jump.width;
++				active->jump.h0 = active->jump.height;
++				active->jump.s0 = active->jump.scale;
++				active->jump.x1 = 0;
++				active->jump.y1 = 0;
++				active->jump.w1 = output->width;
++				active->jump.h1 = output->height;
++				active->jump.s1 = 1.0;
++				active->jump.morph = true;
++				active->jump.dismiss = true;
++			}
+ 			for (int j = 0; j < output->current.workspaces->length; ++j) {
+ 				struct sway_workspace *child = output->current.workspaces->items[j];
+ 				workspace_name_decoration(child, false);
+ 				wlr_scene_node_reparent(&child->jump.text_tree->node, root->staging);
+ 				wlr_scene_node_reparent(&child->jump.name_tree->node, root->staging);
++				if (child->jump.dismiss) {
++					continue;
++				}
+ 				child->layers.tiling->node.info.workspace = NULL;
+ 				node_set_dirty(&child->node);
+ 				if (child->layout.fullscreen) {
+--- a/sway/tree/scene.c
++++ b/sway/tree/scene.c
+@@ -30,12 +30,15 @@
+ 	if (workspace && data->data && workspace != data->data) {
+ 		return false;
+ 	}
+-	struct wlr_box *box = wlr_scene_node_info_get_workspace_box(node);
+-	if (box) {
+-		if (data->lx < box->x || data->lx >= box->x + box->width ||
+-			data->ly < box->y || data->ly >= box->y + box->height) {
++	struct wlr_scene_tree *clip_tree = node->type == WLR_SCENE_NODE_TREE ?
++		wlr_scene_tree_from_node(node) : node->parent;
++	while (clip_tree != NULL) {
++		struct wlr_box *box = clip_tree->node.info.output_box;
++		if (box && (data->lx < box->x || data->lx >= box->x + box->width ||
++				data->ly < box->y || data->ly >= box->y + box->height)) {
+ 			return false;
+ 		}
++		clip_tree = clip_tree->node.parent;
+ 	}
+ 
+ 	double rx = data->lx - lx;
+--- a/sway/tree/workspace.c
++++ b/sway/tree/workspace.c
+@@ -1045,6 +1045,8 @@
+ 	data->to_containers = create_list();
+ 
+ 	animation_end();
++	/* animation_end() runs the previous switch callback, which clears this. */
++	output->workspace_switching = true;
+ 	animation_set_type(ANIMATION_WORKSPACE_SWITCH);
+ 
+ 	double min_y_to = to->y, max_y_to = to->y + to->height;
