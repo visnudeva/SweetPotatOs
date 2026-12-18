@@ -468,12 +468,10 @@ class Settings(Gtk.Window):
         self._stack.set_hexpand(True)
         self._stack.set_vexpand(True)
         page_col.pack_start(self._stack, True, True, 0)
-
-        self._stack.add_named(self._build_controls(), "controls")
-        self._stack.add_named(self._build_look(), "look")
-        self._stack.add_named(self._build_system(), "system")
-        self._stack.add_named(self._build_keybinds(), "keybinds")
-        self._stack.add_named(self._build_help(), "help")
+        # Only the page that is about to show is built here. The other tabs
+        # are realized on first visit, so the window maps with the landing
+        # page instead of waiting on every tab.
+        self._built_pages: set[str] = set()
 
     def _page_box(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -813,9 +811,25 @@ class Settings(Gtk.Window):
         parent.pack_start(row, False, False, 0)
         return switch
 
+    def _ensure_page(self, key: str) -> None:
+        if key in self._built_pages:
+            return
+        builder = {
+            "controls": self._build_controls,
+            "look": self._build_look,
+            "system": self._build_system,
+            "keybinds": self._build_keybinds,
+            "help": self._build_help,
+        }.get(key)
+        if builder is None:
+            return
+        self._stack.add_named(builder(), key)
+        self._built_pages.add(key)
+
     def show_page(self, key: str, persist: bool = True):
         key = normalize_page(key)
         self._page = key
+        self._ensure_page(key)
         self._stack.set_visible_child_name(key)
         row = self._rail_rows.get(key)
         if row is not None and self._rail.get_selected_row() is not row:
@@ -1099,21 +1113,11 @@ class Settings(Gtk.Window):
         set_open_at_login(switch.get_active())
 
 
-def float_window():
-    if shutil.which("swaymsg"):
-        subprocess.run(
-            ["swaymsg", '[app_id="sweetpotato-settings"] floating enable'],
-            check=False,
-        )
-    return False
-
-
 def main(argv: list[str] | None = None):
     page = parse_page_arg(list(argv if argv is not None else sys.argv[1:]))
     win = Settings(initial_page=page)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
-    GLib.timeout_add(150, float_window)
     Gtk.main()
 
 

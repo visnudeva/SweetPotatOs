@@ -1,3 +1,6 @@
+@2026.10.3-386
+What changed: Hub opens with the page you asked for, so it shows up with the other windows. sudo sweetpotatos-update, then reopen Hub.
+
 @2026.10.3-385
 What changed: In the overview, every stripe uses the size set by the desktop with the most windows. The windows fill the free space and keep their shape, and the borders stay whole. sudo sweetpotatos-update, then log out and back in.
 
