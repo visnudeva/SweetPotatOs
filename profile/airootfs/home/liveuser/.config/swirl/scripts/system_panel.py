@@ -16,9 +16,45 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from spo_ui import make_icon_button, make_on_off_toggle, set_on_off_active  # noqa: E402
+
+
+class _FitWidth(Gtk.Bin):
+    """Pass the given width to the child. Do not grow the parent to fit it."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_hexpand(True)
+
+    def do_get_preferred_width(self):
+        return 0, 0
+
+    def do_get_preferred_width_for_height(self, _height):
+        return 0, 0
+
+    def do_get_preferred_height(self):
+        child = self.get_child()
+        if child is None:
+            return 0, 0
+        return child.get_preferred_height()
+
+    def do_get_preferred_height_for_width(self, width):
+        child = self.get_child()
+        if child is None:
+            return 0, 0
+        return child.get_preferred_height_for_width(width)
+
+    def do_size_allocate(self, allocation):
+        Gtk.Bin.do_size_allocate(self, allocation)
+        child = self.get_child()
+        if child is not None:
+            child.size_allocate(allocation)
+            for btn in child.get_children():
+                for grand in btn.get_children():
+                    if isinstance(grand, Gtk.Label):
+                        grand.set_ellipsize(Pango.EllipsizeMode.END)
 
 
 def _title(text: str) -> Gtk.Label:
@@ -869,7 +905,9 @@ class SystemPanel(Gtk.Box):
         switcher.set_spacing(4)
         switcher.set_halign(Gtk.Align.FILL)
         switcher.set_hexpand(True)
-        switcher_card.pack_start(switcher, True, True, 0)
+        fit = _FitWidth()
+        fit.add(switcher)
+        switcher_card.pack_start(fit, True, True, 0)
 
         content_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         content_card.get_style_context().add_class("spo-card")

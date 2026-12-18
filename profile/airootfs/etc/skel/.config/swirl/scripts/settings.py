@@ -332,6 +332,27 @@ def open_tuber(*_args):
     spawn(term, "-e", "tuber")
 
 
+class _HoldSize(Gtk.Bin):
+    """Give the child the space it is allocated. Do not ask the window to grow."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_hexpand(True)
+        self.set_vexpand(True)
+
+    def do_get_preferred_width(self):
+        return 0, 0
+
+    def do_get_preferred_height(self):
+        return 0, 0
+
+    def do_get_preferred_width_for_height(self, _height):
+        return 0, 0
+
+    def do_get_preferred_height_for_width(self, _width):
+        return 0, 0
+
+
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
@@ -671,7 +692,11 @@ class Settings(Gtk.Window):
             on_wifi_adv=self._close_after(lambda *_: spawn("networkmanager_dmenu")),
             on_bt_adv=self._close_after(lambda *_: spawn("blueman-manager")),
         )
-        box.pack_start(self._system, True, True, 0)
+        # The Wi-Fi row of tabs is wider than the window Hub opened with.
+        # Hold that request so the frame and the tabs stay the size they opened at.
+        hold = _HoldSize()
+        hold.add(self._system)
+        box.pack_start(hold, True, True, 0)
         return box
 
     def _build_power(self):
@@ -823,7 +848,11 @@ class Settings(Gtk.Window):
         }.get(key)
         if builder is None:
             return
-        self._stack.add_named(builder(), key)
+        page = builder()
+        self._stack.add_named(page, key)
+        # The window is already shown. A child added after that stays hidden,
+        # and the stack will not leave Controls for a hidden page.
+        page.show_all()
         self._built_pages.add(key)
 
     def show_page(self, key: str, persist: bool = True):
@@ -851,7 +880,14 @@ class Settings(Gtk.Window):
             return
         key = getattr(row, "_spo_page", None)
         if key and key != self._page:
+            # Build the page after this signal returns. Building it here
+            # cancels the click and the rail falls back to Controls.
+            GLib.idle_add(self._open_page, key)
+
+    def _open_page(self, key: str) -> bool:
+        if key != self._page:
             self.show_page(key)
+        return False
 
     def _on_power_action(self, _btn, cmd):
         self.destroy()

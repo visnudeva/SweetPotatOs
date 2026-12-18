@@ -1,3 +1,6 @@
+@2026.10.3-387
+What changed: Clicking a Hub tab opens that page, and the System tab keeps the window at the size it opened with. sudo sweetpotatos-update, then reopen Hub.
+
 @2026.10.3-386
 What changed: Hub opens with the page you asked for, so it shows up with the other windows. sudo sweetpotatos-update, then reopen Hub.
 
