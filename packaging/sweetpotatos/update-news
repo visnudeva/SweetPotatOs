@@ -1,3 +1,6 @@
+@2026.10.3-385
+What changed: In the overview, every stripe uses the size set by the desktop with the most windows. The windows fill the free space and keep their shape, and the borders stay whole. sudo sweetpotatos-update, then log out and back in.
+
 @2026.10.3-384
 What changed: Workspace switches take 220 ms, and the top bar stays put while the windows move. The overview eases in and out over 250 ms. sudo sweetpotatos-update, then log out and back in.
 

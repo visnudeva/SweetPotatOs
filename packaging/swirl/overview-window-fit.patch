@@ -1,0 +1,736 @@
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/include/sway/tree/layout.h /home/visnudeva/Code/GITHUB/swirl-patched-barhold/include/sway/tree/layout.h
+--- a/include/sway/tree/layout.h
++++ b/include/sway/tree/layout.h
+@@ -167,7 +167,9 @@
+ bool layout_overview_workspaces_map_coordinates(struct sway_workspace **workspace, double *lx, double *ly);
+ void layout_overview_workspaces_global_to_local(struct sway_workspace *workspace, double *lx, double *ly);
+ void layout_overview_workspaces_local_to_global(struct sway_workspace *workspace, double *lx, double *ly);
++struct sway_output;
+ void layout_overview_workspaces_recompute_scale();
++void layout_overview_workspaces_fit_output(struct sway_output *output);
+ /* Ease jump boxes while the overview animation is running. */
+ void layout_overview_workspaces_step(void);
+ 
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/include/sway/tree/workspace.h /home/visnudeva/Code/GITHUB/swirl-patched-barhold/include/sway/tree/workspace.h
+--- a/include/sway/tree/workspace.h
++++ b/include/sway/tree/workspace.h
+@@ -65,17 +65,23 @@
+ 	struct {
+ 		double x, y;
+ 		double width, height;
+-		double scale;
+-		/* Start and end of the overview zoom. x/y/width/height/scale are
++		/* scale and sx are the vertical and horizontal factors. They
++		 * match, so windows keep their shape. x/y/width/height is the
++		 * visible window box, centered in the stripe slot. */
++		double scale, sx;
++		/* Where render (0, 0) is drawn. */
++		double cx, cy;
++		/* Start and end of the overview zoom. The unsuffixed fields are
+ 		 * the frame currently drawn. */
+-		double x0, y0, w0, h0, s0;
+-		double x1, y1, w1, h1, s1;
++		double x0, y0, w0, h0, s0, sx0, cx0, cy0;
++		double x1, y1, w1, h1, s1, sx1, cx1, cy1;
+ 		bool morph;
+ 		bool dismiss;
+ 		struct wlr_scene_tree *text_tree;
+ 		struct sway_text_node *text;
+ 		struct wlr_scene_tree *name_tree;
+ 		struct sway_text_node *name;
++		struct wlr_scene_rect *backdrop;
+ 	} jump;
+ 
+ 	struct {
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/subprojects/wlroots/include/wlr/types/wlr_scene.h /home/visnudeva/Code/GITHUB/swirl-patched-barhold/subprojects/wlroots/include/wlr/types/wlr_scene.h
+--- a/subprojects/wlroots/include/wlr/types/wlr_scene.h
++++ b/subprojects/wlroots/include/wlr/types/wlr_scene.h
+@@ -60,9 +60,12 @@
+ };
+ 
+ struct wlr_scene_workspace_data {
++	/* Content origin: where node (0, 0) is drawn. */
+ 	double x, y;
++	/* Visible stripe. May be smaller than the scaled desktop. */
++	double clip_x, clip_y;
+ 	double width, height;
+-	double scale;
++	double scale_x, scale_y;
+ };
+ 
+ struct wlr_scene_view_data {
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/subprojects/wlroots/types/scene/wlr_scene.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/subprojects/wlroots/types/scene/wlr_scene.c
+--- a/subprojects/wlroots/types/scene/wlr_scene.c
++++ b/subprojects/wlroots/types/scene/wlr_scene.c
+@@ -1922,32 +1922,33 @@
+ 	return (dst_lum->reference / src_lum->reference) * (src_lum->max / dst_lum->max);
+ }
+ 
++/* Far edge is ceil so the outer border pixel survives a fractional clip. */
++static void intersect_inclusive_clip(pixman_region32_t *region,
++		double x, double y, double width, double height) {
++	int x1 = (int)floor(x);
++	int y1 = (int)floor(y);
++	int x2 = (int)ceil(x + width);
++	int y2 = (int)ceil(y + height);
++	if (x2 <= x1 || y2 <= y1) {
++		pixman_region32_clear(region);
++		return;
++	}
++	pixman_region32_intersect_rect(region, region, x1, y1,
++		(unsigned int)(x2 - x1), (unsigned int)(y2 - y1));
++}
++
+ static void scene_entry_render(struct render_list_entry *entry, const struct render_data *data) {
+ 	struct wlr_scene_node *node = entry->node;
+ 
+ 	struct wlr_scene_workspace_data workspace_data;
+ 	bool workspace = scene_cbs.workspace_data(node, &workspace_data);
+-	double scale = workspace ? workspace_data.scale : 1.0;
++	double scale_x = workspace ? workspace_data.scale_x : 1.0;
++	double scale_y = workspace ? workspace_data.scale_y : 1.0;
++	/* Chrome (corners, borders, title bar) follows the vertical factor. */
++	double scale = scale_y;
+ 	double dx = workspace ? workspace_data.x : 0;
+ 	double dy = workspace ? workspace_data.y : 0;
+ 
+-	pixman_region32_t render_region;
+-	pixman_region32_init(&render_region);
+-	pixman_region32_copy(&render_region, &node->visible);
+-	pixman_region32_translate(&render_region, -data->logical.x, -data->logical.y);
+-	if (workspace) {
+-		scale_region(&render_region, scale, false);
+-		pixman_region32_translate(&render_region, dx, dy);
+-		// Clip against "mini-workspace"
+-		pixman_region32_intersect_rect(&render_region, &render_region, dx, dy,
+-			workspace_data.width, workspace_data.height);
+-	}
+-	logical_to_buffer_coords(&render_region, data, true);
+-	pixman_region32_intersect(&render_region, &render_region, &data->damage);
+-	if (pixman_region32_empty(&render_region)) {
+-		pixman_region32_fini(&render_region);
+-		return;
+-	}
+ 	double x = entry->x - data->logical.x;
+ 	double y = entry->y - data->logical.y;
+ 
+@@ -1956,19 +1957,43 @@
+ 		.y = y,
+ 	};
+ 	scene_node_get_size(node, &dst_fbox.width, &dst_fbox.height);
++
++	pixman_region32_t render_region;
++	pixman_region32_init(&render_region);
+ 	if (workspace) {
+ 		/* Partition scaled boxes with round() so adjacent tiles share an
+ 		 * edge instead of overlapping by ~1px. Floor+ceil made the left
+ 		 * neighbour cover the next window's left border; focus-follows-
+-		 * mouse then made that depend on hover direction. */
+-		double sx = dst_fbox.x * scale + dx;
+-		double sy = dst_fbox.y * scale + dy;
+-		double sw = dst_fbox.width * scale;
+-		double sh = dst_fbox.height * scale;
++		 * mouse then made that depend on hover direction.
++		 * The pre-jump visible region is scaled with floor/ceil and a
++		 * truncated origin, which drops that shared edge: the outer
++		 * border and the hover highlight. Draw the rounded box. */
++		double sx = dst_fbox.x * scale_x + dx;
++		double sy = dst_fbox.y * scale_y + dy;
++		double sw = dst_fbox.width * scale_x;
++		double sh = dst_fbox.height * scale_y;
+ 		dst_fbox.x = round(sx);
+ 		dst_fbox.y = round(sy);
+ 		dst_fbox.width = round(sx + sw) - round(sx);
+ 		dst_fbox.height = round(sy + sh) - round(sy);
++		if (dst_fbox.width >= 1.0 && dst_fbox.height >= 1.0) {
++			pixman_region32_fini(&render_region);
++			pixman_region32_init_rect(&render_region,
++				(int)dst_fbox.x, (int)dst_fbox.y,
++				(int)dst_fbox.width, (int)dst_fbox.height);
++			intersect_inclusive_clip(&render_region,
++				workspace_data.clip_x, workspace_data.clip_y,
++				workspace_data.width, workspace_data.height);
++		}
++	} else {
++		pixman_region32_copy(&render_region, &node->visible);
++		pixman_region32_translate(&render_region, -data->logical.x, -data->logical.y);
++	}
++	logical_to_buffer_coords(&render_region, data, true);
++	pixman_region32_intersect(&render_region, &render_region, &data->damage);
++	if (pixman_region32_empty(&render_region)) {
++		pixman_region32_fini(&render_region);
++		return;
+ 	}
+ 	transform_output_box(&dst_fbox, data);
+ 
+@@ -1976,10 +2001,20 @@
+ 	pixman_region32_init(&opaque);
+ 	scene_node_opaque_region(node, x, y, &opaque);
+ 	if (workspace) {
+-		scale_region(&opaque, scale, false);
++		wlr_region_scale_xy(&opaque, &opaque, scale_x, scale_y);
+ 		pixman_region32_translate(&opaque, dx, dy);
+-		pixman_region32_intersect_rect(&opaque, &opaque, dx, dy,
+-			workspace_data.width, workspace_data.height);
++		int clip_x1 = (int)floor(workspace_data.clip_x);
++		int clip_y1 = (int)floor(workspace_data.clip_y);
++		int clip_x2 = (int)ceil(workspace_data.clip_x + workspace_data.width);
++		int clip_y2 = (int)ceil(workspace_data.clip_y + workspace_data.height);
++		if (clip_x2 <= clip_x1 || clip_y2 <= clip_y1) {
++			pixman_region32_clear(&opaque);
++		} else {
++			pixman_region32_intersect_rect(&opaque, &opaque,
++				clip_x1, clip_y1,
++				(unsigned int)(clip_x2 - clip_x1),
++				(unsigned int)(clip_y2 - clip_y1));
++		}
+ 	}
+ 	logical_to_buffer_coords(&opaque, data, false);
+ 	pixman_region32_subtract(&opaque, &render_region, &opaque);
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/desktop/transaction.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/desktop/transaction.c
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -1627,6 +1627,7 @@
+ 			disable_workspace(child);
+ 		}
+ 	}
++	layout_overview_workspaces_fit_output(output);
+ }
+ 
+ static void animate_output(struct sway_output *output) {
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/input/seatop_move_tiling.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/input/seatop_move_tiling.c
+--- a/sway/input/seatop_move_tiling.c
++++ b/sway/input/seatop_move_tiling.c
+@@ -130,7 +130,7 @@
+ 				w *= scale;
+ 				h *= scale;
+ 			}
+-			w *= ws->jump.scale;
++			w *= ws->jump.sx > 0.0 ? ws->jump.sx : ws->jump.scale;
+ 			h *= ws->jump.scale;
+ 			if (w > ws->jump.width) {
+ 				w = ws->jump.width;
+@@ -317,8 +317,8 @@
+ 		layout_overview_workspaces_global_to_local(workspace, &x, &y);
+ 		box.x = round(x);
+ 		box.y = round(y);
++		box.width *= workspace->jump.sx > 0.0 ? workspace->jump.sx : workspace->jump.scale;
+ 		box.height *= workspace->jump.scale;
+-		box.width *= workspace->jump.scale;
+ 	}
+ 	update_indicator(e, &box);
+ 	// Set focus on container so we can scroll the view
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/tree/container.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/tree/container.c
+--- a/sway/tree/container.c
++++ b/sway/tree/container.c
+@@ -1332,10 +1332,20 @@
+ 				.height = workspace->jump.height
+ 			};
+ 			if (workspace->split.split != WORKSPACE_SPLIT_NONE) {
+-				workspace_box.x += (workspace->split.output_area.x - output->lx) * workspace->jump.width / output->width;
+-				workspace_box.y += (workspace->split.output_area.y - output->ly) * workspace->jump.height / output->height;
+-				workspace_box.width = workspace->jump.width * workspace->split.output_area.width / output->width;
+-				workspace_box.height = workspace->jump.height * workspace->split.output_area.height / output->height;
++				const double sx = workspace->jump.sx > 0.0 ? workspace->jump.sx : 1.0;
++				const double sy = workspace->jump.scale > 0.0 ? workspace->jump.scale : 1.0;
++				struct wlr_box mapped = {
++					.x = round(output->lx + workspace->jump.cx
++						+ (workspace->split.output_area.x - output->lx) * sx),
++					.y = round(output->ly + workspace->jump.cy
++						+ (workspace->split.output_area.y - output->ly) * sy),
++					.width = round(workspace->split.output_area.width * sx),
++					.height = round(workspace->split.output_area.height * sy),
++				};
++				struct wlr_box stripe = workspace_box;
++				if (!wlr_box_intersection(&workspace_box, &stripe, &mapped)) {
++					workspace_box = stripe;
++				}
+ 			}
+ 		} else {
+ 			workspace_box = workspace->split.output_area;
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/tree/layout.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/tree/layout.c
+--- a/sway/tree/layout.c
++++ b/sway/tree/layout.c
+@@ -550,15 +550,139 @@
+ 	}
+ }
+ 
+-static void overview_workspaces_recompute_scale(struct sway_output *output, bool enter) {
+-	/* Stack workspaces as equal-height horizontal stripes (stable hit targets). */
++/* Pre-jump render box of one window. Tiling pending coordinates are the
++ * arranged scene position. Floating pending coordinates are still logical,
++ * and the scene position is the centered scale around the output. */
++static void overview_box_add_container(struct sway_container *con,
++		struct sway_output *output, double scale, bool floating,
++		double *minx, double *miny, double *maxx, double *maxy, bool *any) {
++	if (!con) {
++		return;
++	}
++	if (!con->view && con->pending.children && con->pending.children->length > 0) {
++		for (int i = 0; i < con->pending.children->length; ++i) {
++			overview_box_add_container(con->pending.children->items[i],
++				output, scale, floating, minx, miny, maxx, maxy, any);
++		}
++		return;
++	}
++	if (con->pending.width <= 0.0 || con->pending.height <= 0.0) {
++		return;
++	}
++	double x, y;
++	const double w = scale * con->pending.width;
++	const double h = scale * con->pending.height;
++	if (floating) {
++		x = 0.5 * (1.0 - scale) * output->width +
++			scale * (con->pending.x - output->lx);
++		y = 0.5 * (1.0 - scale) * output->height +
++			scale * (con->pending.y - output->ly);
++	} else {
++		x = con->pending.x - output->lx;
++		y = con->pending.y - output->ly;
++	}
++	if (x < *minx) {
++		*minx = x;
++	}
++	if (y < *miny) {
++		*miny = y;
++	}
++	if (x + w > *maxx) {
++		*maxx = x + w;
++	}
++	if (y + h > *maxy) {
++		*maxy = y + h;
++	}
++	*any = true;
++}
++
++/* Output-local box of the windows as they are actually arranged. */
++static bool overview_window_box(struct sway_workspace *ws, double scale,
++		double *bx, double *by, double *bw, double *bh) {
++	struct sway_output *output = ws->output;
++	if (!output || scale <= 0.0) {
++		return false;
++	}
++	double minx = DBL_MAX, miny = DBL_MAX, maxx = -DBL_MAX, maxy = -DBL_MAX;
++	bool any = false;
++	if (ws->tiling) {
++		for (int i = 0; i < ws->tiling->length; ++i) {
++			overview_box_add_container(ws->tiling->items[i], output, scale,
++				false, &minx, &miny, &maxx, &maxy, &any);
++		}
++	}
++	if (ws->floating) {
++		for (int i = 0; i < ws->floating->length; ++i) {
++			overview_box_add_container(ws->floating->items[i], output, scale,
++				true, &minx, &miny, &maxx, &maxy, &any);
++		}
++	}
++	if (!any || maxx <= minx || maxy <= miny) {
++		return false;
++	}
++	*bx = minx;
++	*by = miny;
++	*bw = maxx - minx;
++	*bh = maxy - miny;
++	return true;
++}
++
++/* The stripe fills its slot. The desktop stays uniformly scaled and
++ * centered, so spare width is stripe, not a wider window. */
++static void overview_stripe_backdrop(struct sway_workspace *ws, bool enable) {
++	if (!ws) {
++		return;
++	}
++	if (!enable || !ws->output || !ws->output->layers.shell_bottom) {
++		if (ws->jump.backdrop) {
++			wlr_scene_node_set_enabled(&ws->jump.backdrop->node, false);
++		}
++		return;
++	}
++	if (!ws->jump.backdrop) {
++		float clear[4] = {0.f, 0.f, 0.f, 0.f};
++		ws->jump.backdrop = wlr_scene_rect_create(
++			ws->output->layers.shell_bottom, 0, 0, clear);
++		if (!ws->jump.backdrop) {
++			return;
++		}
++	}
++	const float *bg = config->border_colors.focused.background;
++	float a = 0.55f;
++	float color[4] = { bg[0] * a, bg[1] * a, bg[2] * a, a };
++	double x = ws->jump.x;
++	double y = ws->jump.y;
++	double w = ws->jump.width;
++	double h = ws->jump.height;
++	double top = ws->output->usable_area.y;
++	if (y < top) {
++		h -= top - y;
++		y = top;
++	}
++	if (w < 1.0 || h < 1.0) {
++		wlr_scene_node_set_enabled(&ws->jump.backdrop->node, false);
++		return;
++	}
++	wlr_scene_rect_set_color(ws->jump.backdrop, color);
++	wlr_scene_rect_set_size(ws->jump.backdrop, w, h);
++	wlr_scene_node_set_position(&ws->jump.backdrop->node, round(x), round(y));
++	wlr_scene_node_set_enabled(&ws->jump.backdrop->node, true);
++	wlr_scene_node_raise_to_top(&ws->jump.backdrop->node);
++}
++
++/* mode 0 snaps. mode 1 starts the enter morph. mode 2 only refreshes the
++ * stripe targets so a running morph keeps its start pose. */
++static void overview_workspaces_recompute_scale(struct sway_output *output, int mode) {
++	/* Equal-height slots. Every stripe uses one uniform zoom, chosen so
++	 * the busiest stripe's windows fill the slot. Windows keep their
++	 * shape; the clip hugs those windows. */
+ 	const struct wlr_box *usable_area = &output->usable_area;
+ 	const double left = usable_area->x;
+ 	const double top = usable_area->y;
+ 	const double width = output->width;
+ 	const double height = output->height;
+ 	const int length = output->workspaces->length;
+-	if (length <= 0) {
++	if (length <= 0 || width < 1.0 || height < 1.0) {
+ 		return;
+ 	}
+ 
+@@ -570,32 +694,105 @@
+ 	if (avail_h < 48.0) {
+ 		avail_h = 48.0;
+ 	}
+-	const double avail_w = usable_area->width - 2.0 * gap;
++	const double stripe_w = usable_area->width - 2.0 * gap;
++	double stripe_h = avail_h / (double) length;
++	if (stripe_h < 24.0) {
++		stripe_h = 24.0;
++	}
++	if (stripe_w < 1.0) {
++		return;
++	}
+ 
+-	double scale = fmin(avail_w / width, avail_h / (height * (double) length));
+-	if (scale > 1.0) {
+-		scale = 1.0;
++	overview_apply_shared_stripe_scale(output);
++
++	double jump = 0.0;
++	for (int i = 0; i < length; ++i) {
++		struct sway_workspace *child = output->workspaces->items[i];
++		double bx, by, bw, bh;
++		double content = child->scale > 0.0 ? child->scale : 1.0;
++		if (!overview_window_box(child, content, &bx, &by, &bw, &bh)) {
++			continue;
++		}
++		double fit = fmin(stripe_w / bw, stripe_h / bh);
++		if (jump == 0.0 || fit < jump) {
++			jump = fit;
++		}
++	}
++	if (jump == 0.0) {
++		jump = fmin(stripe_w / width, stripe_h / height);
+ 	}
+-	if (scale < 0.05) {
+-		scale = 0.05;
++	if (jump < 0.05) {
++		jump = 0.05;
+ 	}
++	const double sx = jump;
++	const double sy = jump;
+ 
+-	double y = top + gap;
++	const double stripe_span = label_h + stripe_h + gap;
+ 	for (int i = 0; i < length; ++i) {
+ 		struct sway_workspace *child = output->workspaces->items[i];
+-		const double jump_w = ceil(scale * width);
+-		const double jump_h = ceil(scale * height);
+-		const double x = left + 0.5 * (usable_area->width - jump_w);
++		const double slot_x = left + gap;
++		const double slot_y = top + gap + (double) i * stripe_span;
++		double bx = 0.0, by = 0.0, bw = width, bh = height;
++		double content = child->scale > 0.0 ? child->scale : 1.0;
++		overview_window_box(child, content, &bx, &by, &bw, &bh);
++
++		const double fitted_w = bw * sx;
++		const double fitted_h = bh * sy;
++		const double place_x = slot_x + 0.5 * (stripe_w - fitted_w);
++		const double place_y = slot_y + label_h + 0.5 * (stripe_h - fitted_h);
++		/* Scene positions stay up to 1px off the arranged box when the move
++		 * is inside the animation dead zone. After the stripe zoom that pixel
++		 * is the border, on whichever window settled that way. Keep it, using
++		 * the gap between stripes so the windows themselves stay put. */
++		const double slack = fmin(gap, ceil(fmax(sx, sy)) + 1.0);
++		double clip_x = place_x - slack;
++		double clip_y = place_y - slack;
++		double clip_w = fitted_w + 2.0 * slack;
++		double clip_h = fitted_h + 2.0 * slack;
++		const double box_l = slot_x - slack;
++		const double box_t = slot_y + label_h - slack;
++		const double box_r = slot_x + stripe_w + slack;
++		const double box_b = slot_y + label_h + stripe_h + slack;
++		if (clip_x < box_l) {
++			clip_w -= box_l - clip_x;
++			clip_x = box_l;
++		}
++		if (clip_y < box_t) {
++			clip_h -= box_t - clip_y;
++			clip_y = box_t;
++		}
++		if (clip_x + clip_w > box_r) {
++			clip_w = box_r - clip_x;
++		}
++		if (clip_y + clip_h > box_b) {
++			clip_h = box_b - clip_y;
++		}
++		if (clip_w < 1.0) {
++			clip_w = 1.0;
++		}
++		if (clip_h < 1.0) {
++			clip_h = 1.0;
++		}
+ 
+ 		wlr_scene_node_reparent(&child->jump.text_tree->node, output->layers.shell_overlay);
+ 		wlr_scene_node_reparent(&child->jump.name_tree->node, output->layers.shell_overlay);
+ 		child->layout.fullscreen = child->fullscreen;
+-		child->jump.x1 = round(x);
+-		child->jump.y1 = round(y + label_h);
+-		child->jump.w1 = jump_w;
+-		child->jump.h1 = jump_h;
+-		child->jump.s1 = scale;
+-		if (enter) {
++		/* Far edge follows round(origin + size). round(origin) + round(size)
++		 * is a pixel short on some stripes, and that pixel is the outer
++		 * border and the hover highlight. */
++		child->jump.x1 = round(clip_x);
++		child->jump.y1 = round(clip_y);
++		child->jump.w1 = round(clip_x + clip_w) - child->jump.x1;
++		child->jump.h1 = round(clip_y + clip_h) - child->jump.y1;
++		child->jump.s1 = sy;
++		child->jump.sx1 = sx;
++		/* Map the window box onto the centered place. The clip is that box
++		 * plus the slack, so a border that lands a pixel outside still draws. */
++		child->jump.cx1 = place_x - sx * bx;
++		child->jump.cy1 = place_y - sy * by;
++		if (mode == 2 && child->jump.morph) {
++			/* Targets above already match the arranged windows. */
++		} else if (mode == 1) {
+ 			struct sway_workspace *active = output->current.active_workspace;
+ 			if (child == active) {
+ 				/* Full desktop, then ease into this stripe. */
+@@ -604,21 +801,30 @@
+ 				child->jump.w0 = output->width;
+ 				child->jump.h0 = output->height;
+ 				child->jump.s0 = 1.0;
++				child->jump.sx0 = 1.0;
++				child->jump.cx0 = 0;
++				child->jump.cy0 = 0;
+ 			} else {
+ 				/* Slide in from the near edge instead of popping on top. */
+ 				child->jump.x0 = child->jump.x1;
+ 				child->jump.w0 = child->jump.w1;
+ 				child->jump.h0 = child->jump.h1;
+ 				child->jump.s0 = child->jump.s1;
++				child->jump.sx0 = child->jump.sx1;
+ 				double mid = child->jump.y1 + 0.5 * child->jump.h1;
+ 				child->jump.y0 = mid < output->height * 0.5
+ 					? -child->jump.h1 : (double) output->height;
++				child->jump.cx0 = child->jump.cx1 + (child->jump.x0 - child->jump.x1);
++				child->jump.cy0 = child->jump.cy1 + (child->jump.y0 - child->jump.y1);
+ 			}
+ 			child->jump.x = child->jump.x0;
+ 			child->jump.y = child->jump.y0;
+ 			child->jump.width = child->jump.w0;
+ 			child->jump.height = child->jump.h0;
+ 			child->jump.scale = child->jump.s0;
++			child->jump.sx = child->jump.sx0;
++			child->jump.cx = child->jump.cx0;
++			child->jump.cy = child->jump.cy0;
+ 			child->jump.morph = true;
+ 			child->jump.dismiss = false;
+ 		} else {
+@@ -627,8 +833,15 @@
+ 			child->jump.width = child->jump.w1;
+ 			child->jump.height = child->jump.h1;
+ 			child->jump.scale = child->jump.s1;
++			child->jump.sx = child->jump.sx1;
++			child->jump.cx = child->jump.cx1;
++			child->jump.cy = child->jump.cy1;
+ 			child->jump.morph = false;
+ 		}
++		if (mode == 2) {
++			continue;
++		}
++		overview_stripe_backdrop(child, false);
+ 		child->layers.tiling->node.info.workspace = child;
+ 		node_set_dirty(&child->node);
+ 		if (child->fullscreen) {
+@@ -640,18 +853,24 @@
+ 			struct sway_container *con = child->floating->items[f];
+ 			con->scene_tree->node.info.workspace = child;
+ 		}
+-		y += label_h + jump_h + gap;
+ 	}
+ 	output_damage_whole(output);
+ }
+ 
++void layout_overview_workspaces_fit_output(struct sway_output *output) {
++	if (!output || !layout_overview_workspaces_enabled()) {
++		return;
++	}
++	overview_workspaces_recompute_scale(output, 2);
++}
++
+ void layout_overview_workspaces_recompute_scale() {
+ 	if (!layout_overview_workspaces_enabled()) {
+ 		return;
+ 	}
+ 	for (int i = 0; i < root->outputs->length; i++) {
+ 		struct sway_output *output = root->outputs->items[i];
+-		overview_workspaces_recompute_scale(output, false);
++		overview_workspaces_recompute_scale(output, 0);
+ 	}
+ }
+ 
+@@ -679,6 +898,10 @@
+ 			ws->jump.width = linear_scale(ws->jump.w0, ws->jump.w1, t);
+ 			ws->jump.height = linear_scale(ws->jump.h0, ws->jump.h1, t);
+ 			ws->jump.scale = linear_scale(ws->jump.s0, ws->jump.s1, t);
++			ws->jump.sx = linear_scale(ws->jump.sx0, ws->jump.sx1, t);
++			ws->jump.cx = linear_scale(ws->jump.cx0, ws->jump.cx1, t);
++			ws->jump.cy = linear_scale(ws->jump.cy0, ws->jump.cy1, t);
++			overview_stripe_backdrop(ws, false);
+ 			damaged = true;
+ 			/* The animation system drops a frame that does not resize a
+ 			 * window. The overview zoom is only the jump box, so keep it. */
+@@ -716,8 +939,11 @@
+ 					layout_overview_set(ws, OVERVIEW_ALL);
+ 				}
+ 			}
+-			overview_workspaces_recompute_scale(output, true);
++			overview_workspaces_recompute_scale(output, 1);
+ 		} else {
++			for (int j = 0; j < output->workspaces->length; ++j) {
++				overview_stripe_backdrop(output->workspaces->items[j], false);
++			}
+ 			/* Clear overview on every workspace we may have armed above —
+ 			 * not only output->current.workspaces (stuck OVERVIEW_ALL made
+ 			 * Escape look "eaten" and never reach swirlmenu). */
+@@ -736,11 +962,17 @@
+ 				active->jump.w0 = active->jump.width;
+ 				active->jump.h0 = active->jump.height;
+ 				active->jump.s0 = active->jump.scale;
++				active->jump.sx0 = active->jump.sx;
++				active->jump.cx0 = active->jump.cx;
++				active->jump.cy0 = active->jump.cy;
+ 				active->jump.x1 = 0;
+ 				active->jump.y1 = 0;
+ 				active->jump.w1 = output->width;
+ 				active->jump.h1 = output->height;
+ 				active->jump.s1 = 1.0;
++				active->jump.sx1 = 1.0;
++				active->jump.cx1 = 0;
++				active->jump.cy1 = 0;
+ 				active->jump.morph = true;
+ 				active->jump.dismiss = true;
+ 			}
+@@ -783,8 +1015,10 @@
+ 			struct sway_workspace *child = output->workspaces->items[j];
+ 			if (x >= child->jump.x && x < child->jump.x + child->jump.width &&
+ 				y >= child->jump.y && y < child->jump.y + child->jump.height) {
+-				const double rx = (x - child->jump.x) / child->jump.width * output->width;
+-				const double ry = (y - child->jump.y) / child->jump.height * output->height;
++				const double sx = child->jump.sx > 0.0 ? child->jump.sx : 1.0;
++				const double sy = child->jump.scale > 0.0 ? child->jump.scale : 1.0;
++				const double rx = (x - child->jump.cx) / sx;
++				const double ry = (y - child->jump.cy) / sy;
+ 				*lx = rx + output->lx;
+ 				*ly = ry + output->ly;
+ 				*workspace = child;
+@@ -804,8 +1038,10 @@
+ 	struct sway_output *output = workspace->output;
+ 	const double lx = *x - output->lx;
+ 	const double ly = *y - output->ly;
+-	const double rx = workspace->jump.x + lx / output->width * workspace->jump.width;
+-	const double ry = workspace->jump.y + ly / output->height * workspace->jump.height;
++	const double sx = workspace->jump.sx > 0.0 ? workspace->jump.sx : 1.0;
++	const double sy = workspace->jump.scale > 0.0 ? workspace->jump.scale : 1.0;
++	const double rx = workspace->jump.cx + lx * sx;
++	const double ry = workspace->jump.cy + ly * sy;
+ 	*x = rx + output->lx;
+ 	*y = ry + output->ly;
+ }
+@@ -819,8 +1055,10 @@
+ 	struct sway_output *output = workspace->output;
+ 	const double lx = *x - output->lx;
+ 	const double ly = *y - output->ly;
+-	const double rx = (lx - workspace->jump.x) / workspace->jump.width * output->width;
+-	const double ry = (ly - workspace->jump.y) / workspace->jump.height * output->height;
++	const double sx = workspace->jump.sx > 0.0 ? workspace->jump.sx : 1.0;
++	const double sy = workspace->jump.scale > 0.0 ? workspace->jump.scale : 1.0;
++	const double rx = (lx - workspace->jump.cx) / sx;
++	const double ry = (ly - workspace->jump.cy) / sy;
+ 	*x = rx + output->lx;
+ 	*y = ry + output->ly;
+ }
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/tree/output.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/tree/output.c
+--- a/sway/tree/output.c
++++ b/sway/tree/output.c
+@@ -89,6 +89,13 @@
+ }
+ 
+ static void destroy_scene_layers(struct sway_output *output) {
++	if (output->workspaces) {
++		for (int i = 0; i < output->workspaces->length; ++i) {
++			struct sway_workspace *ws = output->workspaces->items[i];
++			/* Freed with shell_bottom below. */
++			ws->jump.backdrop = NULL;
++		}
++	}
+ 	wlr_scene_node_destroy(&output->fullscreen_background->node);
+ 	if (output->overview_wallpaper_tint) {
+ 		wlr_scene_node_destroy(&output->overview_wallpaper_tint->node);
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/tree/scene.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/tree/scene.c
+--- a/sway/tree/scene.c
++++ b/sway/tree/scene.c
+@@ -125,11 +125,14 @@
+ static bool scene_workspace_data(struct wlr_scene_node *node, struct wlr_scene_workspace_data *data) {
+ 	struct sway_workspace *workspace = scene_node_get_workspace(node);
+ 	if (workspace) {
+-		data->x = workspace->jump.x;
+-		data->y = workspace->jump.y;
++		data->x = workspace->jump.cx;
++		data->y = workspace->jump.cy;
++		data->clip_x = workspace->jump.x;
++		data->clip_y = workspace->jump.y;
+ 		data->width = workspace->jump.width;
+ 		data->height = workspace->jump.height;
+-		data->scale = workspace->jump.scale;
++		data->scale_x = workspace->jump.sx > 0.0 ? workspace->jump.sx : workspace->jump.scale;
++		data->scale_y = workspace->jump.scale;
+ 		return true;
+ 	}
+ 	return false;
+diff -ruN -x .git -x build -x .wraplock -x '*.o' /tmp/swirl-pkgbase/sway/tree/workspace.c /home/visnudeva/Code/GITHUB/swirl-patched-barhold/sway/tree/workspace.c
+--- a/sway/tree/workspace.c
++++ b/sway/tree/workspace.c
+@@ -308,6 +308,10 @@
+ 	scene_node_disown_children(workspace->layers.fullscreen);
+ 	scene_node_disown_children(workspace->jump.text_tree);
+ 	scene_node_disown_children(workspace->jump.name_tree);
++	if (workspace->jump.backdrop) {
++		wlr_scene_node_destroy(&workspace->jump.backdrop->node);
++		workspace->jump.backdrop = NULL;
++	}
+ 	wlr_scene_node_destroy(&workspace->layers.tiling->node);
+ 	wlr_scene_node_destroy(&workspace->layers.fullscreen->node);
+ 	wlr_scene_node_destroy(&workspace->jump.text_tree->node);
+@@ -1301,6 +1305,10 @@
+ 	if (index != -1) {
+ 		list_del(output->workspaces, index);
+ 	}
++	if (workspace->jump.backdrop) {
++		wlr_scene_node_destroy(&workspace->jump.backdrop->node);
++		workspace->jump.backdrop = NULL;
++	}
+ 	workspace->output = NULL;
+ 
+ 	node_set_dirty(&workspace->node);

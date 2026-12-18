@@ -211,7 +211,155 @@
  	for (int i = 0; i < output->current.workspaces->length; i++) {
 --- a/sway/tree/layout.c
 +++ b/sway/tree/layout.c
-@@ -438,7 +438,22 @@
+@@ -205,25 +205,37 @@
+ 
+ static void organize_jump_windows_apply_scale(struct sway_workspace *workspace);
+ 
+-void layout_overview_recompute_scale(struct sway_workspace *workspace) {
++static int overview_window_count(const struct sway_workspace *workspace) {
++	int count = 0;
++	if (!workspace->tiling) {
++		return 0;
++	}
++	for (int i = 0; i < workspace->tiling->length; ++i) {
++		const struct sway_container *con = workspace->tiling->items[i];
++		int kids = con->pending.children ? con->pending.children->length : 0;
++		count += kids > 0 ? kids : 1;
++	}
++	return count;
++}
++
++/* Content scale one stripe would use on its own. False when this mode has
++ * no tiling fit (jump overview, or an empty desktop). */
++static bool overview_stripe_content_scale(struct sway_workspace *workspace, double *scale_out) {
+ 	enum sway_layout_overview mode = layout_overview_mode(workspace);
+ 	if (workspace->tiling->length == 0 && mode == OVERVIEW_TILING) {
+-		return;
++		return false;
+ 	}
+ 	if (workspace->floating->length == 0 && mode == OVERVIEW_FLOATING) {
+-		return;
++		return false;
+ 	}
+ 	if ((mode == OVERVIEW_ALL || mode == OVERVIEW_JUMP) &&
+ 		workspace->tiling->length == 0 && workspace->floating->length == 0) {
+-		return;
++		return false;
+ 	}
+-	const int gaps = workspace->gaps_inner;
+ 	if (mode == OVERVIEW_JUMP) {
+-		organize_jump_windows(workspace);
+-		overview_jump_recompute_scale(workspace);
+-		organize_jump_windows_apply_scale(workspace);
+-		return;
++		return false;
+ 	}
++	const int gaps = workspace->gaps_inner;
+ 	double fw, fh;
+ 	double ww, wh;
+ 	if (workspace->split.split == WORKSPACE_SPLIT_NONE) {
+@@ -274,7 +286,14 @@
+ 	if (maxh < fh) {
+ 		maxh = fh;
+ 	}
+-	double scale = fmin(fmin(ww / maxw, wh / maxh), 1.0);
++	if (ww <= 0.0 || wh <= 0.0 || maxw <= 0.0 || maxh <= 0.0) {
++		return false;
++	}
++	*scale_out = fmin(fmin(ww / maxw, wh / maxh), 1.0);
++	return true;
++}
++
++static void overview_set_content_scale(struct sway_workspace *workspace, double scale) {
+ 	if (layout_scale_get(workspace) != scale) {
+ 		workspace->scale = scale;
+ 		node_set_dirty(&workspace->node);
+@@ -282,6 +301,84 @@
+ 	}
+ }
+ 
++/* Every stripe uses the zoom of the stripe with the most windows, so a
++ * one-window desktop matches the window size of a three-window desktop. */
++static void overview_apply_shared_stripe_scale(struct sway_output *output) {
++	int most = 0;
++	for (int i = 0; i < output->workspaces->length; ++i) {
++		struct sway_workspace *ws = output->workspaces->items[i];
++		if (!ws || layout_overview_mode(ws) == OVERVIEW_DISABLED) {
++			continue;
++		}
++		int count = overview_window_count(ws);
++		if (count > most) {
++			most = count;
++		}
++	}
++	if (most == 0) {
++		return;
++	}
++	double shared = 1.0;
++	bool found = false;
++	for (int i = 0; i < output->workspaces->length; ++i) {
++		struct sway_workspace *ws = output->workspaces->items[i];
++		double scale;
++		if (!ws || layout_overview_mode(ws) == OVERVIEW_DISABLED ||
++				overview_window_count(ws) != most ||
++				!overview_stripe_content_scale(ws, &scale)) {
++			continue;
++		}
++		if (!found || scale < shared) {
++			shared = scale;
++			found = true;
++		}
++	}
++	if (!found) {
++		return;
++	}
++	for (int i = 0; i < output->workspaces->length; ++i) {
++		struct sway_workspace *ws = output->workspaces->items[i];
++		enum sway_layout_overview mode;
++		if (!ws) {
++			continue;
++		}
++		mode = layout_overview_mode(ws);
++		if (mode == OVERVIEW_DISABLED || mode == OVERVIEW_JUMP) {
++			continue;
++		}
++		overview_set_content_scale(ws, shared);
++	}
++}
++
++void layout_overview_recompute_scale(struct sway_workspace *workspace) {
++	enum sway_layout_overview mode = layout_overview_mode(workspace);
++	if (layout_overview_workspaces_enabled() && workspace->output &&
++			mode != OVERVIEW_JUMP) {
++		overview_apply_shared_stripe_scale(workspace->output);
++		return;
++	}
++	if (workspace->tiling->length == 0 && mode == OVERVIEW_TILING) {
++		return;
++	}
++	if (workspace->floating->length == 0 && mode == OVERVIEW_FLOATING) {
++		return;
++	}
++	if ((mode == OVERVIEW_ALL || mode == OVERVIEW_JUMP) &&
++		workspace->tiling->length == 0 && workspace->floating->length == 0) {
++		return;
++	}
++	if (mode == OVERVIEW_JUMP) {
++		organize_jump_windows(workspace);
++		overview_jump_recompute_scale(workspace);
++		organize_jump_windows_apply_scale(workspace);
++		return;
++	}
++	double scale;
++	if (overview_stripe_content_scale(workspace, &scale)) {
++		overview_set_content_scale(workspace, scale);
++	}
++}
++
+ static void overview_push_container_position(struct sway_container *container, void *data) {
+ 	container->overview.x = container->pending.x;
+ 	container->overview.y = container->pending.y;
+@@ -438,7 +535,22 @@
  	wlr_scene_node_set_enabled(&ws->jump.name_tree->node, true);
  }
  
@@ -235,7 +383,7 @@
  	/* Stack workspaces as equal-height horizontal stripes (stable hit targets). */
  	const struct wlr_box *usable_area = &output->usable_area;
  	const double left = usable_area->x;
-@@ -478,11 +493,45 @@
+@@ -478,11 +590,45 @@
  		wlr_scene_node_reparent(&child->jump.text_tree->node, output->layers.shell_overlay);
  		wlr_scene_node_reparent(&child->jump.name_tree->node, output->layers.shell_overlay);
  		child->layout.fullscreen = child->fullscreen;
@@ -286,7 +434,7 @@
  		child->layers.tiling->node.info.workspace = child;
  		node_set_dirty(&child->node);
  		if (child->fullscreen) {
-@@ -505,7 +554,51 @@
+@@ -505,7 +651,51 @@
  	}
  	for (int i = 0; i < root->outputs->length; i++) {
  		struct sway_output *output = root->outputs->items[i];
@@ -339,7 +487,7 @@
  	}
  }
  
-@@ -526,7 +619,7 @@
+@@ -526,7 +716,7 @@
  					layout_overview_set(ws, OVERVIEW_ALL);
  				}
  			}
@@ -348,7 +496,7 @@
  		} else {
  			/* Clear overview on every workspace we may have armed above —
  			 * not only output->current.workspaces (stuck OVERVIEW_ALL made
-@@ -537,11 +630,31 @@
+@@ -537,11 +727,31 @@
  					layout_overview_set(ws, OVERVIEW_DISABLED);
  				}
  			}
