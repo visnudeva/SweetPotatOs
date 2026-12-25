@@ -1,0 +1,49 @@
+diff --git a/sway/desktop/transaction.c b/sway/desktop/transaction.c
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -988,8 +988,8 @@
+ 	double border_left = con->current.border_left ? border_width : 0;
+ 	wlr_scene_decoration_set_size(con->decoration.full, width, height);
+ 	wlr_scene_decoration_set_border_width(con->decoration.full, border_width);
+-	wlr_scene_decoration_set_border_radius(con->decoration.full, con->view->using_csd ?
+-		0.0 : con->pending.decoration.border_radius * scale);
++	wlr_scene_decoration_set_border_radius(con->decoration.full,
++		con->pending.decoration.border_radius * scale);
+ 	double shadow_offset[2] = {
+ 		con->pending.decoration.shadow_offset_x,
+ 		con->pending.decoration.shadow_offset_y
+diff --git a/sway/tree/scene.c b/sway/tree/scene.c
+--- a/sway/tree/scene.c
++++ b/sway/tree/scene.c
+@@ -147,6 +147,5 @@ static bool scene_view_data(struct wlr_surface *surface, struct wlr_scene_view_data *data) {
+ 		view_get_animation_scales(view, &data->wscale, &data->hscale);
+ 		if (view->container && !container_is_fullscreen_or_child(view->container) &&
+-			view->container->pending.fullscreen_layout == FULLSCREEN_DISABLED &&
+-			!view->using_csd) {
++			view->container->pending.fullscreen_layout == FULLSCREEN_DISABLED) {
+ 			if (!view->container->decoration.full->title_bar) {
+ 				data->radius_top = view->container->decoration.full->border_radius;
+diff --git a/sway/tree/view.c b/sway/tree/view.c
+--- a/sway/tree/view.c
++++ b/sway/tree/view.c
+@@ -1207,6 +1207,9 @@ void view_center_and_clip_surface(struct sway_view *view) {
+ 		double x = fmax(0, 0.5 * (con->current.content_width - view->geometry.width));
+ 		double y = fmax(0, 0.5 * (con->current.content_height - view->geometry.height));
+-		clip_to_geometry = !view->using_csd;
++		/* Clip CSD to the window geometry too. Corner radius is applied to the
++		 * clipped buffer, so an unclipped shadow margin would stay square. */
++		clip_to_geometry = con->pending.fullscreen_mode != FULLSCREEN_NONE ?
++			!view->using_csd : true;
+ 
+ 		wlr_scene_node_set_position(&view->content_tree->node, x, y);
+ 	} else {
+@@ -1674,7 +1678,8 @@ static void clip_view(struct sway_view *view) {
+ 		bool clip_to_geometry = true;
+ 
+ 		if (container_is_floating(view->container)) {
+-			clip_to_geometry = !view->using_csd;
++			/* Same geometry clip as server-side windows, so radius meets the frame. */
++			clip_to_geometry = true;
+ 		}
+ 		if (clip_to_geometry) {
+ 			struct wlr_box clip = {

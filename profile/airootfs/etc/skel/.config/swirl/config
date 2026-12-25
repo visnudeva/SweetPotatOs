@@ -316,7 +316,7 @@ default_floating_border pixel 2
 # Default matches frames on (missing ~/.config/sweetpotatos/frame). frame.sh
 # switches to smart when frames are off so a lone flush window loses edge borders.
 hide_edge_borders none
-# Server-drawn borders only. Shadows stay off. GTK title bars are left square.
+# Server-drawn borders only. Shadows stay off. Window corners use this radius.
 default_decoration border_radius 8
 # Default matches frames on; frame.sh clears these when frames are off.
 gaps inner 8

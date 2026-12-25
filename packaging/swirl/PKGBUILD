@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=95
+pkgrel=96
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -98,7 +98,8 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'wmenu-desc-accent.patch'
         'workspace-no-wrap.patch'
         'workspace-switch-bar-overview.patch'
-        'overview-window-fit.patch')
+        'overview-window-fit.patch'
+        'csd-corner-radius.patch')
 sha256sums=('SKIP'
             '6ffeac6519d077e08cd2f50051fa5a1478ca0ccbd4be4e28be41a8d0ebded806'
             '7f240d2e4a711dd3d4bb390bf90495edea0d15fd9bbf5f10a828338107d9ad1c'
@@ -131,7 +132,8 @@ sha256sums=('SKIP'
             '144cef484834c2b7930d8a3e5076adf1fbf77670abfd447f42eb4d1191ae2b32'
             'ecac129c493f7d83212b0f504f9d16de22d11c60763cf57f7a2d894956aeaf3f'
             '0448346449dad0de2d04e0728b81988388c25c48397386d4408b0029f6a389e2'
-            'd54a15890b5aca2e1bbf855511f9f8cd7a486a478bd4bd9d092b058ef8996339')
+            'd54a15890b5aca2e1bbf855511f9f8cd7a486a478bd4bd9d092b058ef8996339'
+            '18b6746f5b592e12c81d29a39f74926c842c5f4afe79d517d92803b01b39d9aa')
 
 pkgver() {
   cd "${srcdir}/swirl"
@@ -196,6 +198,8 @@ prepare() {
   git apply "${srcdir}/workspace-switch-bar-overview.patch"
   # Stripes share one zoom and fill the free space. The clip keeps each border.
   git apply "${srcdir}/overview-window-fit.patch"
+  # Client-side title bars get the same corner radius as server-drawn frames.
+  git apply "${srcdir}/csd-corner-radius.patch"
 
   # App / Wi-Fi / wallpaper menu selection corners match window frames.
   cd "${srcdir}/wmenu"

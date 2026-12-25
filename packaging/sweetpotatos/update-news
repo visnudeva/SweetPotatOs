@@ -1,3 +1,6 @@
+@2026.10.3-393
+What changed: Hub Look adds Reload shell. Hover a button on Controls, Look, or Resources to see what it does. LocalSend and other windows with their own title bars use the same rounded corners as the rest of the desktop. sudo sweetpotatos-update, then reopen Hub. Log out and back in for the rounded corners.
+
 @2026.10.3-392
 What changed: Channel app refresh: Brave Origin 1.101.68, Shelly 3.4.4, LocalSend 1.19.1, yay 13.1.1. sudo sweetpotatos-update
 

@@ -141,6 +141,24 @@ exec sh -c '\''sleep 5; sweetpotatos-calamares'\''\
   inject_calamares_tile "${f}"
 }
 
+restore_live_keyboard() {
+  local cfg="${HOME_DIR}/.config/swirl/config"
+  local xorg="/etc/X11/xorg.conf.d/00-keyboard.conf"
+  local layout variant
+  [[ -f "${cfg}" && -f "${xorg}" ]] || return 0
+  layout="$(sed -n 's/.*Option[[:space:]]*"XkbLayout"[[:space:]]*"\([^"]*\)".*/\1/p' "${xorg}" | head -1)"
+  variant="$(sed -n 's/.*Option[[:space:]]*"XkbVariant"[[:space:]]*"\([^"]*\)".*/\1/p' "${xorg}" | head -1)"
+  [[ -n "${layout}" ]] || return 0
+  sed -i "s|^[[:space:]]*xkb_layout[[:space:]]\".*\"|    xkb_layout \"${layout}\"|" "${cfg}"
+  if [[ -n "${variant}" ]]; then
+    if grep -q '^[[:space:]]*xkb_variant' "${cfg}"; then
+      sed -i "s|^[[:space:]]*xkb_variant[[:space:]].*|    xkb_variant \"${variant}\"|" "${cfg}"
+    else
+      sed -i "/xkb_layout /a\\    xkb_variant \"${variant}\"" "${cfg}"
+    fi
+  fi
+}
+
 sync_common_into() {
   local dest="$1"
   mkdir -p \
@@ -295,6 +313,12 @@ if [[ "${SYNC_LIVE}" -eq 1 ]]; then
     > "${HOME_DIR}/.config/environment.d/90-sweetpotato-csd.conf"
   [[ -f "${SP}/sweetlock.png" ]] && \
     cp -f "${SP}/sweetlock.png" "${HOME_DIR}/.local/share/backgrounds/sweetlock.png"
+  # Shipped config is US QWERTY and the default SweetPotato palette.
+  # Put the install keyboard and the saved theme back before any reload.
+  restore_live_keyboard
+  if [[ -x "${HOME_DIR}/.config/swirl/scripts/theme.sh" ]]; then
+    "${HOME_DIR}/.config/swirl/scripts/theme.sh" apply --quiet || true
+  fi
 fi
 
 # Skel (no calamares autostart; strip any leftover calamares float rule)

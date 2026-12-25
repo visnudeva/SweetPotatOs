@@ -60,6 +60,7 @@ def make_icon_toggle(
     handler: Callable | None = None,
     *,
     center: bool = False,
+    tooltip: str | None = None,
 ) -> Gtk.ToggleButton:
     """Icon + label toggle; accent fill when on (power-rail layout)."""
     btn = Gtk.ToggleButton()
@@ -69,6 +70,8 @@ def make_icon_toggle(
     btn.set_halign(Gtk.Align.FILL)
     btn.set_hexpand(True)
     btn.add(_icon_label_row(icon, label, center=center))
+    if tooltip:
+        btn.set_tooltip_text(tooltip)
     if handler is not None:
         btn.connect("notify::active", handler)
     return btn
@@ -81,6 +84,7 @@ def make_icon_button(
     *,
     css_class: str | None = None,
     center: bool = False,
+    tooltip: str | None = None,
 ) -> Gtk.Button:
     """Icon + label action button (Look / Resources rows)."""
     btn = Gtk.Button()
@@ -91,6 +95,8 @@ def make_icon_button(
     btn.set_halign(Gtk.Align.FILL)
     btn.set_hexpand(True)
     btn.add(_icon_label_row(icon, label, center=center))
+    if tooltip:
+        btn.set_tooltip_text(tooltip)
     if handler is not None:
         btn.connect("clicked", handler)
     return btn
@@ -212,6 +218,15 @@ def panel_css(
               border-radius: {r}px;
             }}
             label {{ color: #{p['fg']}; }}
+            tooltip {{
+              background-color: #{p['raised']};
+              border: 1px solid #{p['accent']};
+              border-radius: {r}px;
+            }}
+            tooltip label {{
+              color: #{p['fg']};
+              padding: 4px 6px;
+            }}
             /* Type scale: title 13pt, row 10pt, hint 8.5pt. */
             #title {{
               color: #{p['fg']};

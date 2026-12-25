@@ -134,6 +134,7 @@ class ThemerPanel(Gtk.Box):
         self.mode_sw.set_valign(Gtk.Align.CENTER)
         # Mode selector (not on/off) — keep accent fill in both positions.
         self.mode_sw.get_style_context().add_class("spo-mode")
+        self.mode_sw.set_tooltip_text("Switch between the dark and light presets.")
         light_lbl = Gtk.Label(label="Light")
         light_lbl.set_xalign(0)
         self._setting_mode = True
@@ -141,6 +142,7 @@ class ThemerPanel(Gtk.Box):
         self.mode_sw.set_active(start == "light")
         self._setting_mode = False
         dark_hit = Gtk.EventBox()
+        dark_hit.set_tooltip_text("Use the dark color presets.")
         dark_hit.add(dark_lbl)
         dark_hit.set_above_child(True)
         dark_hit.connect(
@@ -148,6 +150,7 @@ class ThemerPanel(Gtk.Box):
             lambda *_: (self._set_mode(False) or True),
         )
         light_hit = Gtk.EventBox()
+        light_hit.set_tooltip_text("Use the light color presets.")
         light_hit.add(light_lbl)
         light_hit.set_above_child(True)
         light_hit.connect(
@@ -162,9 +165,11 @@ class ThemerPanel(Gtk.Box):
             modes.set_hexpand(True)
             apply = Gtk.Button.new_with_label("Apply")
             apply.set_size_request(72, -1)
+            apply.set_tooltip_text("Save the chosen colors to the desktop.")
             apply.connect("clicked", lambda *_args: self.apply())
             reset = Gtk.Button.new_with_label("Reset")
             reset.set_size_request(72, -1)
+            reset.set_tooltip_text("Put the accent and highlight back to the preset colors.")
             reset.connect("clicked", self._on_reset)
             modes.pack_end(reset, False, False, 0)
             modes.pack_end(apply, False, False, 0)
@@ -208,6 +213,9 @@ class ThemerPanel(Gtk.Box):
         scale.set_hexpand(True)
         scale.set_size_request(-1, 28)
         scale.connect("value-changed", self._on_value)
+        scale.set_tooltip_text(
+            "Shift the accent color." if title == "Accent" else "Shift the highlight color."
+        )
         swatch = self._dot(18 if self._compact else 22)
         swatch.set_valign(Gtk.Align.CENTER)
         row.pack_start(scale, True, True, 0)
@@ -272,6 +280,7 @@ class ThemerPanel(Gtk.Box):
                 continue
             radio = Gtk.RadioButton.new_with_label_from_widget(group, row["name"])
             group = radio
+            radio.set_tooltip_text(f"Use the {row['name']} colors.")
             radio.connect("toggled", self._on_preset, row["id"])
             line = Gtk.Box(spacing=6 if self._compact else 8)
             accent = self._dot(14 if self._compact else 16)

@@ -321,6 +321,15 @@ def auto_update_mode() -> str:
     return "weekly"
 
 
+def reload_shell(*_args):
+    """Reload Swirl config and scripts, same as Mod+Shift+c."""
+    subprocess.Popen(
+        ["swaymsg", "reload"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 def open_website(*_args):
     subprocess.Popen(
         ["xdg-open", SITE_URL],
@@ -583,14 +592,14 @@ class Settings(Gtk.Window):
 
         return handler
 
-    def _icon_toggle_card_row(self, card, title, icon, handler):
+    def _icon_toggle_card_row(self, card, title, icon, handler, tooltip=None):
         """Full-row icon+label toggle (accent when on) — no separate On/Off chip."""
         if getattr(card, "_spo_rows", 0) > 0:
             sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
             sep.get_style_context().add_class("spo-row-sep")
             card.pack_start(sep, False, False, 0)
         card._spo_rows = getattr(card, "_spo_rows", 0) + 1  # noqa: SLF001
-        btn = spo_ui.make_icon_toggle(title, icon, handler)
+        btn = spo_ui.make_icon_toggle(title, icon, handler, tooltip=tooltip)
         card.pack_start(btn, False, False, 0)
         return btn
 
@@ -621,12 +630,33 @@ class Settings(Gtk.Window):
         walls = self._card(inner)
         walls.set_orientation(Gtk.Orientation.HORIZONTAL)
         walls.set_spacing(6)
-        for label, icon, handler in (
-            ("Laniakea", "\uf005", self._close_after(lambda *_: spawn("laniakea"))),
-            ("Waypaper", "\uf03e", self._close_after(open_wallpaper)),
+        for label, icon, handler, tip in (
+            (
+                "Laniakea",
+                "\uf005",
+                self._close_after(lambda *_: spawn("laniakea")),
+                "Open Laniakea and draw a wallpaper.",
+            ),
+            (
+                "Waypaper",
+                "\uf03e",
+                self._close_after(open_wallpaper),
+                "Choose the desktop wallpaper.",
+            ),
         ):
-            btn = spo_ui.make_icon_button(label, icon, handler, center=True)
+            btn = spo_ui.make_icon_button(
+                label, icon, handler, center=True, tooltip=tip
+            )
             walls.pack_start(btn, True, True, 0)
+
+        shell = self._card(inner)
+        self._icon_action_card_row(
+            shell,
+            "Reload shell",
+            "\uf021",
+            reload_shell,
+            tooltip="Reload Swirl so config and theme changes take effect. Same as Mod+Shift+c.",
+        )
         return box
 
     def _level_row(self, parent, title, scale, trailing=None):
@@ -654,9 +684,18 @@ class Settings(Gtk.Window):
         tiles.set_orientation(Gtk.Orientation.HORIZONTAL)
         tiles.set_spacing(6)
         tiles.set_homogeneous(True)
-        self.sw_wifi = spo_ui.make_icon_toggle("Wi-Fi", "\uf1eb", self._on_wifi, center=True)
-        self.sw_bt = spo_ui.make_icon_toggle("Bluetooth", "\uf293", self._on_bluetooth, center=True)
-        self.sw_caffeine = spo_ui.make_icon_toggle("Caffeine", "\uf0f4", self._on_caffeine, center=True)
+        self.sw_wifi = spo_ui.make_icon_toggle(
+            "Wi-Fi", "\uf1eb", self._on_wifi, center=True,
+            tooltip="Turn the wireless radio on or off.",
+        )
+        self.sw_bt = spo_ui.make_icon_toggle(
+            "Bluetooth", "\uf293", self._on_bluetooth, center=True,
+            tooltip="Turn Bluetooth on or off.",
+        )
+        self.sw_caffeine = spo_ui.make_icon_toggle(
+            "Caffeine", "\uf0f4", self._on_caffeine, center=True,
+            tooltip="Keep the screen awake. Idle lock and sleep stay off while this is on.",
+        )
         for btn in (self.sw_wifi, self.sw_bt, self.sw_caffeine):
             btn.set_hexpand(True)
             btn.set_halign(Gtk.Align.FILL)
@@ -672,8 +711,10 @@ class Settings(Gtk.Window):
         self._vol_scale.set_value_pos(Gtk.PositionType.RIGHT)
         self._vol_scale.set_size_request(-1, 28)
         self._vol_scale.connect("value-changed", self._on_volume)
+        self._vol_scale.set_tooltip_text("Set the speaker volume.")
         self._vol_mute = Gtk.ToggleButton.new_with_label("Mute")
         self._vol_mute.get_style_context().add_class("spo-mute")
+        self._vol_mute.set_tooltip_text("Mute or unmute the speakers.")
         self._vol_mute.connect("toggled", self._on_volume_mute)
         self._level_row(levels, "Volume", self._vol_scale, trailing=self._vol_mute)
 
@@ -682,24 +723,30 @@ class Settings(Gtk.Window):
         self._bright_scale.set_value_pos(Gtk.PositionType.RIGHT)
         self._bright_scale.set_size_request(-1, 28)
         self._bright_scale.connect("value-changed", self._on_brightness)
+        self._bright_scale.set_tooltip_text("Set the screen brightness.")
         self._bright_row = self._level_row(levels, "Brightness", self._bright_scale)
 
         desk = self._card(sheet)
         self.sw_frames = self._icon_toggle_card_row(
-            desk, "Corners and gaps", "\uf2d2", self._on_frames
+            desk, "Corners and gaps", "\uf2d2", self._on_frames,
+            tooltip="Round the window corners and keep a gap around windows.",
         )
         self.sw_hot = self._icon_toggle_card_row(
-            desk, "Overview hot corner", "\uf00a", self._on_hot_corner
+            desk, "Overview hot corner", "\uf00a", self._on_hot_corner,
+            tooltip="Move the pointer to the top-left corner to open the overview.",
         )
         if wall_lab_available():
             self.sw_wall = self._icon_toggle_card_row(
-                desk, "Wall (2D grid + zoom)", "\uf009", self._on_wall_mode
+                desk, "Wall (2D grid + zoom)", "\uf009", self._on_wall_mode,
+                tooltip="Show workspaces as a 2D grid you can zoom.",
             )
         self.sw_smart = self._icon_toggle_card_row(
-            desk, "Smart Brightness", "\uf185", self._on_smart
+            desk, "Smart Brightness", "\uf185", self._on_smart,
+            tooltip="Fullscreen video raises the backlight to maximum,\nthen your level returns when the video ends.",
         )
         self.sw_hub_btn = self._icon_toggle_card_row(
-            desk, "Hub button on topbar", "\uf0c9", self._on_hub_button
+            desk, "Hub button on topbar", "\uf0c9", self._on_hub_button,
+            tooltip="Show or hide the Hub button on the top bar.",
         )
         return box
 
@@ -733,7 +780,8 @@ class Settings(Gtk.Window):
         box, sheet = self._scrolled_sheet()
         maint = self._card(sheet)
         self._icon_action_card_row(
-            maint, "Install software (Shelly)", "\uf1b2", self._close_after(open_shelly)
+            maint, "Install software (Shelly)", "\uf1b2", self._close_after(open_shelly),
+            tooltip="Open Shelly to install or remove software.",
         )
         self._icon_action_card_row(
             maint,
@@ -741,6 +789,7 @@ class Settings(Gtk.Window):
             "\uf021",
             self._close_after(open_updates),
             css_class="spo-update",
+            tooltip="Run the SweetPotatOs update in a terminal.",
         )
         self._icon_action_card_row(
             maint,
@@ -784,6 +833,11 @@ class Settings(Gtk.Window):
                 child.set_hexpand(True)
             btn.get_style_context().add_class("spo-seg")
             btn.connect("toggled", self._on_auto_update, key)
+            btn.set_tooltip_text({
+                "daily": "Check for updates every day.",
+                "weekly": "Check for updates once a week.",
+                "off": "Turn off background updates.",
+            }[key])
             auto.pack_start(btn, True, True, 0)
             self._auto_btns[key] = btn
         # The first radio lights up as soon as it exists. Mark the saved
@@ -818,7 +872,8 @@ class Settings(Gtk.Window):
             tooltip="Sweetpotatos CLI bittorrent client.",
         )
         self._icon_action_card_row(
-            proj, "Website", "\uf0ac", self._close_after(open_website)
+            proj, "Website", "\uf0ac", self._close_after(open_website),
+            tooltip="Open the SweetPotatOs website.",
         )
         return box
 
