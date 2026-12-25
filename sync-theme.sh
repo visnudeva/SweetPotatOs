@@ -308,6 +308,8 @@ fi
 if [[ "${SYNC_LIVE}" -eq 1 ]]; then
   sync_common_into "${HOME_DIR}"
   cp -f "${SP}/swirl/config" "${HOME_DIR}/.config/swirl/config"
+  # Installed SweetPotatOs restores the Waypaper choice on login and reload.
+  inject_iso_display "${HOME_DIR}/.config/swirl/config"
   rm -rf "${HOME_DIR}/.config/sway"
   sed "s|%HOME%|${HOME_DIR}|g" "${SP}/environment.d/90-sweetpotato-csd.conf" \
     > "${HOME_DIR}/.config/environment.d/90-sweetpotato-csd.conf"

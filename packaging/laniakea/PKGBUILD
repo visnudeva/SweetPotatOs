@@ -1,6 +1,6 @@
 # Maintainer: visnudeva
 pkgname=laniakea
-pkgver=0.2.17.r37.g442601a
+pkgver=0.2.17.r38.gd95c25d
 pkgrel=1
 pkgdesc='Generative flow-field wallpaper for Swirl (native Cairo preview)'
 arch=('any')

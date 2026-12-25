@@ -1,3 +1,6 @@
+@2026.10.3-394
+What changed: Laniakea keeps drawing in the window at 50% and 100%. Applying a theme changes the colors and keeps the wallpaper you chose. sudo sweetpotatos-update, then fully quit and reopen Laniakea.
+
 @2026.10.3-393
 What changed: Hub Look adds Reload shell. Hover a button on Controls, Look, or Resources to see what it does. LocalSend and other windows with their own title bars use the same rounded corners as the rest of the desktop. sudo sweetpotatos-update, then reopen Hub. Log out and back in for the rounded corners.
 
