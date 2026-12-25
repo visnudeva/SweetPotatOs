@@ -53,6 +53,12 @@ assert "grep -q 'Holding the Arch update' '${UPD}'" \
   "a library mismatch holds the Arch upgrade"
 assert "grep -q 'Do you want to update those as well' '${UPD}'" \
   "prompts before Arch, AUR, and Flatpak updates"
+assert "grep -q 'Remove these orphan packages' '${UPD}'" \
+  "prompts before removing orphan packages"
+assert "grep -q 'Remove old packages from the pacman cache' '${UPD}'" \
+  "prompts before cleaning the pacman cache"
+assert "grep -q 'offer_arch_clean' '${UPD}'" \
+  "an interactive update offers Arch leftover cleanup"
 assert "grep -q 'yay -Sua' '${UPD}'" "can upgrade AUR packages with yay"
 assert "grep -q 'flatpak update' '${UPD}'" "can upgrade installed Flatpaks"
 assert "grep -q 'command -v flatpak' '${UPD}'" "skips Flatpak when it is not installed"

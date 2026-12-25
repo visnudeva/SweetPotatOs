@@ -3,6 +3,8 @@
 # new on the channel, then refresh shipped config.
 # After SPO packages, may offer Arch (pacman -Syu), AUR (yay -Sua), and
 # installed Flatpaks in one y/N prompt. Flatpak is skipped when absent.
+# An interactive run then asks y/N before removing orphans, old package
+# cache, unused Flatpak runtimes, and the AUR build cache.
 set -euo pipefail
 
 REPO_NAME=sweetpotatos
@@ -109,7 +111,7 @@ if [[ -n "${2:-}" ]]; then
   exit 2
 fi
 
-if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" != 1 && "${SWEETPOTATOS_UPDATE_MATCH_ONLY:-}" != 1 ]]; then
+if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" != 1 && "${SWEETPOTATOS_UPDATE_MATCH_ONLY:-}" != 1 && "${SWEETPOTATOS_UPDATE_CLEAN_ONLY:-}" != 1 ]]; then
   exec sudo -- "$0" "$@"
 fi
 
@@ -240,6 +242,194 @@ arch_upgrade_matches_session() {
 if [[ "${SWEETPOTATOS_UPDATE_MATCH_ONLY:-}" == 1 ]]; then
   arch_upgrade_matches_session
   exit $?
+fi
+
+# Desktop user for yay, per-user Flatpaks, and the AUR build cache.
+# pkexec sets PKEXEC_UID, not SUDO_USER. The weekly timer is a system
+# service, so also accept a logged-in user or the first normal account
+# when nobody is sitting at the machine.
+desktop_user() {
+  local user="${SUDO_USER:-}"
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    if [[ -n "${PKEXEC_UID:-}" ]]; then
+      user="$(getent passwd "${PKEXEC_UID}" | cut -d: -f1 || true)"
+    fi
+  fi
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    user="$(logname 2>/dev/null || true)"
+  fi
+  if [[ -z "${user}" || "${user}" == root ]] && command -v loginctl >/dev/null 2>&1; then
+    user="$(loginctl list-users --no-legend 2>/dev/null | awk '$1 >= 1000 && $2 != "liveuser" {print $2; exit}')"
+  fi
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    user="$(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 && $1 != "nobody" && $1 != "liveuser" {print $1; exit}')"
+  fi
+  if [[ -z "${user}" || "${user}" == root ]]; then
+    return 1
+  fi
+  printf '%s\n' "${user}"
+}
+
+# Consume one y/N answer. Interactive runs read the terminal. Tests can
+# supply SWEETPOTATOS_UPDATE_CLEAN_ANSWERS, one line per prompt.
+ask_clean() {
+  local prompt="$1" reply=""
+  if [[ -n "${SWEETPOTATOS_UPDATE_CLEAN_ANSWERS+x}" ]]; then
+    reply="${SWEETPOTATOS_UPDATE_CLEAN_ANSWERS%%$'\n'*}"
+    if [[ "${SWEETPOTATOS_UPDATE_CLEAN_ANSWERS}" == *$'\n'* ]]; then
+      SWEETPOTATOS_UPDATE_CLEAN_ANSWERS="${SWEETPOTATOS_UPDATE_CLEAN_ANSWERS#*$'\n'}"
+    else
+      SWEETPOTATOS_UPDATE_CLEAN_ANSWERS=""
+    fi
+  elif [[ -r /dev/tty ]]; then
+    printf '%s [y/N] ' "${prompt}" >/dev/tty
+    IFS= read -r reply </dev/tty || true
+  else
+    return 1
+  fi
+  case "${reply}" in
+    y|Y|yes|Yes|YES) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+paccache_dry_summary() {
+  command -v paccache >/dev/null 2>&1 || return 1
+  paccache "$@" --nocolor 2>/dev/null \
+    | sed -n 's/.*finished dry run: \([0-9][0-9]*\) candidates (disk space saved: \(.*\))/\1 \2/p'
+}
+
+human_kb() {
+  local kb="$1"
+  if [[ "${kb}" -ge 1048576 ]]; then
+    awk -v kb="${kb}" 'BEGIN { printf "%.1f GiB\n", kb / 1048576 }'
+  elif [[ "${kb}" -ge 1024 ]]; then
+    awk -v kb="${kb}" 'BEGIN { printf "%.1f MiB\n", kb / 1024 }'
+  else
+    printf '%s KiB\n' "${kb}"
+  fi
+}
+
+# Interactive leftover cleanup. The weekly timer has no terminal and must
+# not delete packages or caches on its own.
+offer_arch_clean() {
+  local orphans orphan_count cache_line cache_n cache_saved
+  local unused_line unused_n unused_saved
+  local desk_user="" desk_home="" yay_kb=0 yay_cache=""
+  local unused_flatpaks="" found=0
+  local -a orphan_pkgs=()
+
+  if [[ "${SWEETPOTATOS_UPDATE_UNATTENDED:-}" == 1 ]]; then
+    return 0
+  fi
+  if [[ -z "${SWEETPOTATOS_UPDATE_CLEAN_ANSWERS+x}" && ! -r /dev/tty ]]; then
+    return 0
+  fi
+
+  echo "[*] Checking Arch leftovers that can be cleaned…"
+
+  orphans="$(pacman -Qdt 2>/dev/null || true)"
+  orphans="$(printf '%s\n' "${orphans}" | sed '/^$/d')"
+  if [[ -n "${orphans}" ]]; then
+    found=1
+    orphan_count="$(printf '%s\n' "${orphans}" | grep -c . || true)"
+    echo "    Orphan packages (${orphan_count}):"
+    printf '%s\n' "${orphans}" | sed 's/^/      /'
+    if ask_clean "    Remove these orphan packages?"; then
+      echo "[*] Removing orphan packages…"
+      # Names only. pacman -Rns also drops unused dependencies of those orphans.
+      mapfile -t orphan_pkgs < <(pacman -Qdtq 2>/dev/null || true)
+      if ((${#orphan_pkgs[@]} > 0)); then
+        pacman -Rns --noconfirm "${orphan_pkgs[@]}" \
+          || echo "[!] Could not remove every orphan package." >&2
+      fi
+    else
+      echo "    Left orphan packages installed."
+    fi
+  fi
+
+  cache_line="$(paccache_dry_summary -dk3 || true)"
+  cache_n="${cache_line%% *}"
+  cache_saved="${cache_line#* }"
+  if [[ -n "${cache_line}" && "${cache_n}" != 0 && "${cache_n}" != "${cache_line}" ]]; then
+    found=1
+    echo "    Old package cache: ${cache_n} files, ${cache_saved} (keeps the last 3 of each)."
+    if ask_clean "    Remove old packages from the pacman cache?"; then
+      echo "[*] Cleaning the pacman cache…"
+      paccache -rk3 --nocolor \
+        || echo "[!] Could not clean the pacman cache." >&2
+    else
+      echo "    Left the old package cache in place."
+    fi
+  fi
+
+  unused_line="$(paccache_dry_summary -duk0 || true)"
+  unused_n="${unused_line%% *}"
+  unused_saved="${unused_line#* }"
+  if [[ -n "${unused_line}" && "${unused_n}" != 0 && "${unused_n}" != "${unused_line}" ]]; then
+    found=1
+    echo "    Cache of packages that are no longer installed: ${unused_n} files, ${unused_saved}."
+    if ask_clean "    Remove cached packages that are no longer installed?"; then
+      echo "[*] Removing cache of uninstalled packages…"
+      paccache -ruk0 --nocolor \
+        || echo "[!] Could not remove cache of uninstalled packages." >&2
+    else
+      echo "    Left cache of uninstalled packages in place."
+    fi
+  fi
+
+  if command -v flatpak >/dev/null 2>&1; then
+    unused_flatpaks="$(flatpak list --unused --columns=application 2>/dev/null || true)"
+    unused_flatpaks="$(printf '%s\n' "${unused_flatpaks}" | sed '/^$/d')"
+    if [[ -n "${unused_flatpaks}" ]]; then
+      found=1
+      echo "    Unused Flatpak runtimes:"
+      printf '%s\n' "${unused_flatpaks}" | sed 's/^/      /'
+      if ask_clean "    Remove unused Flatpak runtimes?"; then
+        echo "[*] Removing unused Flatpaks…"
+        flatpak uninstall --unused -y \
+          || echo "[!] Could not remove unused Flatpaks." >&2
+      else
+        echo "    Left unused Flatpaks installed."
+      fi
+    fi
+  fi
+
+  yay_cache="${SWEETPOTATOS_YAY_CACHE:-}"
+  if [[ -z "${yay_cache}" ]] && desk_user="$(desktop_user)"; then
+    desk_home="$(getent passwd "${desk_user}" | cut -d: -f6 || true)"
+    if [[ -n "${desk_home}" ]]; then
+      yay_cache="${desk_home}/.cache/yay"
+    fi
+  fi
+  if [[ -n "${yay_cache}" && -d "${yay_cache}" ]]; then
+    yay_kb="$(du -sk "${yay_cache}" 2>/dev/null | awk '{print $1}')"
+    yay_kb="${yay_kb:-0}"
+    if [[ "${yay_kb}" -ge 1024 ]]; then
+      found=1
+      if [[ -n "${desk_user}" ]]; then
+        echo "    AUR build cache for ${desk_user}: $(human_kb "${yay_kb}")."
+      else
+        echo "    AUR build cache: $(human_kb "${yay_kb}")."
+      fi
+      if ask_clean "    Clear the AUR build cache${desk_user:+ for ${desk_user}}?"; then
+        echo "[*] Clearing the AUR build cache…"
+        rm -rf "${yay_cache}" \
+          || echo "[!] Could not clear the AUR build cache." >&2
+      else
+        echo "    Left the AUR build cache in place."
+      fi
+    fi
+  fi
+
+  if [[ "${found}" -eq 0 ]]; then
+    echo "[*] Nothing leftover to clean."
+  fi
+}
+
+if [[ "${SWEETPOTATOS_UPDATE_CLEAN_ONLY:-}" == 1 ]]; then
+  offer_arch_clean
+  exit 0
 fi
 
 infer_channel() {
@@ -611,31 +801,6 @@ fi
 
 fi
 
-# Desktop user for yay and per-user Flatpaks. pkexec sets PKEXEC_UID, not SUDO_USER.
-# The weekly timer is a system service, so also accept a logged-in user or the
-# first normal account when nobody is sitting at the machine.
-desktop_user() {
-  local user="${SUDO_USER:-}"
-  if [[ -z "${user}" || "${user}" == root ]]; then
-    if [[ -n "${PKEXEC_UID:-}" ]]; then
-      user="$(getent passwd "${PKEXEC_UID}" | cut -d: -f1 || true)"
-    fi
-  fi
-  if [[ -z "${user}" || "${user}" == root ]]; then
-    user="$(logname 2>/dev/null || true)"
-  fi
-  if [[ -z "${user}" || "${user}" == root ]] && command -v loginctl >/dev/null 2>&1; then
-    user="$(loginctl list-users --no-legend 2>/dev/null | awk '$1 >= 1000 && $2 != "liveuser" {print $2; exit}')"
-  fi
-  if [[ -z "${user}" || "${user}" == root ]]; then
-    user="$(getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 && $1 != "nobody" && $1 != "liveuser" {print $1; exit}')"
-  fi
-  if [[ -z "${user}" || "${user}" == root ]]; then
-    return 1
-  fi
-  printf '%s\n' "${user}"
-}
-
 arch_waiting="$(pacman -Qu 2>/dev/null | grep -c . || true)"
 aur_waiting=0
 flatpak_waiting=0
@@ -728,6 +893,8 @@ if [[ "${#later[@]}" -gt 0 ]]; then
         ;;
     esac
 fi
+
+offer_arch_clean
 
 if [[ "${arch_held:-0}" == 1 ]]; then
   exit 1

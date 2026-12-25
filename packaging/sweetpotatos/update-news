@@ -1,3 +1,9 @@
+@2026.10.3-392
+What changed: Channel app refresh: Brave Origin 1.101.68, Shelly 3.4.4, LocalSend 1.19.1, yay 13.1.1. sudo sweetpotatos-update
+
+@2026.10.3-391
+What changed: After an update, the terminal can list leftover Arch packages and caches, and asks before removing orphans, old package cache, unused Flatpak runtimes, or the AUR build cache. sudo sweetpotatos-update.
+
 @2026.10.3-390
 What changed: The updater checks that Arch library updates still match the installed desktop before applying them. If a pending library package drops a library the desktop still loads, the Arch upgrade is held. sudo sweetpotatos-update.
 
