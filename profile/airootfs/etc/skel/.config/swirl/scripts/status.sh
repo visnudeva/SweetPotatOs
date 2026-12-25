@@ -1,6 +1,6 @@
 #!/bin/bash
 # Potato bar status line — thin only:
-# volume · battery · wifi · bluetooth · mounts · clock
+# brightness · volume · battery · wifi · bluetooth · mounts · clock
 #
 # Never call blocking bluetoothctl without timeout: a stuck probe from
 # status_command can leave the bar blank until the status process is respawned.
@@ -27,11 +27,12 @@ probe() {
 }
 
 build_line() {
-    local battery_display wifi_display volume_display
+    local battery_display wifi_display volume_display brightness_display
     local bt_display="" disks_display=""
     local meters datetime
     local battery_percent battery_status volume muted
     local wifi_ssid bt_name disk_names base d name
+    local bl max_brightness current_brightness brightness sun
 
     battery_percent=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -1)
     battery_status=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -1)
@@ -102,9 +103,25 @@ build_line() {
         volume_display="$(ico 0xF0581)"
     fi
 
+    brightness_display="$(ico 0xF14E4)"
+    for bl in /sys/class/backlight/*; do
+        [ -d "$bl" ] || continue
+        max_brightness=$(cat "$bl/max_brightness" 2>/dev/null) || continue
+        current_brightness=$(cat "$bl/brightness" 2>/dev/null) || continue
+        if [ -n "$max_brightness" ] && [ "$max_brightness" -gt 0 ] 2>/dev/null; then
+            brightness=$((current_brightness * 100 / max_brightness))
+            sun=$((0xF00DA + brightness * 6 / 100))
+            if [ "$sun" -gt $((0xF00E0)) ]; then
+                sun=$((0xF00E0))
+            fi
+            brightness_display="$(ico "$sun") ${brightness}%"
+            break
+        fi
+    done
+
     datetime=$(date '+%a %d %b %H:%M')
 
-    meters="${volume_display} · ${battery_display} · ${wifi_display} · ${bt_display}"
+    meters="${brightness_display} · ${volume_display} · ${battery_display} · ${wifi_display} · ${bt_display}"
     if [ -n "$disks_display" ]; then
         meters="${meters} · ${disks_display}"
     fi

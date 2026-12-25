@@ -1,3 +1,6 @@
+@2026.10.3-395
+What changed: The top bar shows the brightness icon and percentage again. sudo sweetpotatos-update, then Mod+Shift+c.
+
 @2026.10.3-394
 What changed: Laniakea keeps drawing in the window at 50% and 100%. Applying a theme changes the colors and keeps the wallpaper you chose. sudo sweetpotatos-update, then fully quit and reopen Laniakea.
 

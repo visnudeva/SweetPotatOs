@@ -371,8 +371,7 @@ bar {
     strip_workspace_numbers yes
     workspace_min_width 0
     # Scroll's bar draws insert arrows, an eye, and "T0/0 (0)" unless these
-    # are off. Status script is thin by default (volume/battery/wifi/clock);
-    # Settings → Detailed status bar restores CPU/RAM/disk meters.
+    # are off. Status script is thin (brightness/volume/battery/wifi/clock).
     scroller_indicator no
     trails_indicator no
     # Default matches frames on so a theme reload keeps the floating chrome.
