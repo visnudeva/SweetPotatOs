@@ -109,8 +109,137 @@ if [[ -n "${2:-}" ]]; then
   exit 2
 fi
 
-if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" != 1 ]]; then
+if [[ "${EUID}" -ne 0 && "${SWEETPOTATOS_UPDATE_APPLY_ONLY:-}" != 1 && "${SWEETPOTATOS_UPDATE_MATCH_ONLY:-}" != 1 ]]; then
   exec sudo -- "$0" "$@"
+fi
+
+# Session programs that must still load after an Arch library upgrade.
+# The weekly timer applies that upgrade with no prompt, so this check runs
+# before pacman -Syu on both the interactive and the unattended path.
+session_bins() {
+  if [[ -n "${SWEETPOTATOS_UPDATE_SESSION_BINS:-}" ]]; then
+    # shellcheck disable=SC2086
+    printf '%s\n' ${SWEETPOTATOS_UPDATE_SESSION_BINS}
+    return
+  fi
+  printf '%s\n' /usr/bin/swirl /usr/bin/ly /usr/bin/foot /usr/bin/swaybg /usr/bin/swaylock
+}
+
+is_elf() {
+  local path="$1" magic
+  [[ -f "${path}" && -r "${path}" ]] || return 1
+  magic="$(head -c 4 "${path}" 2>/dev/null || true)"
+  [[ "${magic}" == $'\x7fELF' ]]
+}
+
+needed_sonames() {
+  readelf -d "$1" 2>/dev/null | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'
+}
+
+soname_path() {
+  local soname="$1"
+  # Read the whole listing. An early awk exit SIGPIPEs ldconfig, and pipefail
+  # would then abort the update.
+  ldconfig -p 2>/dev/null | awk -v soname="${soname}" '$1 == soname && !found { print $NF; found=1 }'
+}
+
+package_owner() {
+  local path="$1" line
+  line="$(pacman -Qo "${path}" 2>/dev/null || true)"
+  # "/usr/lib/libfoo.so.1 is owned by libfoo 1.2-3"
+  awk '{ print $(NF - 1) }' <<<"${line}"
+}
+
+pending_arch_packages() {
+  pacman -Sup --print --print-format '%n' --noconfirm 2>/dev/null || true
+}
+
+package_file_provides_soname() {
+  local pkgfile="$1" soname="$2"
+  tar -tf "${pkgfile}" 2>/dev/null | grep -Eq "(^|/)${soname}$"
+}
+
+download_pending_package() {
+  local pkg="$1" cache="$2" filename
+  filename="$(pacman -Sp --print-format '%f' "${pkg}" 2>/dev/null || true)"
+  [[ -n "${filename}" ]] || return 1
+  if [[ ! -f "${cache}/${filename}" ]]; then
+    pacman -Sw --noconfirm --cachedir "${cache}" "${pkg}" >/dev/null
+  fi
+  [[ -f "${cache}/${filename}" ]] || return 1
+  printf '%s\n' "${cache}/${filename}"
+}
+
+# Return 0 when every pending Arch package still provides the sonames the
+# installed session programs load. Return 1 and explain the hold otherwise.
+arch_upgrade_matches_session() {
+  local cache bin soname path owner pkgfile pending
+  local mismatches=0
+  local -A pending_set=()
+  local -A checked_pkg=()
+
+  if ! command -v readelf >/dev/null 2>&1 || ! command -v ldconfig >/dev/null 2>&1; then
+    echo "[!] Holding the Arch update: readelf and ldconfig are required to check library matches." >&2
+    return 1
+  fi
+
+  cache="${SWEETPOTATOS_PACMAN_CACHE:-/var/cache/pacman/pkg}"
+  if ! pacman -Sy --noconfirm >/dev/null; then
+    echo "[!] Holding the Arch update: package databases could not be synced." >&2
+    return 1
+  fi
+
+  pending="$(pending_arch_packages)"
+  if [[ -z "${pending}" ]]; then
+    return 0
+  fi
+  while IFS= read -r pkg; do
+    [[ -n "${pkg}" ]] || continue
+    pending_set["${pkg}"]=1
+  done <<<"${pending}"
+
+  while IFS= read -r bin; do
+    [[ -n "${bin}" ]] || continue
+    is_elf "${bin}" || continue
+    while IFS= read -r soname; do
+      [[ -n "${soname}" ]] || continue
+      path="$(soname_path "${soname}")"
+      # Already missing before this Arch upgrade. The pending package list
+      # cannot remove a soname that is not installed.
+      [[ -n "${path}" ]] || continue
+      owner="$(package_owner "${path}")"
+      [[ -n "${owner}" ]] || continue
+      [[ -n "${pending_set[${owner}]:-}" ]] || continue
+
+      if [[ -z "${checked_pkg[${owner}]:-}" ]]; then
+        if ! pkgfile="$(download_pending_package "${owner}" "${cache}")"; then
+          echo "[!] Holding the Arch update: could not read the pending ${owner} package." >&2
+          mismatches=1
+          checked_pkg["${owner}"]=""
+          continue
+        fi
+        checked_pkg["${owner}"]="${pkgfile}"
+      fi
+      pkgfile="${checked_pkg[${owner}]}"
+      [[ -n "${pkgfile}" ]] || continue
+      if ! package_file_provides_soname "${pkgfile}" "${soname}"; then
+        echo "[!] Holding the Arch update." >&2
+        echo "    ${bin} needs ${soname}, and the pending ${owner} package no longer provides it." >&2
+        mismatches=1
+      fi
+    done < <(needed_sonames "${bin}")
+  done < <(session_bins)
+
+  if [[ "${mismatches}" -ne 0 ]]; then
+    echo "    Install a SweetPotatOs package built for the new library, then run sudo sweetpotatos-update again." >&2
+    return 1
+  fi
+  return 0
+}
+
+if [[ "${SWEETPOTATOS_UPDATE_MATCH_ONLY:-}" == 1 ]]; then
+  arch_upgrade_matches_session
+  exit $?
 fi
 
 infer_channel() {
@@ -567,9 +696,15 @@ if [[ "${#later[@]}" -gt 0 ]]; then
   fi
   case "${reply}" in
       y|Y|yes|Yes|YES)
+        arch_held=0
         if [[ "${arch_waiting}" != 0 ]]; then
-          echo "[*] Running pacman -Syu…"
-          pacman -Syu
+          echo "[*] Checking that Arch library updates still match the installed desktop…"
+          if arch_upgrade_matches_session; then
+            echo "[*] Running pacman -Syu…"
+            pacman -Syu
+          else
+            arch_held=1
+          fi
         fi
         if [[ "${aur_waiting}" != 0 ]]; then
           echo "[*] Updating AUR packages as ${desk_user}…"
@@ -592,4 +727,8 @@ if [[ "${#later[@]}" -gt 0 ]]; then
         fi
         ;;
     esac
+fi
+
+if [[ "${arch_held:-0}" == 1 ]]; then
+  exit 1
 fi

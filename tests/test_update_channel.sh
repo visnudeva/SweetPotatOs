@@ -47,6 +47,10 @@ assert "grep -q 'swirl$' '${UPD}'" "upgrades swirl package"
 assert "grep -q 'sweetpotatos-sprout' '${UPD}'" "runs sprout after upgrade"
 assert "grep -q '^  laniakea$' '${UPD}'" "testing channel can install laniakea"
 assert "grep -q 'pacman -Syu' '${UPD}'" "can run or remind Arch lane Syu"
+assert "grep -q 'arch_upgrade_matches_session' '${UPD}'" \
+  "Arch upgrades wait until the desktop libraries still match"
+assert "grep -q 'Holding the Arch update' '${UPD}'" \
+  "a library mismatch holds the Arch upgrade"
 assert "grep -q 'Do you want to update those as well' '${UPD}'" \
   "prompts before Arch, AUR, and Flatpak updates"
 assert "grep -q 'yay -Sua' '${UPD}'" "can upgrade AUR packages with yay"

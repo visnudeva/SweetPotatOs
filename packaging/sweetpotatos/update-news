@@ -1,3 +1,6 @@
+@2026.10.3-390
+What changed: The updater checks that Arch library updates still match the installed desktop before applying them. If a pending library package drops a library the desktop still loads, the Arch upgrade is held. sudo sweetpotatos-update.
+
 @2026.10.3-389
 What changed: Login starts the desktop again after the Arch display-library update. If login returns to the login screen, open a text console, run sudo sweetpotatos-update, then log in again.
 
