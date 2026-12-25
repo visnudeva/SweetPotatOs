@@ -40,7 +40,7 @@ grep -q 'hue-apply' "${SKEL}"
 
 presets="$("${THEME}" presets)"
 printf '%s\n' "${presets}" | grep -q $'ube\tUbe\tdark'
-printf '%s\n' "${presets}" | grep -q $'cyberpunk\tCyberpunk\tdark'
+printf '%s\n' "${presets}" | grep -q $'lime\tLime\tdark'
 printf '%s\n' "${presets}" | grep -q $'dragon-fruit\tDragon fruit\tlight'
 echo "[PASS] presets list the named themes"
 PASS=$((PASS + 1))

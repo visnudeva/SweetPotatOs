@@ -132,12 +132,12 @@ check_grep 'sweetpotatos-displays' "${ISO}/etc/skel/.local/share/applications/nw
 check_grep 'nwg-displays\.sh' "${PKG_FILES}/usr/local/bin/sweetpotatos-displays" "package sweetpotatos-displays delegates to swirl wrapper"
 check_grep 'GenericName=nwg-displays' "${ISO}/etc/skel/.local/share/applications/nwg-displays.desktop" "skel Displays shows nwg-displays generic name"
 check_grep 'SWAYSOCK|I3SOCK' "${ISO}/etc/skel/.config/swirl/scripts/nwg-displays.sh" "nwg-displays wrapper finds IPC socket"
-check_grep 'Mod\+\?' "${ISO}/etc/skel/.config/swirl/scripts/tips.sh" "tips mention Mod+? cheatsheet"
-check_grep 'login-tip' "${ISO}/etc/skel/.config/swirl/scripts/tips.sh" "tips can be turned off"
-check_grep 'Keybind reminder' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet offers the keybind reminder toggle"
+check_grep 'exit 0' "${ISO}/etc/skel/.config/swirl/scripts/tips.sh" "tips.sh does not auto-open Hub"
+check_grep 'Mod\+\?' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists the Mod+? keybinds page"
 check_nogrep 'Live tips' "${ISO}/etc/skel/.config/swirl/scripts/tips.sh" "no multi-tip notification sequence"
 check_grep 'cheatsheet\.sh' "${ISO}/etc/skel/.config/swirl/config" "Mod+? cheatsheet bind"
-check_grep 'exec nm-applet --indicator' "${ISO}/etc/skel/.config/swirl/config" "Wi‑Fi tray uses nm-applet"
+check_grep 'networkmanager_dmenu' "${ISO}/etc/skel/.config/swirl/config" "Wi‑Fi opens from networkmanager-dmenu"
+check_nogrep 'nm-applet' "${ISO}/etc/skel/.config/swirl/config" "Wi‑Fi does not start nm-applet"
 check_nogrep 'network-tray\.sh' "${ISO}/etc/skel/.config/swirl/config" "no custom Wi‑Fi tray wrapper"
 check_nogrep 'click_events' "${ISO}/etc/skel/.config/swirl/scripts/status.sh" "status bar is plain text (no click protocol)"
 check_nogrep 'network-applet\.py' "${ISO}/etc/skel/.config/swirl/config" "no custom network-applet"
@@ -157,9 +157,10 @@ check_grep 'applauncher.sh' "${ROOT}/packaging/swirl/session/config" "default se
 check_grep 'swirlmenu' "${ROOT}/profile/airootfs/etc/skel/.config/swirl/scripts/applauncher.sh" "app menu uses swirlmenu"
 check_grep 'scroller_indicator no' "${ROOT}/packaging/swirl/session/config" "default session hides scroll marks"
 check_grep 'SPONeonKanjiDefault.png' "${ROOT}/packaging/swirl/session/config" "default session wallpaper"
-check_grep 'power-menu\.sh' "${ISO}/etc/skel/.config/swirl/config" "skel opens the power menu"
-check_grep '\$mod\+Escape exec.*power-menu' \
-  "${ISO}/etc/skel/.config/swirl/config" "skel power menu is Mod+Escape"
+check_grep 'sweetpotatos-settings --toggle open controls' \
+  "${ISO}/etc/skel/.config/swirl/config" "skel opens Hub Controls"
+check_grep '\$mod\+Escape exec.*sweetpotatos-settings --toggle open controls' \
+  "${ISO}/etc/skel/.config/swirl/config" "skel Hub Controls is Mod+Escape"
 check_nogrep '\$mod\+o exec.*power-menu' \
   "${ISO}/etc/skel/.config/swirl/config" "skel has no Mod+o power menu"
 check_grep 'swaybar_command swirlbar' \
@@ -173,9 +174,12 @@ check_grep 'power menu' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatshe
 check_nogrep 'Mod\+o' \
   "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet has no Mod+o"
 [[ -x "${ISO}/etc/skel/.config/swirl/scripts/power-menu.sh" ]] && ok "power-menu.sh is executable" || bad "power-menu.sh missing"
-check_grep 'suspend\.sh' "${ISO}/etc/skel/.config/swirl/scripts/power-menu.sh" "power menu sleeps via suspend.sh"
+check_grep 'sweetpotatos-settings --toggle open controls' \
+  "${ISO}/etc/skel/.config/swirl/scripts/power-menu.sh" "power-menu.sh opens Hub Controls"
+check_grep 'suspend\.sh' "${ISO}/etc/skel/.config/swirl/scripts/settings.py" "Hub Sleep uses suspend.sh"
 [[ -x "${ISO}/etc/skel/.config/swirl/scripts/suspend.sh" ]] && ok "suspend.sh is executable" || bad "suspend.sh missing"
-check_grep "after-resume 'swaymsg \"output \* power on\"'" "${ISO}/etc/skel/.config/swirl/config" "skel powers the panel on after resume"
+check_grep 'idle\.sh' "${ISO}/etc/skel/.config/swirl/config" "skel starts idle.sh"
+check_grep "after-resume 'swaymsg \"output \* power on\"'" "${ISO}/etc/skel/.config/swirl/scripts/idle.sh" "idle.sh powers the panel on after resume"
 check_grep "after-resume 'swaymsg \"output \* power on\"'" "${ISO}/etc/skel/.config/swirl/scripts/caffeine.sh" "caffeine powers the panel on after resume"
 check_grep 'caffeine\.sh on' "${ISO}/home/liveuser/.config/swirl/config" "liveuser starts with caffeine on"
 check_nogrep '^[[:space:]]\+after-resume' \
@@ -187,7 +191,7 @@ check_grep 'Smart Brightness' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "ch
 [[ -f "${ISO}/etc/skel/.config/swirl/scripts/smart-brightness-lib.py" ]] && ok "smart-brightness-lib.py present" || bad "smart-brightness-lib.py missing"
 [[ -f "${ISO}/etc/skel/.config/swirl/scripts/settings.py" ]] && ok "settings.py present" || bad "settings.py missing"
 check_grep 'sweetpotatos-settings' "${ISO}/etc/skel/.config/swirl/config" "skel opens Settings with Mod+,"
-check_grep 'Mod+, / Mod+Esc' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists Hub under Main"
+check_grep 'Mod\+, / Mod\+Esc' "${ISO}/etc/skel/.config/swirl/cheatsheet.txt" "cheatsheet lists Hub under Main"
 check_file "${ROOT}/packaging/sweetpotatos/files/usr/local/bin/sweetpotatos-settings"
 check_file "${ROOT}/packaging/sweetpotatos/files/usr/share/applications/sweetpotato-settings.desktop"
 check_grep 'swaynag-power-menu.patch' "${ROOT}/packaging/swirl/PKGBUILD" "swirl builds the power-menu swirlnag patch"

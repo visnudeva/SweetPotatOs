@@ -87,12 +87,14 @@ assert "! grep -q 'overview-layout.sh' '${SKEL_CFG}'" \
   "skel has no overview-layout apply"
 assert "! grep -q 'Overview wall layout' '${ROOT}/profile/airootfs/etc/skel/.config/swirl/scripts/settings.py'" \
   "Settings has no Overview wall layout toggle"
-assert "! grep -qE '^[[:space:]]*border_radius[[:space:]]+[0-9]+' '${SKEL_CFG}'" \
-  "skel has no parse-time bar border_radius"
-assert "! grep -qE '^[[:space:]]*border[[:space:]]+[0-9]+' '${SKEL_CFG}'" \
-  "skel has no parse-time bar border"
-assert "! grep -qE '^[[:space:]]*border_radius[[:space:]]+[0-9]+' '${LIVE_CFG}'" \
-  "liveuser has no parse-time bar border_radius"
+assert "grep -qE '^[[:space:]]*border_radius[[:space:]]+8' '${SKEL_CFG}'" \
+  "skel seeds parse-time bar border_radius"
+assert "grep -qE '^[[:space:]]*border[[:space:]]+2' '${SKEL_CFG}'" \
+  "skel seeds parse-time bar border"
+assert "grep -qE '^[[:space:]]*border_radius[[:space:]]+8' '${LIVE_CFG}'" \
+  "liveuser seeds parse-time bar border_radius"
+assert "grep -qE '^[[:space:]]*border[[:space:]]+2' '${LIVE_CFG}'" \
+  "liveuser seeds parse-time bar border"
 assert "grep -q 'frame.sh apply' '${SKEL_CFG}'" "skel applies bar chrome via frame.sh"
 
 echo
