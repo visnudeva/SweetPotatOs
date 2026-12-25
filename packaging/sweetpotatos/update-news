@@ -1,3 +1,6 @@
+@2026.10.3-389
+What changed: Login starts the desktop again after the Arch display-library update. If login returns to the login screen, open a text console, run sudo sweetpotatos-update, then log in again.
+
 @2026.10.3-388
 What changed: Hub tabs stay in place when you select one, and Background auto updates shows Daily, Weekly, or Off as soon as Resources opens. sudo sweetpotatos-update, then reopen Hub.
 
