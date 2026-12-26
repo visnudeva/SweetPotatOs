@@ -1,3 +1,6 @@
+@2026.10.3-396
+What changed: Clicking an empty workspace in the overview no longer logs you out. sudo sweetpotatos-update, then log out and back in.
+
 @2026.10.3-395
 What changed: The top bar shows the brightness icon and percentage again. sudo sweetpotatos-update, then Mod+Shift+c.
 

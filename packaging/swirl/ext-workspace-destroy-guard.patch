@@ -1,0 +1,166 @@
+diff --git a/include/sway/tree/workspace.h b/include/sway/tree/workspace.h
+--- a/include/sway/tree/workspace.h
++++ b/include/sway/tree/workspace.h
+@@ -105,7 +105,7 @@ struct sway_workspace {
+ 	} animation;
+ 
+ 	struct sway_workspace_state current;
+-	struct wlr_ext_workspace_handle_v1 *ext_workspace; // Always set.
++	struct wlr_ext_workspace_handle_v1 *ext_workspace; // Set until workspace_destroy.
+ };
+ 
+ struct workspace_config *workspace_find_config(const char *ws_name);
+diff --git a/sway/commands/rename.c b/sway/commands/rename.c
+--- a/sway/commands/rename.c
++++ b/sway/commands/rename.c
+@@ -96,7 +96,9 @@ struct cmd_results *cmd_rename(int argc, char **argv) {
+ 	free(workspace->name);
+ 	workspace->name = new_name;
+ 
+-	wlr_ext_workspace_handle_v1_set_name(workspace->ext_workspace, workspace->name);
++	if (workspace->ext_workspace) {
++		wlr_ext_workspace_handle_v1_set_name(workspace->ext_workspace, workspace->name);
++	}
+ 
+ 	output_sort_workspaces(workspace->output);
+ 	ipc_event_workspace(NULL, workspace, "rename");
+diff --git a/sway/input/cursor.c b/sway/input/cursor.c
+--- a/sway/input/cursor.c
++++ b/sway/input/cursor.c
+@@ -178,6 +178,9 @@ struct sway_node *node_at_coords(
+ 		for (int j = 0; j < output->workspaces->length; ++j) {
+ 			struct sway_workspace *child = output->workspaces->items[j];
++			if (child->node.destroying) {
++				continue;
++			}
+ 			if (x >= child->jump.x && x < child->jump.x + child->jump.width &&
+ 				y >= child->jump.y && y < child->jump.y + child->jump.height) {
+ 				ws = child;
+ 				break;
+@@ -184,7 +187,7 @@ struct sway_node *node_at_coords(
+ 	} else {
+ 		ws = output_get_active_workspace(output);
+ 	}
+-	if (!ws) {
++	if (!ws || ws->node.destroying) {
+ 		return NULL;
+ 	}
+ 	if (ws->split.split != WORKSPACE_SPLIT_NONE) {
+diff --git a/sway/input/seat.c b/sway/input/seat.c
+--- a/sway/input/seat.c
++++ b/sway/input/seat.c
+@@ -1150,6 +1150,10 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *node) {
+ 		return;
+ 	}
+ 
++	if (node->destroying) {
++		return;
++	}
++
+ 	struct sway_workspace *new_workspace = node->type == N_WORKSPACE ?
+ 		node->sway_workspace : (node->sway_container->pending.workspace ?
+ 								node->sway_container->pending.workspace :
+@@ -1157,6 +1161,10 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *node) {
+ 	struct sway_container *container = node->type == N_CONTAINER ?
+ 		node->sway_container : NULL;
+ 
++	if (new_workspace && new_workspace->node.destroying) {
++		return;
++	}
++
+ 	if (container) {
+ 		// Deal with full screen
+ 		struct sway_container *last_container = last_focus && last_focus->type == N_CONTAINER ?
+@@ -1248,11 +1256,12 @@ static void seat_set_workspace_focus(struct sway_seat *seat, struct sway_node *node) {
+ 		ipc_event_window(container, "focus");
+ 	}
+ 
+-	if (last_workspace && last_workspace != new_workspace) {
++	if (last_workspace && last_workspace != new_workspace &&
++			last_workspace->ext_workspace) {
+ 		wlr_ext_workspace_handle_v1_set_active(last_workspace->ext_workspace,
+ 			workspace_is_visible(last_workspace));
+ 	}
+-	if (new_workspace) {
++	if (new_workspace && new_workspace->ext_workspace) {
+ 		wlr_ext_workspace_handle_v1_set_active(new_workspace->ext_workspace,
+ 			workspace_is_visible(new_workspace));
+ 	}
+diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
+--- a/sway/input/seatop_default.c
++++ b/sway/input/seatop_default.c
+@@ -390,10 +390,10 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
+ 	// Handle clicking an empty workspace
+ 	if (node && node->type == N_WORKSPACE && surface == NULL) {
+ 		if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
+-			/* Exit overview first so focus does not reflow stripes mid-zoom. */
+-			bool zoomed = button == BTN_LEFT && !mod_pressed &&
+-				overview_exit_on_select(node->sway_workspace);
++			/* Focus first so overview exit does not destroy the clicked workspace. */
+ 			seat_set_focus(seat, node);
++			bool zoomed = button == BTN_LEFT && !mod_pressed &&
++				overview_exit_on_select(node->sway_workspace);
+ 			transaction_commit_dirty();
+ 			if (zoomed) {
+ 				return;
+@@ -480,9 +480,9 @@ static void handle_button(struct sway_seat *seat, uint32_t time_msec,
+ 			return;
+ 		}
+ 		/* Floating / other overview clicks: zoom into the selection. */
+-		bool zoomed = button == BTN_LEFT && !mod_pressed &&
+-			overview_exit_on_select(cont->pending.workspace);
+ 		seat_set_focus(seat, node);
++		bool zoomed = button == BTN_LEFT && !mod_pressed &&
++			overview_exit_on_select(cont->pending.workspace);
+ 		transaction_commit_dirty();
+ 		if (zoomed) {
+ 			return;
+diff --git a/sway/tree/output.c b/sway/tree/output.c
+--- a/sway/tree/output.c
++++ b/sway/tree/output.c
+@@ -366,7 +366,8 @@ void output_add_workspace(struct sway_output *output,
+ 	}
+ 	list_add(output->workspaces, workspace);
+ 	workspace->output = output;
+-	if (workspace->output && workspace->output->ext_workspace_group) {
++	if (workspace->output && workspace->output->ext_workspace_group &&
++			workspace->ext_workspace) {
+ 		wlr_ext_workspace_handle_v1_set_group(workspace->ext_workspace,
+ 			workspace->output->ext_workspace_group);
+ 	}
+diff --git a/sway/tree/workspace.c b/sway/tree/workspace.c
+--- a/sway/tree/workspace.c
++++ b/sway/tree/workspace.c
+@@ -316,6 +316,11 @@ void workspace_destroy(struct sway_workspace *workspace) {
+ 	wlr_scene_node_destroy(&workspace->jump.text_tree->node);
+ 	wlr_scene_node_destroy(&workspace->jump.name_tree->node);
+ 
++	if (workspace->ext_workspace) {
++		wlr_ext_workspace_handle_v1_destroy(workspace->ext_workspace);
++		workspace->ext_workspace = NULL;
++	}
++
+ 	free(workspace->name);
+ 	free(workspace->representation);
+ 	list_free_items_and_destroy(workspace->output_priority);
+@@ -331,9 +336,6 @@ void workspace_begin_destroy(struct sway_workspace *workspace) {
+ 	ipc_event_workspace(NULL, workspace, "empty"); // intentional
+ 	wl_signal_emit_mutable(&workspace->node.events.destroy, &workspace->node);
+ 
+-	wlr_ext_workspace_handle_v1_destroy(workspace->ext_workspace);
+-	workspace->ext_workspace = NULL;
+-
+ 	if (workspace->output) {
+ 		workspace_detach(workspace);
+ 	}
+@@ -1240,7 +1242,9 @@ void workspace_detect_urgent(struct sway_workspace *workspace) {
+ 
+ 	if (workspace->urgent != new_urgent) {
+ 		workspace->urgent = new_urgent;
+-		wlr_ext_workspace_handle_v1_set_urgent(workspace->ext_workspace, workspace->urgent);
++		if (workspace->ext_workspace) {
++			wlr_ext_workspace_handle_v1_set_urgent(workspace->ext_workspace, workspace->urgent);
++		}
+ 		ipc_event_workspace(NULL, workspace, "urgent");
+ 	}
+ }
