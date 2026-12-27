@@ -79,8 +79,8 @@ animations {
 gesture_scroll_enable true
 gesture_scroll_fingers 3
 gesture_scroll_sensitivity 1.0
-bindgesture swipe:3:up workspace next_on_output
-bindgesture swipe:3:down workspace prev_on_output
+bindgesture swipe:3:up exec ~/.config/swirl/scripts/workspace-step.sh next
+bindgesture swipe:3:down exec ~/.config/swirl/scripts/workspace-step.sh prev
 
 # 4-finger vertical: overview (same idea as niri)
 bindgesture swipe:4:up scale_workspaces toggle
@@ -169,8 +169,8 @@ seat * xcursor_theme capitaine-cursors 24
     # $right is "l" — reserved for lock; use arrows for focus right.
     # Mod+Up/Down follow the visual stack (higher numbers sit below); Left/Right = focus.
     bindsym $mod+Left focus left
-    bindsym $mod+Up workspace prev_on_output; scale_workspaces disable
-    bindsym $mod+Down workspace next_on_output; scale_workspaces disable
+    bindsym $mod+Up exec ~/.config/swirl/scripts/workspace-step.sh prev; scale_workspaces disable
+    bindsym $mod+Down exec ~/.config/swirl/scripts/workspace-step.sh next; scale_workspaces disable
     bindsym $mod+Right focus right
 
     bindsym $mod+Shift+$left move left
@@ -227,8 +227,8 @@ seat * xcursor_theme capitaine-cursors 24
     bindsym $mod+Shift+agrave move container to workspace number 10; workspace number 10
 
     # Move focused window to workspace above/below (same visual direction as Mod+Up/Down)
-    bindsym $mod+Ctrl+Up move container to workspace prev_on_output
-    bindsym $mod+Ctrl+Down move container to workspace next_on_output
+    bindsym $mod+Ctrl+Up exec ~/.config/swirl/scripts/workspace-step.sh prev move
+    bindsym $mod+Ctrl+Down exec ~/.config/swirl/scripts/workspace-step.sh next move
 
     # Overview: stacked desktop stripes (coverflow), each showing every window.
     # Drag a tiled window to another desktop stripe (plain LMB, or Super+drag).

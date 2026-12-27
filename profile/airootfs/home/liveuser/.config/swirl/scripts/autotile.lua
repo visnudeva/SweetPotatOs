@@ -6,7 +6,10 @@
 -- Moving onto a desktop that already has windows sizes the arrival like a
 -- new window (50%; 1→2 makes both half). Landing alone stays/goes full.
 -- Mod+m toggles 100% ↔ 50%. Closing keeps survivors. Closing the last
--- window anywhere → workspace number 1.
+-- window on a workspace leaves it for the nearest workspace that still
+-- has windows, so the empty one is removed. Closing the last window
+-- anywhere → workspace number 1. A workspace you open yourself and
+-- leave empty on purpose stays until you leave it.
 --
 -- set_size uses OPERATION_RESIZE which blocks maximize_if_single, so we set
 -- 1.0 ourselves when a single column remains. On unmap the dying column is
@@ -107,8 +110,10 @@ local function workspace_view_lists()
 				end
 			end
 			for _, con in ipairs(scroll.workspace_get_floating(ws) or {}) do
-				for _, v in ipairs(scroll.container_get_views(con) or {}) do
-					views[#views + 1] = v
+				if not scroll.container_get_sticky(con) then
+					for _, v in ipairs(scroll.container_get_views(con) or {}) do
+						views[#views + 1] = v
+					end
 				end
 			end
 			lists[#lists + 1] = views
@@ -117,10 +122,127 @@ local function workspace_view_lists()
 	return lists
 end
 
-local function go_home_if_empty(exclude_view)
-	if lib.should_go_home(workspace_view_lists(), exclude_view) then
-		scroll.command(nil, "workspace number 1")
+local function container_has_view(container, exclude_view)
+	if not container or scroll.container_get_sticky(container) then
+		return false
 	end
+	for _, v in ipairs(scroll.container_get_views(container) or {}) do
+		if v and v ~= exclude_view then
+			return true
+		end
+	end
+	return false
+end
+
+local function workspace_occupied(workspace, exclude_view)
+	if not workspace then
+		return false
+	end
+	for _, column in ipairs(scroll.workspace_get_tiling(workspace) or {}) do
+		if container_has_view(column, exclude_view) then
+			return true
+		end
+	end
+	for _, con in ipairs(scroll.workspace_get_floating(workspace) or {}) do
+		if container_has_view(con, exclude_view) then
+			return true
+		end
+	end
+	return false
+end
+
+local leaving_empty = false
+local leave_ping_pending = false
+
+local function switch_to_workspace(workspace)
+	local name = scroll.workspace_get_name(workspace)
+	local num = lib.workspace_number(name)
+	if num then
+		scroll.command(nil, "workspace number " .. tostring(num))
+	elseif name then
+		scroll.command(nil, 'workspace "' .. name .. '"')
+	end
+end
+
+-- A focused workspace that just lost its last window is kept by the
+-- compositor. Switch to the nearest workspace that still has windows so
+-- the empty one can be destroyed. Do not bounce off a workspace the user
+-- opened empty on purpose: this runs only after a close or a move.
+local function leave_empty_if_needed(exclude_view)
+	if leaving_empty then
+		return
+	end
+	if lib.should_go_home(workspace_view_lists(), exclude_view) then
+		leaving_empty = true
+		scroll.command(nil, "workspace number 1")
+		leaving_empty = false
+		return
+	end
+	local focused = scroll.focused_workspace()
+	if not focused or workspace_occupied(focused, exclude_view) then
+		return
+	end
+	local output = scroll.workspace_get_output(focused)
+	if not output then
+		return
+	end
+	local workspaces = scroll.output_get_workspaces(output) or {}
+	local occupied = {}
+	local empty_index = nil
+	for i, ws in ipairs(workspaces) do
+		occupied[i] = workspace_occupied(ws, exclude_view)
+		if ws == focused then
+			empty_index = i
+		end
+	end
+	local target_index = lib.nearest_occupied_index(occupied, empty_index)
+	if not target_index then
+		return
+	end
+	leaving_empty = true
+	switch_to_workspace(workspaces[target_index])
+	leaving_empty = false
+end
+
+local function find_any_view()
+	for _, output in ipairs(scroll.root_get_outputs() or {}) do
+		for _, ws in ipairs(scroll.output_get_workspaces(output) or {}) do
+			for _, column in ipairs(scroll.workspace_get_tiling(ws) or {}) do
+				for _, v in ipairs(scroll.container_get_views(column) or {}) do
+					if v then
+						return v
+					end
+				end
+			end
+			for _, con in ipairs(scroll.workspace_get_floating(ws) or {}) do
+				for _, v in ipairs(scroll.container_get_views(con) or {}) do
+					if v then
+						return v
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- A move command restores focus to the source workspace after the Lua
+-- callback, so leaving immediately would be undone. Ping after the command
+-- by marking another window, which re-enters this script.
+local function schedule_leave_empty()
+	if leave_ping_pending then
+		return
+	end
+	leave_ping_pending = true
+	local view = find_any_view()
+	if not view then
+		scroll.exec_process("sleep 0.05; swaymsg 'workspace number 1' >/dev/null 2>&1")
+		return
+	end
+	scroll.exec_process(string.format(
+		"sleep 0.05; swaymsg '[con_id=%d] mark --toggle __spo_leave_empty' >/dev/null 2>&1",
+		view
+	))
 end
 
 -- Window gap on the focused workspace whenever frames are on (including a
@@ -216,7 +338,8 @@ local function on_view_unmap(view, _)
 	view_workspace[view] = nil
 	after_remove(workspace, exclude)
 	sync_gaps(workspace, view)
-	go_home_if_empty(view)
+	leave_ping_pending = false
+	leave_empty_if_needed(view)
 end
 
 local function on_view_float(view, _)
@@ -258,13 +381,21 @@ local function on_ipc_view(view, change, _)
 		local workspace = container and scroll.container_get_workspace(container)
 			or scroll.focused_workspace()
 		sync_gaps(workspace, nil)
+		if leave_ping_pending then
+			leave_ping_pending = false
+			leave_empty_if_needed(nil)
+		end
 		return
 	end
 	if change ~= "move" then
 		return
 	end
 	local container = scroll.view_get_container(view)
-	if not container or scroll.container_get_floating(container) then
+	if not container then
+		return
+	end
+	if scroll.container_get_floating(container) then
+		schedule_leave_empty()
 		return
 	end
 	local new_ws = scroll.container_get_workspace(container)
@@ -286,6 +417,9 @@ local function on_ipc_view(view, change, _)
 	elseif new_ws then
 		remember(view, new_ws)
 		sync_gaps(new_ws, nil)
+	end
+	if old_ws ~= new_ws then
+		schedule_leave_empty()
 	end
 end
 

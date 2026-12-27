@@ -94,6 +94,36 @@ function lib.should_go_home(workspace_view_lists, exclude_view)
 	return not lib.any_windows_left(workspace_view_lists, exclude_view)
 end
 
+-- Workspace names are "N" or "N:●". The digits before the colon are the number.
+function lib.workspace_number(name)
+	if type(name) ~= "string" then
+		return nil
+	end
+	local digits = name:match("^(%d+)")
+	return digits and tonumber(digits) or nil
+end
+
+-- Strip order, 1-based. occupied[i] is true when that workspace still has a
+-- window. Returns the nearest occupied index, preferring the previous
+-- workspace when two are equally close. nil when every workspace is empty.
+function lib.nearest_occupied_index(occupied, empty_index)
+	if not occupied or not empty_index then
+		return nil
+	end
+	local best = nil
+	local best_dist = nil
+	for i, has_window in ipairs(occupied) do
+		if has_window and i ~= empty_index then
+			local dist = math.abs(i - empty_index)
+			if not best or dist < best_dist or (dist == best_dist and i < best) then
+				best = i
+				best_dist = dist
+			end
+		end
+	end
+	return best
+end
+
 -- Inner gap in px. Scroll insets every side, so two windows have twice this
 -- between them. With frames on, every tiled window (including a lone one)
 -- keeps the gap so rounded corners and borders stay visible.

@@ -1,3 +1,6 @@
+@2026.10.3-397
+What changed: Closing the last window on a workspace removes that empty workspace. Swiping down from the last workspace opens a new workspace below. sudo sweetpotatos-update, then Mod+Shift+c.
+
 @2026.10.3-396
 What changed: Clicking an empty workspace in the overview no longer logs you out. sudo sweetpotatos-update, then log out and back in.
 

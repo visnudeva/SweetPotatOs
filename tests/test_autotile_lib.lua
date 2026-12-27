@@ -81,6 +81,18 @@ check(lib.should_go_home({ { 1 } }, 1) == true, "go home when only dying view re
 check(lib.should_go_home({ { 1 }, { 2 } }, 1) == false, "stay when another workspace has a window")
 check(lib.should_go_home({ {}, {} }, nil) == true, "go home when all empty")
 
+check(lib.workspace_number("2:●") == 2, "workspace number from dotted name")
+check(lib.workspace_number("10") == 10, "workspace number from plain name")
+check(lib.workspace_number("name") == nil, "workspace number missing")
+check(lib.workspace_number(nil) == nil, "workspace number nil")
+
+check(lib.nearest_occupied_index({ true, false, true }, 2) == 1, "tie prefers previous workspace")
+check(lib.nearest_occupied_index({ false, true, true }, 1) == 2, "empty first goes to next occupied")
+check(lib.nearest_occupied_index({ true, true, false }, 3) == 2, "empty last goes to previous occupied")
+check(lib.nearest_occupied_index({ true, false, false, true }, 2) == 1, "nearer previous wins over farther next")
+check(lib.nearest_occupied_index({ false, false, false }, 2) == nil, "no occupied workspace")
+check(lib.nearest_occupied_index({ true, false }, nil) == nil, "nearest needs an empty index")
+
 check(lib.inner_gap_px(0) == lib.INNER_GAP, "gap when frames on with no windows")
 check(lib.inner_gap_px(1) == lib.INNER_GAP, "gap with one window when frames on")
 check(lib.inner_gap_px(2) == lib.INNER_GAP, "gap with two windows")
