@@ -77,23 +77,6 @@ function lib.view_count(views, exclude_view)
 	return n
 end
 
--- True when every workspace report is empty (after excluding a dying view).
-function lib.any_windows_left(workspace_view_lists, exclude_view)
-	if not workspace_view_lists then
-		return false
-	end
-	for _, views in ipairs(workspace_view_lists) do
-		if lib.view_count(views, exclude_view) > 0 then
-			return true
-		end
-	end
-	return false
-end
-
-function lib.should_go_home(workspace_view_lists, exclude_view)
-	return not lib.any_windows_left(workspace_view_lists, exclude_view)
-end
-
 -- Workspace names are "N" or "N:●". The digits before the colon are the number.
 function lib.workspace_number(name)
 	if type(name) ~= "string" then

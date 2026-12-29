@@ -77,10 +77,6 @@ check(#lib.columns_except(nil, "x") == 0, "columns_except nil → empty")
 check(lib.view_count({ 1, 2, 3 }, 2) == 2, "view_count excludes dying view")
 check(lib.view_count(nil, 1) == 0, "view_count nil → 0")
 
-check(lib.should_go_home({ { 1 } }, 1) == true, "go home when only dying view remains")
-check(lib.should_go_home({ { 1 }, { 2 } }, 1) == false, "stay when another workspace has a window")
-check(lib.should_go_home({ {}, {} }, nil) == true, "go home when all empty")
-
 check(lib.workspace_number("2:●") == 2, "workspace number from dotted name")
 check(lib.workspace_number("10") == 10, "workspace number from plain name")
 check(lib.workspace_number("name") == nil, "workspace number missing")

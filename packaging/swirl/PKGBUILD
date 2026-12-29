@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=97
+pkgrel=98
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -100,7 +100,8 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'workspace-switch-bar-overview.patch'
         'overview-window-fit.patch'
         'csd-corner-radius.patch'
-        'ext-workspace-destroy-guard.patch')
+        'ext-workspace-destroy-guard.patch'
+        'parent-workspace.patch')
 sha256sums=('SKIP'
             '6ffeac6519d077e08cd2f50051fa5a1478ca0ccbd4be4e28be41a8d0ebded806'
             '7f240d2e4a711dd3d4bb390bf90495edea0d15fd9bbf5f10a828338107d9ad1c'
@@ -135,7 +136,8 @@ sha256sums=('SKIP'
             '0448346449dad0de2d04e0728b81988388c25c48397386d4408b0029f6a389e2'
             'd54a15890b5aca2e1bbf855511f9f8cd7a486a478bd4bd9d092b058ef8996339'
             '18b6746f5b592e12c81d29a39f74926c842c5f4afe79d517d92803b01b39d9aa'
-            'ea19c184baa9cd9fb4461e37ccbbf2a3d257d7e7de8a5c4a25e168c498ace5b3')
+            'ea19c184baa9cd9fb4461e37ccbbf2a3d257d7e7de8a5c4a25e168c498ace5b3'
+            'bd677a195cbb6db0d3945faf96fdbfa2e0265491840cfa7f5cb7117ea693bf60')
 
 pkgver() {
   cd "${srcdir}/swirl"
@@ -204,6 +206,8 @@ prepare() {
   git apply "${srcdir}/csd-corner-radius.patch"
   # Keep a destroying workspace's protocol handle until free, and focus before overview cleanup.
   git apply "${srcdir}/ext-workspace-destroy-guard.patch"
+  # Dialogs and other child windows stay on the parent window's workspace.
+  git apply "${srcdir}/parent-workspace.patch"
 
   # App / Wi-Fi / wallpaper menu selection corners match window frames.
   cd "${srcdir}/wmenu"
