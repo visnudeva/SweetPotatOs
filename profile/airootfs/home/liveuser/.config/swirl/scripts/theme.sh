@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Cycle SweetPotato color presets and write them into the desktop configs.
-# Dark (charcoal): sweet potato, ube, lime, monochrome.
-# Light (off-white): sweet potato, dragon fruit, blueberry, monochrome.
+# Switch SweetPotato color themes and write them into the desktop configs.
+# One list: sweet potato, ube, lime, dragon fruit, blueberry, monochrome.
+# Every theme has a dark (charcoal) and a light (off-white) version.
 # Mod+Ctrl+t opens the themer. next/toggle stay available for scripts.
-# Those hues are stored beside the theme id and do not recolor the other presets.
+# Slider hues are stored beside the theme id, follow that theme between dark
+# and light, and do not recolor the other themes.
 set -euo pipefail
 
 ROOT="${SPO_CONFIG_ROOT:-${HOME}/.config}"
@@ -17,8 +18,7 @@ ACCENT_HUE_DEFAULT=348.33
 HIGHLIGHT_HUE_DEFAULT=33.20
 HUE_CUSTOM=0
 
-DARK_IDS=(sweet-potato ube lime monochrome)
-LIGHT_IDS=(sweet-potato-light dragon-fruit blueberry monochrome-light)
+THEME_IDS=(sweet-potato ube lime dragon-fruit blueberry monochrome)
 
 QUIET=0
 ARGS=()
@@ -31,7 +31,7 @@ done
 set -- "${ARGS[@]+"${ARGS[@]}"}"
 
 usage() {
-  echo "Usage: theme.sh next|prev|toggle|apply|set <id>|preview|presets|hue|hue-apply <dark|light> <accent-hue> <highlight-hue>|hue-hex <hex> <hue>" >&2
+  echo "Usage: theme.sh next|prev|toggle|apply|set <id> [dark|light]|preview|presets|hue|hue-apply <id> <accent-hue> <highlight-hue> [dark|light]|hue-hex <hex> <hue>" >&2
   exit 2
 }
 
@@ -42,7 +42,7 @@ rgb_of() {
 
 # shellcheck disable=SC2034
 load_palette() {
-  local id="$1"
+  local id="$1" mode="$2"
   # Optional per-theme overrides. Empty means "use the role default" below.
   BAR_BG=
   BAR_FG=
@@ -52,84 +52,110 @@ load_palette() {
   INK_HIGHLIGHT=
   EDGE=
   MAKO_BORDER=
-  case "${id}" in
-    sweet-potato)
-      NAME="Sweet potato"; MODE=dark
-      SURFACE=1d1f21; RAISED=222426; DEEP=181a1b; VIEW=151617
-      HOVER=2c3032; SLIDER=3a3f42; BORDER=2e3234; INACTIVE=3a3a3a
-      TEXT=f5e6e8; MUTED=b8a8ab; DIM=888888; INACTIVE_FG=aaaaaa; STRONG=ffffff
+  # Surface and chrome shared by every theme on the same side.
+  if [[ "${mode}" == light ]]; then
+    SURFACE=f4f1ec; RAISED=e8e2d8; DEEP=f4f1ec; VIEW=f4f1ec
+    HOVER=e0d9cf; SLIDER=cfc6ba; BORDER=d4cdc2; INACTIVE=c4bdb2
+    DIM=6f675f; INACTIVE_FG=3f3a36; STRONG=
+    SHADE="rgba(0,0,0,0.16)"
+  else
+    SURFACE=1d1f21; RAISED=222426; DEEP=181a1b; VIEW=181a1b
+    HOVER=2c3032; SLIDER=3a3f42; BORDER=2e3234; INACTIVE=3a3a3a
+    DIM=888888; INACTIVE_FG=aaaaaa; STRONG=ffffff
+    SHADE="rgba(0,0,0,0.35)"
+  fi
+  case "${id}/${mode}" in
+    sweet-potato/dark)
+      NAME="Sweet potato"
+      VIEW=151617
+      TEXT=f5e6e8; MUTED=b8a8ab
       ACCENT=a73b50; HIGHLIGHT=f79b29; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
       ACCENT_DIM=6e2a38; SUCCESS=c47a3a; SUCCESS_FG=1d1f21
-      ADWAITA=orange; SHADE="rgba(0,0,0,0.35)"
+      ADWAITA=orange
       ;;
-    ube)
-      NAME="Ube"; MODE=dark
-      SURFACE=1d1f21; RAISED=222426; DEEP=181a1b; VIEW=181a1b
-      HOVER=2c3032; SLIDER=3a3f42; BORDER=2e3234; INACTIVE=3a3a3a
-      TEXT=f4f0f8; MUTED=b7a8c4; DIM=888888; INACTIVE_FG=aaaaaa; STRONG=ffffff
+    ube/dark)
+      NAME="Ube"
+      TEXT=f4f0f8; MUTED=b7a8c4
       ACCENT=9346c8; HIGHLIGHT=c9a0f5; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
       ACCENT_DIM=5c3480; SUCCESS=c9a0f5; SUCCESS_FG=1d1f21
-      ADWAITA=purple; SHADE="rgba(0,0,0,0.35)"
+      ADWAITA=purple
       ;;
-    lime)
-      NAME="Lime"; MODE=dark
-      SURFACE=1d1f21; RAISED=222426; DEEP=181a1b; VIEW=181a1b
-      HOVER=2c3032; SLIDER=3a3f42; BORDER=2e3234; INACTIVE=3a3a3a
-      TEXT=f2f6f1; MUTED=a8b5a4; DIM=888888; INACTIVE_FG=aaaaaa; STRONG=ffffff
+    lime/dark)
+      NAME="Lime"
+      TEXT=f2f6f1; MUTED=a8b5a4
       ACCENT=2bd45a; HIGHLIGHT=d2ff4a; ON_ACCENT=102414; ON_HIGHLIGHT=1d1f21
       ACCENT_DIM=178a38; SUCCESS=2bd45a; SUCCESS_FG=102414
-      ADWAITA=green; SHADE="rgba(0,0,0,0.35)"
+      ADWAITA=green
       ;;
-    monochrome)
-      NAME="Monochrome"; MODE=dark
-      SURFACE=1d1f21; RAISED=222426; DEEP=181a1b; VIEW=181a1b
-      HOVER=2c3032; SLIDER=3a3f42; BORDER=2e3234; INACTIVE=3a3a3a
-      TEXT=f2f2f2; MUTED=a3a3a3; DIM=888888; INACTIVE_FG=aaaaaa; STRONG=ffffff
+    dragon-fruit/dark)
+      NAME="Dragon fruit"
+      TEXT=f6f0f3; MUTED=bfa9b3
+      ACCENT=da2474; HIGHLIGHT=dcced4; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
+      ACCENT_DIM=9e1a54; SUCCESS=da2474; SUCCESS_FG=ffffff
+      ADWAITA=pink
+      ;;
+    blueberry/dark)
+      NAME="Blueberry"
+      TEXT=f0f2f8; MUTED=a7b0c6
+      ACCENT=4c69cb; HIGHLIGHT=aabce3; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
+      ACCENT_DIM=364b92; SUCCESS=aabce3; SUCCESS_FG=1d1f21
+      ADWAITA=blue
+      ;;
+    monochrome/dark)
+      NAME="Monochrome"
+      TEXT=f2f2f2; MUTED=a3a3a3
       ACCENT=f2f2f2; HIGHLIGHT=9aa0a6; ON_ACCENT=1d1f21; ON_HIGHLIGHT=1d1f21
       ACCENT_DIM=c8c8c8; SUCCESS=9aa0a6; SUCCESS_FG=1d1f21
-      ADWAITA=slate; SHADE="rgba(0,0,0,0.35)"
+      ADWAITA=slate
       ;;
-    dragon-fruit)
-      NAME="Dragon fruit"; MODE=light
-      SURFACE=f4f1ec; RAISED=e8e2d8; DEEP=f4f1ec; VIEW=f4f1ec
-      HOVER=e0d9cf; SLIDER=cfc6ba; BORDER=d4cdc2; INACTIVE=c4bdb2
-      TEXT=241e20; MUTED=6e6568; DIM=6f675f; INACTIVE_FG=3f3a36; STRONG=241e20
-      ACCENT=c2256a; HIGHLIGHT=3a3336; ON_ACCENT=ffffff; ON_HIGHLIGHT=f4f1ec
-      ACCENT_DIM=8e1848; SUCCESS=c2256a; SUCCESS_FG=ffffff
-      ADWAITA=pink; SHADE="rgba(0,0,0,0.16)"
-      ;;
-    sweet-potato-light)
-      NAME="Sweet potato"; MODE=light
-      SURFACE=f4f1ec; RAISED=e8e2d8; DEEP=f4f1ec; VIEW=f4f1ec
-      HOVER=e0d9cf; SLIDER=cfc6ba; BORDER=d4cdc2; INACTIVE=c4bdb2
-      TEXT=241e20; MUTED=8a5a62; DIM=6f675f; INACTIVE_FG=3f3a36; STRONG=241e20
+    sweet-potato/light)
+      NAME="Sweet potato"
+      TEXT=241e20; MUTED=8a5a62
       ACCENT=a73b50; HIGHLIGHT=f79b29; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
       ACCENT_DIM=6e2a38; SUCCESS=c47a3a; SUCCESS_FG=1d1f21
-      ADWAITA=orange; SHADE="rgba(0,0,0,0.16)"
+      ADWAITA=orange
       ;;
-    blueberry)
-      NAME="Blueberry"; MODE=light
-      SURFACE=f4f1ec; RAISED=e8e2d8; DEEP=f4f1ec; VIEW=f4f1ec
-      HOVER=e0d9cf; SLIDER=cfc6ba; BORDER=d4cdc2; INACTIVE=c4bdb2
-      TEXT=1c1b19; MUTED=5e6570; DIM=5e6570; INACTIVE_FG=3f3a36; STRONG=1c1b19
+    ube/light)
+      NAME="Ube"
+      TEXT=211c26; MUTED=6f5d80
+      ACCENT=6c2f96; HIGHLIGHT=a46ddf; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
+      ACCENT_DIM=512470; SUCCESS=6c2f96; SUCCESS_FG=ffffff
+      ADWAITA=purple
+      ;;
+    lime/light)
+      NAME="Lime"
+      TEXT=1b221c; MUTED=566b58
+      ACCENT=0f702a; HIGHLIGHT=7da407; ON_ACCENT=ffffff; ON_HIGHLIGHT=1d1f21
+      ACCENT_DIM=0b531f; SUCCESS=0f702a; SUCCESS_FG=ffffff
+      ADWAITA=green
+      ;;
+    dragon-fruit/light)
+      NAME="Dragon fruit"
+      TEXT=241e20; MUTED=6e6568
+      ACCENT=c2256a; HIGHLIGHT=3a3336; ON_ACCENT=ffffff; ON_HIGHLIGHT=f4f1ec
+      ACCENT_DIM=8e1848; SUCCESS=c2256a; SUCCESS_FG=ffffff
+      ADWAITA=pink
+      ;;
+    blueberry/light)
+      NAME="Blueberry"
+      TEXT=1c1b19; MUTED=5e6570; DIM=5e6570
       ACCENT=2a3f86; HIGHLIGHT=738bbf; ON_ACCENT=ffffff; ON_HIGHLIGHT=1c1b19
       ACCENT_DIM=1e2e64; SUCCESS=2a3f86; SUCCESS_FG=ffffff
-      ADWAITA=blue; SHADE="rgba(0,0,0,0.16)"
+      ADWAITA=blue
       ;;
-    monochrome-light)
-      NAME="Monochrome"; MODE=light
-      SURFACE=f4f1ec; RAISED=e8e2d8; DEEP=f4f1ec; VIEW=f4f1ec
-      HOVER=e0d9cf; SLIDER=cfc6ba; BORDER=d4cdc2; INACTIVE=c4bdb2
-      TEXT=1d1f21; MUTED=5e646a; DIM=6f675f; INACTIVE_FG=3f3a36; STRONG=1d1f21
+    monochrome/light)
+      NAME="Monochrome"
+      TEXT=1d1f21; MUTED=5e646a
       ACCENT=1d1f21; HIGHLIGHT=6e7378; ON_ACCENT=ffffff; ON_HIGHLIGHT=f4f1ec
       ACCENT_DIM=3a3f42; SUCCESS=6e7378; SUCCESS_FG=ffffff
-      ADWAITA=slate; SHADE="rgba(0,0,0,0.16)"
+      ADWAITA=slate
       ;;
     *)
       echo "Unknown theme: ${id}" >&2
       exit 1
       ;;
   esac
+  STRONG="${STRONG:-${TEXT}}"
   BAR_BG="${BAR_BG:-${SURFACE}}"
   BAR_FG="${BAR_FG:-${STRONG}}"
   BAR_ACCENT="${BAR_ACCENT:-${ACCENT}}"
@@ -139,6 +165,7 @@ load_palette() {
   EDGE="${EDGE:-${ACCENT}}"
   MAKO_BORDER="${MAKO_BORDER:-${HIGHLIGHT}}"
   ID="${id}"
+  MODE="${mode}"
   if [[ "${MODE}" == light ]]; then
     GTK_THEME=Adwaita
     ICONS=Papirus
@@ -176,58 +203,104 @@ print("".join(f"{max(0, min(255, round(c * 255))):02x}" for c in (r, g, b)))
 PY
 }
 
-hue_of() {
-  python3 - "$1" << 'PY'
-import colorsys, sys
-h = sys.argv[1]
-r, g, b = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-H, _l, _s = colorsys.rgb_to_hls(r, g, b)
-print(f"{H * 360:.2f}")
-PY
+# Split a theme id into RESOLVED_ID and RESOLVED_MODE. RESOLVED_MODE is empty
+# when the id names no side. <id>-dark and <id>-light pin a side.
+resolve_id() {
+  RESOLVED_MODE=
+  case "$1" in
+    melon) RESOLVED_ID=sweet-potato; RESOLVED_MODE=light ;;
+    cyberpunk) RESOLVED_ID=sweet-potato ;;
+    *-light) RESOLVED_ID="${1%-light}"; RESOLVED_MODE=light ;;
+    *-dark) RESOLVED_ID="${1%-dark}"; RESOLVED_MODE=dark ;;
+    *) RESOLVED_ID="$1" ;;
+  esac
+}
+
+# Side for a saved theme or hues entry. Call after resolve_id. Files saved
+# before mode= existed only had dragon fruit and blueberry in light.
+saved_mode() {
+  case "$1" in
+    dark|light) printf '%s\n' "$1" ;;
+    *)
+      if [[ -n "${RESOLVED_MODE}" ]]; then
+        printf '%s\n' "${RESOLVED_MODE}"
+      elif [[ "${RESOLVED_ID}" == dragon-fruit || "${RESOLVED_ID}" == blueberry ]]; then
+        printf 'light\n'
+      else
+        printf 'dark\n'
+      fi
+      ;;
+  esac
 }
 
 read_hues() {
   ACCENT_HUE="${ACCENT_HUE_DEFAULT}"
   HIGHLIGHT_HUE="${HIGHLIGHT_HUE_DEFAULT}"
-  HUE_ID="${HUE_ID:-sweet-potato}"
+  HUE_ID=sweet-potato
+  HUE_MODE=dark
   [[ -f "${HUES_FILE}" ]] || return 0
-  local key val
+  local key val file_id=sweet-potato file_mode=
   while IFS='=' read -r key val; do
     case "${key}" in
-      id) HUE_ID="${val}" ;;
+      id) file_id="${val}" ;;
+      mode) file_mode="${val}" ;;
       accent_hue) ACCENT_HUE="${val}" ;;
       highlight_hue) HIGHLIGHT_HUE="${val}" ;;
     esac
   done < "${HUES_FILE}"
+  resolve_id "${file_id}"
+  HUE_ID="${RESOLVED_ID}"
+  HUE_MODE="$(saved_mode "${file_mode}")"
 }
 
 write_hues() {
   mkdir -p "${STATE_DIR}"
-  printf 'id=%s\naccent_hue=%s\nhighlight_hue=%s\n' \
-    "${HUE_ID}" "${ACCENT_HUE}" "${HIGHLIGHT_HUE}" > "${HUES_FILE}"
+  printf 'id=%s\nmode=%s\naccent_hue=%s\nhighlight_hue=%s\n' \
+    "${HUE_ID}" "${HUE_MODE}" "${ACCENT_HUE}" "${HIGHLIGHT_HUE}" > "${HUES_FILE}"
 }
 
-hues_match() {
-  python3 - "$1" "$2" "$3" "$4" << 'PY'
-import sys
+# Print the hues to use on the loaded palette, or nothing when both still
+# match the preset. Hues saved on the other side carry over only where the
+# slider was moved; an untouched slider takes this side's own hue.
+carried_hues() {
+  python3 - "$@" << 'PY'
+import colorsys, sys
+def hue(h):
+    r, g, b = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return colorsys.rgb_to_hls(r, g, b)[0] * 360
 def near(a, b):
     d = abs(float(a) - float(b)) % 360
     return min(d, 360 - d) < 0.75
-accent, highlight, accent_base, highlight_base = sys.argv[1:]
-sys.exit(0 if near(accent, accent_base) and near(highlight, highlight_base) else 1)
+accent, highlight, from_a, from_h, to_a, to_h = sys.argv[1:]
+out, custom = [], False
+for saved, src, dst in ((accent, from_a, to_a), (highlight, from_h, to_h)):
+    if near(saved, hue(src)):
+        out.append(f"{hue(dst):.2f}")
+    else:
+        out.append(saved)
+        custom = True
+if custom:
+    print(" ".join(out))
 PY
 }
 
-# Recolor the open preset's accent and highlight. Other presets keep the
-# colors load_palette chose. A hue that still matches the preset is a no-op.
+# Recolor the open theme's accent and highlight. Other themes keep the
+# colors load_palette chose. Hues that still match the preset are a no-op.
 apply_saved_hues() {
   HUE_CUSTOM=0
   read_hues
   [[ "${HUE_ID}" == "${ID}" ]] || return 0
-  if hues_match "${ACCENT_HUE}" "${HIGHLIGHT_HUE}" \
-      "$(hue_of "${ACCENT}")" "$(hue_of "${HIGHLIGHT}")"; then
-    return 0
+  local from_accent="${ACCENT}" from_highlight="${HIGHLIGHT}" carried
+  if [[ "${HUE_MODE}" != "${MODE}" ]]; then
+    read -r from_accent from_highlight < <(
+      load_palette "${ID}" "${HUE_MODE}"
+      echo "${ACCENT} ${HIGHLIGHT}"
+    )
   fi
+  carried="$(carried_hues "${ACCENT_HUE}" "${HIGHLIGHT_HUE}" \
+    "${from_accent}" "${from_highlight}" "${ACCENT}" "${HIGHLIGHT}")"
+  [[ -n "${carried}" ]] || return 0
+  read -r ACCENT_HUE HIGHLIGHT_HUE <<< "${carried}"
   ACCENT="$(shift_hex "${ACCENT}" "${ACCENT_HUE}")"
   ACCENT_DIM="$(shift_hex "${ACCENT_DIM}" "${ACCENT_HUE}")"
   HIGHLIGHT="$(shift_hex "${HIGHLIGHT}" "${HIGHLIGHT_HUE}")"
@@ -250,36 +323,34 @@ apply_saved_hues() {
   HUE_CUSTOM=1
 }
 
-canon_id() {
-  case "$1" in
-    melon) printf '%s\n' sweet-potato-light ;;
-    cyberpunk) printf '%s\n' sweet-potato ;;
-    *) printf '%s\n' "$1" ;;
-  esac
-}
-
 read_state() {
-  ID=sweet-potato
-  LAST_DARK=sweet-potato
-  LAST_LIGHT=sweet-potato-light
+  local id=sweet-potato mode=
   if [[ -f "${STATE_FILE}" ]]; then
     # shellcheck disable=SC1090
     source "${STATE_FILE}"
-    ID="${id:-${ID}}"
-    LAST_DARK="${last_dark:-${LAST_DARK}}"
-    LAST_LIGHT="${last_light:-${LAST_LIGHT}}"
   fi
-  ID="$(canon_id "${ID}")"
-  LAST_DARK="$(canon_id "${LAST_DARK}")"
-  LAST_LIGHT="$(canon_id "${LAST_LIGHT}")"
+  resolve_id "${id:-sweet-potato}"
+  ID="${RESOLVED_ID}"
+  MODE="$(saved_mode "${mode}")"
+}
+
+# Choose the theme for set / hue-apply. A bare id keeps the current side.
+select_theme() {
+  resolve_id "$1"
+  ID="${RESOLVED_ID}"
+  MODE="${RESOLVED_MODE:-${MODE}}"
+  case "${2:-}" in
+    "") ;;
+    dark|light) MODE="$2" ;;
+    *) usage ;;
+  esac
 }
 
 write_state() {
   mkdir -p "${STATE_DIR}"
   cat > "${STATE_FILE}" << EOF
 id=${ID}
-last_dark=${LAST_DARK}
-last_light=${LAST_LIGHT}
+mode=${MODE}
 EOF
   local accent_rgb highlight_rgb text_rgb muted_rgb
   accent_rgb="$(rgb_of "${ACCENT}")"
@@ -309,7 +380,7 @@ EOF
   # Tuber and spore read this on launch. Orange title text disappears on
   # off-white, so light themes use the accent for titles and warnings.
   local tui_muted="${MUTED}"
-  if [[ "${ID}" == sweet-potato ]]; then
+  if [[ "${ID}/${MODE}" == sweet-potato/dark ]]; then
     tui_muted=8a5a62
   fi
   cat > "${STATE_DIR}/tui-colors" << EOF
@@ -419,7 +490,7 @@ EOF
 
   if [[ -f "${ROOT}/foot/foot.ini" ]]; then
     payload="$(mktemp)"
-    if [[ "${ID}" == sweet-potato && "${HUE_CUSTOM}" -eq 0 ]]; then
+    if [[ "${ID}/${MODE}" == sweet-potato/dark && "${HUE_CUSTOM}" -eq 0 ]]; then
       cat > "${payload}" << 'EOF'
 [colors-dark]
 alpha=1.0
@@ -611,7 +682,7 @@ EOF
     # (KanjiPink / KanjiUbe). Hue sliders recolor those two tones. Other
     # presets put the potato mark back.
     local kanji=0
-    if [[ "${ID}" == "sweet-potato" || "${ID}" == "ube" ]]; then
+    if [[ "${ID}/${MODE}" == "sweet-potato/dark" || "${ID}/${MODE}" == "ube/dark" ]]; then
       kanji=1
     fi
     # foot speaks sixel (not kitty). chafa only paints ~cell-resolution
@@ -915,46 +986,34 @@ EOF
   fi
 }
 
+# Step through the list and stay on the current side. ID must be known.
 cycle() {
-  local dir="$1"
-  local -a group
-  if [[ "${MODE}" == light ]]; then
-    group=("${LIGHT_IDS[@]}")
-  else
-    group=("${DARK_IDS[@]}")
-  fi
-  local i n=0 found=0
-  for i in "${!group[@]}"; do
-    if [[ "${group[$i]}" == "${ID}" ]]; then
-      found=1
-      n="${i}"
-      break
+  local step=1 count="${#THEME_IDS[@]}" i
+  [[ "$1" == next ]] || step=$((count - 1))
+  for i in "${!THEME_IDS[@]}"; do
+    if [[ "${THEME_IDS[$i]}" == "${ID}" ]]; then
+      ID="${THEME_IDS[$(( (i + step) % count ))]}"
+      return 0
     fi
   done
-  if [[ "${found}" -eq 0 ]]; then
-    n=0
-  elif [[ "${dir}" == next ]]; then
-    n=$(( (n + 1) % ${#group[@]} ))
-  else
-    n=$(( (n + ${#group[@]} - 1) % ${#group[@]} ))
-  fi
-  ID="${group[$n]}"
-}
-
-remember_side() {
-  if [[ "${MODE}" == light ]]; then
-    LAST_LIGHT="${ID}"
-  else
-    LAST_DARK="${ID}"
-  fi
 }
 
 apply_current() {
-  load_palette "${ID}"
+  load_palette "${ID}" "${MODE}"
   apply_saved_hues
-  remember_side
   write_state
   write_configs
+}
+
+list_presets() {
+  local id mode
+  for id in "${THEME_IDS[@]}"; do
+    for mode in dark light; do
+      load_palette "${id}" "${mode}"
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
+        "${ID}" "${NAME}" "${MODE}" "${SURFACE}" "${ACCENT}" "${HIGHLIGHT}"
+    done
+  done
 }
 
 reload_desktop() {
@@ -965,31 +1024,24 @@ reload_desktop() {
     makoctl reload >/dev/null 2>&1 || true
   fi
   if [[ "${QUIET}" -eq 0 ]] && command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "SweetPotato" "Theme" "${NAME}" >/dev/null 2>&1 || true
+    notify-send -a "SweetPotato" "Theme" "${NAME} (${MODE})" >/dev/null 2>&1 || true
   fi
 }
 
 preview() {
   local out="${SPO_PREVIEW:-/tmp/sweetpotato-themes.png}"
-  python3 - "${out}" << 'PY'
+  local rows
+  rows="$(list_presets)"
+  python3 - "${out}" "${rows}" << 'PY'
 import struct, zlib, sys
 out = sys.argv[1]
-themes = [
-    ("Sweet potato", "1d1f21", "f5e6e8", "a73b50", "f79b29"),
-    ("Ube", "1d1f21", "f4f0f8", "9346c8", "c9a0f5"),
-    ("Lime", "1d1f21", "f2f6f1", "2bd45a", "d2ff4a"),
-    ("Monochrome", "1d1f21", "f2f2f2", "f2f2f2", "9aa0a6"),
-    ("Sweet potato", "f4f1ec", "241e20", "a73b50", "f79b29"),
-    ("Dragon fruit", "f4f1ec", "241e20", "c2256a", "3a3336"),
-    ("Blueberry", "f4f1ec", "1c1b19", "2a3f86", "738bbf"),
-    ("Monochrome", "f4f1ec", "1d1f21", "1d1f21", "6e7378"),
-]
+themes = [line.split("\t") for line in sys.argv[2].splitlines()]
 def rgb(h):
     return bytes(int(h[i:i+2], 16) for i in (0, 2, 4))
 w, row_h, label_w, sw = 920, 72, 180, 140
 h = row_h * len(themes)
 rows = []
-for name, surface, text, accent, highlight in themes:
+for _id, _name, _mode, surface, accent, highlight in themes:
     row = bytearray()
     for _y in range(row_h):
         row += b"\x00"
@@ -1031,7 +1083,7 @@ case "${cmd}" in
     ;;
   next|prev)
     read_state
-    load_palette "${ID}"
+    load_palette "${ID}" "${MODE}"
     cycle "${cmd}"
     apply_current
     reload_desktop
@@ -1039,12 +1091,10 @@ case "${cmd}" in
     ;;
   toggle)
     read_state
-    load_palette "${ID}"
-    remember_side
     if [[ "${MODE}" == light ]]; then
-      ID="${LAST_DARK}"
+      MODE=dark
     else
-      ID="${LAST_LIGHT}"
+      MODE=light
     fi
     apply_current
     reload_desktop
@@ -1053,17 +1103,13 @@ case "${cmd}" in
   set)
     [[ -n "${2:-}" ]] || usage
     read_state
-    ID="$(canon_id "$2")"
+    select_theme "$2" "${3:-}"
     apply_current
     reload_desktop
     [[ "${QUIET}" -eq 1 ]] || echo "${NAME}"
     ;;
   presets)
-    for id in "${DARK_IDS[@]}" "${LIGHT_IDS[@]}"; do
-      load_palette "${id}"
-      printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
-        "${ID}" "${NAME}" "${MODE}" "${SURFACE}" "${ACCENT}" "${HIGHLIGHT}"
-    done
+    list_presets
     ;;
   hue)
     exec python3 "${SCRIPT_DIR}/hue.py"
@@ -1077,14 +1123,16 @@ case "${cmd}" in
     python3 -c 'import sys; [float(x) for x in sys.argv[1:]]' "$3" "$4" >/dev/null
     read_state
     case "$2" in
-      dark) HUE_ID=sweet-potato ;;
-      light) HUE_ID=sweet-potato-light ;;
-      *) HUE_ID="$(canon_id "$2")" ;;
+      # Older form: a bare side meant sweet potato.
+      dark|light) select_theme sweet-potato "$2" ;;
+      *) select_theme "$2" "${5:-}" ;;
     esac
+    load_palette "${ID}" "${MODE}"
+    HUE_ID="${ID}"
+    HUE_MODE="${MODE}"
     ACCENT_HUE="$3"
     HIGHLIGHT_HUE="$4"
     write_hues
-    ID="${HUE_ID}"
     apply_current
     reload_desktop
     [[ "${QUIET}" -eq 1 ]] || echo "${NAME}"

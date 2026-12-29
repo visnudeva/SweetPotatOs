@@ -111,15 +111,42 @@ def set_on_off_active(btn: Gtk.ToggleButton | None, active: bool) -> None:
         btn.set_label("On" if active else "Off")
 
 
+def read_fields(path: Path) -> dict[str, str]:
+    fields: dict[str, str] = {}
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            if "=" in line:
+                key, val = line.split("=", 1)
+                fields[key.strip()] = val.strip()
+    return fields
+
+
+def split_theme_id(ident: str) -> tuple[str, str | None]:
+    """Theme id and the side it pins, if any. Mirrors resolve_id in theme.sh."""
+    if ident == "melon":
+        return "sweet-potato", "light"
+    if ident == "cyberpunk":
+        return "sweet-potato", None
+    for side in ("dark", "light"):
+        if ident.endswith(f"-{side}"):
+            return ident[: -len(side) - 1], side
+    return ident, None
+
+
+def saved_theme(fields: dict[str, str]) -> tuple[str, str]:
+    """(id, mode) from a theme or hues file written by theme.sh."""
+    ident, pinned = split_theme_id(fields.get("id") or "sweet-potato")
+    mode = fields.get("mode", "")
+    if mode in ("dark", "light"):
+        return ident, mode
+    # Files saved before mode= existed: these two themes were light only.
+    if pinned:
+        return ident, pinned
+    return ident, "light" if ident in ("dragon-fruit", "blueberry") else "dark"
+
+
 def theme_mode(root: Path) -> str:
-    theme = root / "sweetpotatos" / "theme"
-    if theme.is_file():
-        for line in theme.read_text().splitlines():
-            if line.startswith("mode="):
-                return line.split("=", 1)[1].strip() or "dark"
-            if line.startswith("id=") and "light" in line.split("=", 1)[1]:
-                return "light"
-    return "dark"
+    return saved_theme(read_fields(root / "sweetpotatos" / "theme"))[1]
 
 
 def _active_hex(root: Path, key: str, default: str) -> str:
@@ -149,6 +176,10 @@ def on_highlight_hex(root: Path) -> str:
     return _active_hex(root, "SPO_ON_HIGHLIGHT", default)
 
 
+def on_accent_hex(root: Path) -> str:
+    return _active_hex(root, "SPO_ON_ACCENT", "ffffff")
+
+
 def darken_hex(hex_color: str, factor: float = 0.88) -> str:
     """Slightly deepen a fill so a solid button matches orange text weight."""
     hex_color = hex_color.lstrip("#")
@@ -164,8 +195,10 @@ def palette(
     accent: str | None = None,
     highlight: str | None = None,
     on_highlight: str | None = None,
+    on_accent: str | None = None,
 ) -> dict[str, str]:
     accent = (accent or ACCENT_DEFAULT).lstrip("#")
+    on_accent = (on_accent or "ffffff").lstrip("#")
     if mode == "light":
         highlight = (highlight or "c45a1a").lstrip("#")
         on_highlight = (on_highlight or "f4f1ec").lstrip("#")
@@ -177,7 +210,7 @@ def palette(
             "border": "d4cdc2",
             "muted": "6e6760",
             "accent": accent,
-            "on_accent": "ffffff",
+            "on_accent": on_accent,
             "highlight": highlight,
             "on_highlight": on_highlight,
             "highlight_fill": darken_hex(highlight, 0.9),
@@ -192,7 +225,7 @@ def palette(
         "border": "2e3234",
         "muted": "aaaaaa",
         "accent": accent,
-        "on_accent": "ffffff",
+        "on_accent": on_accent,
         "highlight": highlight,
         "on_highlight": on_highlight,
         # Solid fills read lighter than the same hex as text — deepen a touch.
@@ -205,9 +238,10 @@ def panel_css(
     accent: str | None = None,
     highlight: str | None = None,
     on_highlight: str | None = None,
+    on_accent: str | None = None,
 ) -> bytes:
     """GTK CSS for floating SPO panels (Settings / themer / keybinds)."""
-    p = palette(mode, accent, highlight, on_highlight)
+    p = palette(mode, accent, highlight, on_highlight, on_accent)
     # Charcoal panel ink on the orange Update fill (surface in dark, body text in light).
     charcoal = p["fg"] if mode == "light" else p["bg"]
     r = RADIUS
@@ -354,6 +388,18 @@ def panel_css(
               border-radius: {r}px;
             }}
             radiobutton {{ color: #{p['fg']}; }}
+            /* gtk.css is read once at launch; follow the theme applied since. */
+            radio {{
+              background-image: none;
+              background-color: #{p['bg']};
+              border-color: #{p['muted']};
+            }}
+            radio:checked {{
+              background-image: none;
+              background-color: #{p['accent']};
+              border-color: #{p['accent']};
+              color: #{p['on_accent']};
+            }}
             list {{
               background-color: #{p['bg']};
               border: none;

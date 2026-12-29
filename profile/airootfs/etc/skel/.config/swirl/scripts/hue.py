@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Theme presets, plus accent and highlight sliders. Apply commits.
+"""One list of themes, a dark/light switch, and accent and highlight sliders.
+Apply commits.
 
 ThemerPanel is embeddable (Settings Look page). Picker is the standalone window.
 """
@@ -47,38 +48,23 @@ def hue_of(hex_color):
     return (hue * 360) % 360
 
 
+def carry_hue(value, source, target):
+    """Keep a moved slider across dark/light; an untouched one follows the target."""
+    d = abs(value - hue_of(source)) % 360
+    return hue_of(target) if min(d, 360 - d) < 0.75 else value
+
+
 def read_hues():
-    """Saved slider for one preset. Older files without an id belong to sweet potato."""
-    accent, highlight, ident = DEFAULT_ACCENT, DEFAULT_HIGHLIGHT, "sweet-potato"
-    seen_id = False
-    if HUES.is_file():
-        for line in HUES.read_text().splitlines():
-            if "=" not in line:
-                continue
-            key, val = line.split("=", 1)
-            if key == "id":
-                ident = val.strip() or ident
-                seen_id = True
-                continue
-            try:
-                number = float(val)
-            except ValueError:
-                continue
-            if key == "accent_hue":
-                accent = number % 360
-            elif key == "highlight_hue":
-                highlight = number % 360
-    if not seen_id:
-        ident = "sweet-potato"
-    return ident, accent, highlight
-
-
-def current_id():
-    if THEME.is_file():
-        for line in THEME.read_text().splitlines():
-            if line.startswith("id="):
-                return line.split("=", 1)[1].strip() or "sweet-potato"
-    return "sweet-potato"
+    """Saved sliders for one theme. Older files without an id belong to sweet potato."""
+    fields = spo_ui.read_fields(HUES)
+    ident, mode = spo_ui.saved_theme(fields)
+    values = []
+    for key, default in (("accent_hue", DEFAULT_ACCENT), ("highlight_hue", DEFAULT_HIGHLIGHT)):
+        try:
+            values.append(float(fields.get(key, default)) % 360)
+        except ValueError:
+            values.append(default)
+    return (ident, mode, *values)
 
 
 def load_presets():
@@ -108,17 +94,16 @@ class ThemerPanel(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4 if compact else 6)
         self.on_applied = on_applied
         self._compact = compact
-        self.presets = load_presets()
-        self._preset_id = current_id()
+        presets = load_presets()
+        self._presets = {(row["id"], row["mode"]): row for row in presets}
+        self._ids = list(dict.fromkeys(row["id"] for row in presets))
+        self._preset_id, self._mode = spo_ui.saved_theme(spo_ui.read_fields(THEME))
+        if (self._preset_id, self._mode) not in self._presets:
+            self._preset_id, self._mode = presets[0]["id"], presets[0]["mode"]
         self._chips = {}
-        self._building = False
         self._setting = False
-        self._ring = "f5e6e8"
-
-        start = next(
-            (row["mode"] for row in self.presets if row["id"] == self._preset_id),
-            "dark",
-        )
+        self._setting_mode = False
+        self._ring = spo_ui.palette(self._mode)["fg"]
 
         if show_title:
             title = Gtk.Label(label="SweetPotato themer")
@@ -134,15 +119,12 @@ class ThemerPanel(Gtk.Box):
         self.mode_sw.set_valign(Gtk.Align.CENTER)
         # Mode selector (not on/off) — keep accent fill in both positions.
         self.mode_sw.get_style_context().add_class("spo-mode")
-        self.mode_sw.set_tooltip_text("Switch between the dark and light presets.")
+        self.mode_sw.set_tooltip_text("Switch this theme between dark and light.")
         light_lbl = Gtk.Label(label="Light")
         light_lbl.set_xalign(0)
-        self._setting_mode = True
-        self.mode_sw.set_state(start == "light")
-        self.mode_sw.set_active(start == "light")
-        self._setting_mode = False
+        self.mode_sw.set_active(self._mode == "light")
         dark_hit = Gtk.EventBox()
-        dark_hit.set_tooltip_text("Use the dark color presets.")
+        dark_hit.set_tooltip_text("Use the dark version of this theme.")
         dark_hit.add(dark_lbl)
         dark_hit.set_above_child(True)
         dark_hit.connect(
@@ -150,7 +132,7 @@ class ThemerPanel(Gtk.Box):
             lambda *_: (self._set_mode(False) or True),
         )
         light_hit = Gtk.EventBox()
-        light_hit.set_tooltip_text("Use the light color presets.")
+        light_hit.set_tooltip_text("Use the light version of this theme.")
         light_hit.add(light_lbl)
         light_hit.set_above_child(True)
         light_hit.connect(
@@ -196,8 +178,7 @@ class ThemerPanel(Gtk.Box):
             self.pack_start(buttons, False, False, 0)
 
         self.mode_sw.connect("state-set", self._on_mode_state)
-        self._rebuild_presets(self._preset_id)
-        self.refresh_swatches()
+        self._build_presets()
 
     def _slider(self, box, title, value):
         # Compact: label + scale + swatch on one row (matches Hub level rows).
@@ -223,9 +204,6 @@ class ThemerPanel(Gtk.Box):
         box.pack_start(row, False, False, 0)
         return scale, swatch
 
-    def mode(self):
-        return "light" if self.mode_sw.get_active() else "dark"
-
     def set_ring_color(self, hex_color: str) -> None:
         self._ring = hex_color.lstrip("#")
         self._redraw_dots()
@@ -240,96 +218,73 @@ class ThemerPanel(Gtk.Box):
         # GTK Switch: return False so the slider animation/state can proceed.
         if self._setting_mode:
             return False
-        fallback = "sweet-potato-light" if state else "sweet-potato"
-        # Defer rebuild+apply until after the switch finishes flipping.
-        GLib.idle_add(self._apply_mode, state, fallback)
+        # Defer the apply until after the switch finishes flipping.
+        GLib.idle_add(self._apply_mode, state)
         return False
 
-    def _apply_mode(self, light: bool, fallback: str):
+    def _apply_mode(self, light: bool):
         if self._setting_mode:
             return False
         self._setting_mode = True
         try:
             self.mode_sw.set_active(light)
-            self._rebuild_presets(fallback)
+            before = self._preset()
+            self._mode = "light" if light else "dark"
+            self._carry_hues(
+                before, self.accent_scale.get_value(), self.highlight_scale.get_value()
+            )
             self.apply()
         finally:
             self._setting_mode = False
         return False
 
-    def _rebuild_presets(self, selected):
-        self._building = True
-        self._chips = {}
-        for child in self.preset_box.get_children():
-            self.preset_box.remove(child)
-        want = "light" if (
-            self.mode_sw.get_active() if hasattr(self, "mode_sw") else False
-        ) else "dark"
-        # Prefer the target selected preset's mode when rebuilding after a flip.
-        for row in self.presets:
-            if row["id"] == selected:
-                want = row["mode"]
-                break
+    def _build_presets(self):
         group = None
-        chosen = None
-        chosen_id = None
-        first = None
-        first_id = None
-        for row in self.presets:
-            if row["mode"] != want:
-                continue
+        for ident in self._ids:
+            row = self._presets[(ident, self._mode)]
             radio = Gtk.RadioButton.new_with_label_from_widget(group, row["name"])
             group = radio
             radio.set_tooltip_text(f"Use the {row['name']} colors.")
-            radio.connect("toggled", self._on_preset, row["id"])
+            radio.set_active(ident == self._preset_id)
+            radio.connect("toggled", self._on_preset, ident)
             line = Gtk.Box(spacing=6 if self._compact else 8)
             accent = self._dot(14 if self._compact else 16)
             highlight = self._dot(14 if self._compact else 16)
             accent.set_valign(Gtk.Align.CENTER)
             highlight.set_valign(Gtk.Align.CENTER)
-            self._paint(accent, row["accent"])
-            self._paint(highlight, row["highlight"])
-            self._chips[row["id"]] = (accent, highlight)
+            self._chips[ident] = (accent, highlight)
             # Keep swatches beside the name — expand pushed them under the
             # Settings scrollbar on the Look page.
             line.pack_start(radio, False, False, 0)
             line.pack_start(accent, False, False, 0)
             line.pack_start(highlight, False, False, 0)
             self.preset_box.pack_start(line, False, False, 0)
-            if first is None:
-                first = radio
-                first_id = row["id"]
-            if row["id"] == selected:
-                chosen = radio
-                chosen_id = row["id"]
-        if chosen is None:
-            chosen = first
-            chosen_id = first_id
-        if chosen is not None:
-            chosen.set_active(True)
-            self._preset_id = chosen_id
-        self._building = False
         self._show_preset_hues()
-        self.preset_box.show_all()
 
     def _on_preset(self, button, ident):
-        if self._building or not button.get_active():
+        if not button.get_active():
             return
         self._preset_id = ident
         self._show_preset_hues()
 
     def _preset(self):
-        for row in self.presets:
-            if row["id"] == self._preset_id:
-                return row
-        return self.presets[0]
+        return self._presets[(self._preset_id, self._mode)]
 
     def _show_preset_hues(self):
+        saved_id, saved_mode, accent, highlight = read_hues()
+        if saved_id == self._preset_id:
+            self._carry_hues(self._presets[(saved_id, saved_mode)], accent, highlight)
+        else:
+            self._on_reset()
+
+    def _carry_hues(self, source, accent, highlight):
         row = self._preset()
-        accent, highlight = hue_of(row["accent"]), hue_of(row["highlight"])
-        saved_id, saved_accent, saved_highlight = read_hues()
-        if saved_id == row["id"]:
-            accent, highlight = saved_accent, saved_highlight
+        self._set_hues(
+            carry_hue(accent, source["accent"], row["accent"]),
+            carry_hue(highlight, source["highlight"], row["highlight"]),
+        )
+
+    def _set_hues(self, accent, highlight):
         self._setting = True
         self.accent_scale.set_value(accent)
         self.highlight_scale.set_value(highlight)
@@ -344,10 +299,11 @@ class ThemerPanel(Gtk.Box):
         highlight = shift(row["highlight"], self.highlight_scale.get_value())
         self._paint(self.accent_swatch, accent)
         self._paint(self.highlight_swatch, highlight)
-        chips = self._chips.get(self._preset_id)
-        if chips is not None:
-            self._paint(chips[0], accent)
-            self._paint(chips[1], highlight)
+        for ident, (accent_chip, highlight_chip) in self._chips.items():
+            other = self._presets[(ident, self._mode)]
+            chosen = ident == self._preset_id
+            self._paint(accent_chip, accent if chosen else other["accent"])
+            self._paint(highlight_chip, highlight if chosen else other["highlight"])
 
     def _dot(self, size):
         area = Gtk.DrawingArea()
@@ -380,7 +336,7 @@ class ThemerPanel(Gtk.Box):
         cr.set_source_rgb(red, green, blue)
         cr.arc(cx, cy, radius, 0, 2 * math.pi)
         cr.fill()
-        ring = getattr(self, "_ring", "f5e6e8")
+        ring = self._ring
         cr.set_source_rgb(
             int(ring[0:2], 16) / 255,
             int(ring[2:4], 16) / 255,
@@ -402,11 +358,7 @@ class ThemerPanel(Gtk.Box):
 
     def _on_reset(self, *_args):
         row = self._preset()
-        self._setting = True
-        self.accent_scale.set_value(hue_of(row["accent"]))
-        self.highlight_scale.set_value(hue_of(row["highlight"]))
-        self._setting = False
-        self.refresh_swatches()
+        self._set_hues(hue_of(row["accent"]), hue_of(row["highlight"]))
 
     def apply(self):
         row = self._preset()
@@ -418,6 +370,7 @@ class ThemerPanel(Gtk.Box):
                 row["id"],
                 f"{self.accent_scale.get_value():.2f}",
                 f"{self.highlight_scale.get_value():.2f}",
+                row["mode"],
             ],
             check=False,
         )
@@ -480,12 +433,13 @@ class Picker(Gtk.Window):
         accent = spo_ui.accent_hex(ROOT)
         highlight = spo_ui.highlight_hex(ROOT)
         on_highlight = spo_ui.on_highlight_hex(ROOT)
-        p = spo_ui.palette(mode, accent, highlight, on_highlight)
+        on_accent = spo_ui.on_accent_hex(ROOT)
+        p = spo_ui.palette(mode, accent, highlight, on_highlight, on_accent)
         self._bg = tuple(int(p["bg"][i : i + 2], 16) / 255 for i in (0, 2, 4))
         if hasattr(self, "panel"):
             self.panel.set_ring_color(p["fg"])
         self._css.load_from_data(
-            spo_ui.panel_css(mode, accent, highlight, on_highlight)
+            spo_ui.panel_css(mode, accent, highlight, on_highlight, on_accent)
         )
         self.queue_draw()
 

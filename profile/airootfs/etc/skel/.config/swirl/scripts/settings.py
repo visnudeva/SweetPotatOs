@@ -1010,12 +1010,13 @@ class Settings(Gtk.Window):
         accent = spo_ui.accent_hex(ROOT)
         highlight = spo_ui.highlight_hex(ROOT)
         on_highlight = spo_ui.on_highlight_hex(ROOT)
-        p = spo_ui.palette(mode, accent, highlight, on_highlight)
+        on_accent = spo_ui.on_accent_hex(ROOT)
+        p = spo_ui.palette(mode, accent, highlight, on_highlight, on_accent)
         self._bg = tuple(int(p["bg"][i : i + 2], 16) / 255 for i in (0, 2, 4))
         if self._themer is not None:
             self._themer.set_ring_color(p["fg"])
         self._css.load_from_data(
-            spo_ui.panel_css(mode, accent, highlight, on_highlight)
+            spo_ui.panel_css(mode, accent, highlight, on_highlight, on_accent)
         )
         self.queue_draw()
 

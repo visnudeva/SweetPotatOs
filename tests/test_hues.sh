@@ -39,11 +39,12 @@ field() {
 grep -q 'hue-apply' "${SKEL}"
 
 presets="$("${THEME}" presets)"
-printf '%s\n' "${presets}" | grep -q $'ube\tUbe\tdark'
-printf '%s\n' "${presets}" | grep -q $'lime\tLime\tdark'
-printf '%s\n' "${presets}" | grep -q $'dragon-fruit\tDragon fruit\tlight'
-echo "[PASS] presets list the named themes"
-PASS=$((PASS + 1))
+want_list="sweet-potato ube lime dragon-fruit blueberry monochrome"
+for side in dark light; do
+  assert_eq "${want_list}" \
+    "$(printf '%s\n' "${presets}" | awk -F'\t' -v m="${side}" '$3 == m {print $1}' | paste -sd' ')" \
+    "every theme has a ${side} version"
+done
 
 default_accent="$("${THEME}" hue-hex a73b50 348.33)"
 assert_eq "a73b50" "${default_accent}" "default pink hue round-trips"
@@ -71,7 +72,8 @@ assert_eq "9346c8" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "ube is
 assert_ne "a73b50" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "returning to sweet potato keeps the saved hues"
 
 "${THEME}" --quiet hue-apply light 120 200
-assert_eq "sweet-potato-light" "$(field "${TMP}/sweetpotatos/theme" id)" "light toggle selects the light preset"
+assert_eq "sweet-potato" "$(field "${TMP}/sweetpotatos/theme" id)" "light toggle selects sweet potato"
+assert_eq "light" "$(field "${TMP}/sweetpotatos/theme" mode)" "light toggle saves the light mode"
 assert_eq "f4f1ec" "$(field "${TMP}/sweetpotatos/active.sh" SPO_SURFACE)" "light surface is off-white"
 assert_eq "241e20" "$(field "${TMP}/sweetpotatos/active.sh" SPO_TEXT)" "light text is the light-theme ink"
 assert_ne "a73b50" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "light preset still takes the pink hue"
@@ -86,12 +88,54 @@ print(hue("9346c8"), hue("c9a0f5"))
 PY
 )"
 # shellcheck disable=SC2086
-"${THEME}" --quiet hue-apply ube ${ube_hues}
+"${THEME}" --quiet hue-apply ube ${ube_hues} dark
 assert_eq "9346c8" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "ube's own hues stay ube"
 "${THEME}" --quiet hue-apply ube 10 200
 assert_ne "9346c8" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "ube sliders recolor ube"
 "${THEME}" --quiet set lime
 assert_eq "2bd45a" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "lime stays lime beside a custom ube"
+
+"${THEME}" --quiet set ube
+"${THEME}" --quiet toggle
+assert_eq "ube" "$(field "${TMP}/sweetpotatos/theme" id)" "toggle keeps the theme"
+assert_eq "light" "$(field "${TMP}/sweetpotatos/active.sh" SPO_MODE)" "toggle flips to light"
+assert_eq "$("${THEME}" hue-hex 6c2f96 10)" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" \
+  "custom hues follow the theme to light"
+"${THEME}" --quiet next
+assert_eq "lime" "$(field "${TMP}/sweetpotatos/theme" id)" "next walks the shared list"
+assert_eq "light" "$(field "${TMP}/sweetpotatos/theme" mode)" "next keeps the mode"
+
+# State saved by the older split lists.
+state_after() {
+  printf '%s\n' "$@" > "${TMP}/sweetpotatos/theme"
+  "${THEME}" --quiet apply
+  paste -sd' ' "${TMP}/sweetpotatos/theme"
+}
+assert_eq "id=dragon-fruit mode=light" "$(state_after id=dragon-fruit last_dark=ube last_light=dragon-fruit)" \
+  "old dragon fruit stays light"
+assert_eq "id=blueberry mode=light" "$(state_after id=blueberry)" "old blueberry stays light"
+assert_eq "id=monochrome mode=light" "$(state_after id=monochrome-light)" "old monochrome-light migrates"
+assert_eq "id=ube mode=dark" "$(state_after id=ube)" "old ube stays dark"
+assert_eq "id=dragon-fruit mode=dark" "$(state_after id=dragon-fruit mode=dark)" "saved mode wins over the old default"
+
+# Hub and the keybinds panel read the same mode.
+panel_mode() {
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$(dirname "${THEME}")" "${TMP}" << 'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import spo_ui
+print(spo_ui.theme_mode(Path(sys.argv[2])))
+PY
+}
+if python3 -c 'import gi; gi.require_version("Gtk", "3.0")' 2>/dev/null; then
+  printf 'id=blueberry\n' > "${TMP}/sweetpotatos/theme"
+  assert_eq "light" "$(panel_mode)" "panels treat old blueberry as light"
+  for side in light dark; do
+    "${THEME}" --quiet set dragon-fruit "${side}"
+    assert_eq "${side}" "$(panel_mode)" "panels follow dragon fruit ${side}"
+  done
+fi
 
 "${THEME}" --quiet hue-apply dark 348.33 33.20
 assert_eq "a73b50" "$(field "${TMP}/sweetpotatos/active.sh" SPO_ACCENT)" "reset pink is the original"
@@ -114,7 +158,7 @@ assert_eq "${TMP}/fastfetch/KanjiLogo.png" "$(logo_source)" "sweet potato uses t
 echo "[PASS] sweet potato kanji logo was drawn"
 PASS=$((PASS + 1))
 
-"${THEME}" --quiet set lime
+"${THEME}" --quiet set lime dark
 assert_eq "${TMP}/fastfetch/SPLogo.png" "$(logo_source)" "lime puts the potato logo back"
 
 "${THEME}" --quiet set ube
