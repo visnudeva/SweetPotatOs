@@ -63,31 +63,31 @@
 
   <main>
     <div class="banner-row">
-      <div class="rolling-note" data-i18n-aria="changelog.rolling.aria" aria-label="Sixth Harvest changes on the update channel">
+      <div class="rolling-note" data-i18n-aria="changelog.rolling.aria" aria-label="Changes on the update channel">
         <p data-i18n-html="changelog.rolling1">Desktop changes below are already live via Settings → Updates (<code>Mod+,</code>) or <code>sudo sweetpotatos-update</code>.</p>
         <p data-i18n="changelog.rolling3">No need to wait for the next ISO.</p>
       </div>
       <div class="banner-stack">
-        <aside class="countdown out" data-i18n-aria="changelog.out.aria" aria-label="Fifth Harvest released">
+        <aside class="countdown out" data-i18n-aria="changelog.out.aria" aria-label="Sixth Harvest released">
           <p class="countdown-label" data-i18n-html="changelog.out.label">
-            <strong>Fifth Harvest</strong> ISO
+            <strong>Sixth Harvest</strong> ISO
           </p>
           <p class="countdown-days" data-i18n="changelog.out.now">Out now</p>
           <p class="countdown-sub">
-            <span data-i18n="changelog.out.sub">Released 30 November 2026 ·</span>
-            <a href="https://sourceforge.net/projects/sweetpotatos/files/2026.12_Fifth_Harvest/" data-i18n="nav.download">Download</a>
+            <span data-i18n="changelog.out.sub">Released 29 December 2026 ·</span>
+            <a href="https://sourceforge.net/projects/sweetpotatos/files/2027.01_Sixth_Harvest/" data-i18n="nav.download">Download</a>
           </p>
         </aside>
         <aside
           class="countdown"
-          id="sixth-harvest-countdown"
+          id="seventh-harvest-countdown"
           aria-live="polite"
-          data-release="2027-01-01">
-          <p class="countdown-label" data-i18n-html="changelog.sixth.label">
-            <strong>Sixth Harvest</strong> ISO — planned release
+          data-release="2027-02-01">
+          <p class="countdown-label" data-i18n-html="changelog.seventh.label">
+            <strong>Seventh Harvest</strong> ISO — planned release
           </p>
           <p class="countdown-days" id="countdown-days"><span>about</span> — <span>days left</span></p>
-          <p class="countdown-sub" data-i18n="changelog.sixth.sub">January 2027</p>
+          <p class="countdown-sub" data-i18n="changelog.seventh.sub">February 2027</p>
         </aside>
       </div>
     </div>
@@ -95,7 +95,8 @@
     <nav class="toc" data-i18n-aria="changelog.toc" aria-label="Releases">
       <h2 data-i18n="changelog.toc">Releases</h2>
       <ol>
-        <li><a href="#sixth-harvest" data-i18n="changelog.toc.sixth">2027.01 — Sixth Harvest</a> <span data-i18n="changelog.planned">(planned ISO)</span></li>
+        <li><a href="#seventh-harvest" data-i18n="changelog.toc.seventh">2027.02 — Seventh Harvest</a> <span data-i18n="changelog.planned">(planned ISO)</span></li>
+        <li><a href="#sixth-harvest" data-i18n="changelog.toc.sixth">2027.01 — Sixth Harvest</a></li>
         <li><a href="#fifth-harvest" data-i18n="changelog.toc.fifth">2026.12 — Fifth Harvest</a></li>
         <li><a href="#fourth-harvest" data-i18n="changelog.toc.fourth">2026.11 — Fourth Harvest</a></li>
         <li><a href="#third-harvest" data-i18n="changelog.toc.third">2026.10 — Third Harvest</a></li>
@@ -104,17 +105,33 @@
       </ol>
     </nav>
 
-    <details class="release" id="sixth-harvest" open>
+    <details class="release" id="seventh-harvest" open>
       <summary>
         <span class="release-heading">
-          <h2 data-i18n="changelog.name.sixth">Sixth Harvest</h2>
-          <p class="meta" data-i18n-html="changelog.sixth.meta">
-            Planned ISO <strong>January 2027</strong> · Desktop changes will ship on the <code>sweetpotatos-update</code> channel for Fifth Harvest installs
+          <h2 data-i18n="changelog.name.seventh">Seventh Harvest</h2>
+          <p class="meta" data-i18n-html="changelog.seventh.meta">
+            Planned ISO <strong>February 2027</strong> · Desktop changes will ship on the <code>sweetpotatos-update</code> channel for Sixth Harvest installs
           </p>
         </span>
         <span class="expand-btn" aria-hidden="true"><span class="when-closed" data-i18n="changelog.expand">Expand</span><span class="when-open" data-i18n="changelog.collapse">Collapse</span></span>
       </summary>
       <ul>
+        <li data-i18n-html="changelog.seventh.1">Planned ISO window — exact day may shift a little; watch the countdown above.</li>
+      </ul>
+    </details>
+
+    <details class="release" id="sixth-harvest" open>
+      <summary>
+        <span class="release-heading">
+          <h2 data-i18n="changelog.name.sixth">Sixth Harvest</h2>
+          <p class="meta" data-i18n-html="changelog.sixth.meta">
+            Released <strong>29 December 2026</strong> · ISO <code>Sweetpotatos_2027.01_Sixth_Harvest.iso</code> · Files folder <code>2027.01_Sixth_Harvest</code>
+          </p>
+        </span>
+        <span class="expand-btn" aria-hidden="true"><span class="when-closed" data-i18n="changelog.expand">Expand</span><span class="when-open" data-i18n="changelog.collapse">Collapse</span></span>
+      </summary>
+      <ul>
+        <li data-i18n-html="changelog.sixth.43"><strong>Live ISO</strong> ships Linux 7.3.11 and a rebuilt Calamares 3.4.2 installer that works with kpmcore 26.12. The font list is now rebuilt in full when the ISO is made, so the top bar icons display correctly in the live session. The system identifies itself as <strong>SweetPotatOs 2027.01 Sixth Harvest</strong>.</li>
         <li data-i18n-html="changelog.sixth.42">The Shelly package manager window opens again. The Shelly 3.4.4 package now includes the library it was missing. <code>sudo sweetpotatos-update</code>.</li>
         <li data-i18n-html="changelog.sixth.41">Dialogs and other child windows stay on the same workspace as their parent window. Closing the last window on a workspace keeps you on that empty workspace until you switch away. <code>sudo sweetpotatos-update</code>, then log out and back in.</li>
         <li data-i18n-html="changelog.sixth.40">Closing the last window on a workspace removes that empty workspace. Swiping down from the last workspace opens a new workspace below. <code>sudo sweetpotatos-update</code>, then Mod+Shift+c.</li>
@@ -403,11 +420,11 @@
   </script>
   <script>
     (function () {
-      var box = document.getElementById("sixth-harvest-countdown");
+      var box = document.getElementById("seventh-harvest-countdown");
       var daysEl = document.getElementById("countdown-days");
       if (!box || !daysEl) return;
 
-      var releaseIso = box.getAttribute("data-release") || "2027-01-01";
+      var releaseIso = box.getAttribute("data-release") || "2027-02-01";
       var parts = releaseIso.split("-").map(Number);
       var release = new Date(parts[0], parts[1] - 1, parts[2]);
       release.setHours(0, 0, 0, 0);
@@ -443,7 +460,7 @@
             t("changelog.today", "today") + "</span>";
         } else {
           daysEl.textContent = t("changelog.out.now", "Out now");
-          if (sub) sub.textContent = t("changelog.releasedJan", "Released January 2027");
+          if (sub) sub.textContent = t("changelog.releasedFeb", "Released February 2027");
         }
       }
 

@@ -15,10 +15,10 @@ navigation:  widget
 strings:
     productName:         SweetPotatOs
     shortProductName:    SweetPotatOs
-    version:             2026
-    shortVersion:        2026
-    versionedName:       SweetPotatOs 2026
-    shortVersionedName:  SweetPotatOs 2026
+    version:             2027
+    shortVersion:        2027
+    versionedName:       SweetPotatOs 2027
+    shortVersionedName:  SweetPotatOs 2027
     bootloaderEntryName: SweetPotatOs
     productUrl:          https://github.com/visnudeva/SweetPotatOs
     supportUrl:          https://github.com/visnudeva/SweetPotatOs

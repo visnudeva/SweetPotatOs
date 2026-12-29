@@ -2,10 +2,10 @@
 # shellcheck disable=SC2034
 
 iso_name="Sweetpotatos"
-iso_label="SPOTATO_FIFTH202612"
+iso_label="SPOTATO_SIXTH202701"
 iso_publisher="SweetPotatOs"
-iso_application="SweetPotatOs 2026.12 Fifth Harvest"
-iso_version="2026.12_Fifth_Harvest"
+iso_application="SweetPotatOs 2027.01 Sixth Harvest"
+iso_version="2027.01_Sixth_Harvest"
 install_dir="spotato"
 buildmodes=('iso')
 bootmodes=('bios.syslinux'

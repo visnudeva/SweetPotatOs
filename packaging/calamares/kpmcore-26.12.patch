@@ -1,0 +1,88 @@
+From 201bcb812e502f7e1d250ef2c7b6cd7d548e58a0 Mon Sep 17 00:00:00 2001
+From: dalto <dalto@fastmail.com>
+Date: Sat, 12 Dec 2026 13:14:47 -0600
+Subject: [PATCH] [partition] Add support for kpmcore 26.12
+
+---
+ src/libcalamares/partition/FileSystem.cpp | 4 ++++
+ src/libcalamares/partition/KPMTests.cpp   | 4 ++++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/src/libcalamares/partition/FileSystem.cpp b/src/libcalamares/partition/FileSystem.cpp
+index 3984dff41..09c0bcc11 100644
+--- a/src/libcalamares/partition/FileSystem.cpp
++++ b/src/libcalamares/partition/FileSystem.cpp
+@@ -78,7 +78,11 @@ untranslatedFS( FileSystem::Type t )
+     case FileSystem::Type::ReiserFS:
+         return QStringLiteral( "reiserfs" );
+     default:
++#if WITH_KPMcore > 0x261100
++        return FileSystem::untranslatedNameForType( t );
++#else
+         return FileSystem::nameForType( t, { QStringLiteral( "C" ) } );
++#endif
+     }
+     QT_WARNING_POP
+ }
+diff --git a/src/libcalamares/partition/KPMTests.cpp b/src/libcalamares/partition/KPMTests.cpp
+index 910627902..0ce0577ea 100644
+--- a/src/libcalamares/partition/KPMTests.cpp
++++ b/src/libcalamares/partition/KPMTests.cpp
+@@ -76,7 +76,11 @@ KPMTests::testFSNames()
+     fsNames.reserve( fstypes.count() );
+     for ( const auto t : fstypes )
+     {
++#if WITH_KPMcore > 0x261100
++        QString s = FileSystem::untranslatedNameForType( t );
++#else
+         QString s = FileSystem::nameForType( t, { "C" } );  // Untranslated
++#endif
+         cDebug() << Logger::SubEntry << s;
+         fsNames.append( s );
+     }
+From 273dba651461a74f063694c7f34918f1507e67cd Mon Sep 17 00:00:00 2001
+From: dalto <dalto@fastmail.com>
+Date: Sat, 12 Dec 2026 14:02:21 -0600
+Subject: [PATCH] [mount] Change mount to use luksMapperName instead of fsName
+
+---
+ src/modules/mount/main.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/modules/mount/main.py b/src/modules/mount/main.py
+index 8c2d27a8c..79b48e6d8 100644
+--- a/src/modules/mount/main.py
++++ b/src/modules/mount/main.py
+@@ -346,8 +346,8 @@ def run():
+ 
+     # Find existing swap partitions that are part of the installation and enable them now
+     claimed_swap_partitions = [p for p in partitions if p["fs"] == "linuxswap" and p.get("claimed", False)]
+-    plain_swap = [p for p in claimed_swap_partitions if p["fsName"] == "linuxswap"]
+-    luks_swap = [p for p in claimed_swap_partitions if p["fsName"] == "luks" or p["fsName"] == "luks2"]
++    plain_swap = [p for p in claimed_swap_partitions if "luksMapperName" not in p]
++    luks_swap = [p for p in claimed_swap_partitions if "luksMapperName" in p]
+     swap_devices = [p["device"] for p in plain_swap] + ["/dev/mapper/" + p["luksMapperName"] for p in luks_swap]
+ 
+     enable_swap_partition(swap_devices)
+From bf32697dae867f8b3ee597bacb619b83dc617556 Mon Sep 17 00:00:00 2001
+From: dalto <dalto@fastmail.com>
+Date: Sat, 12 Dec 2026 14:01:43 -0600
+Subject: [PATCH] [zfs] Change zfs to use fs instead of fsName
+
+---
+ src/modules/zfs/ZfsJob.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/modules/zfs/ZfsJob.cpp b/src/modules/zfs/ZfsJob.cpp
+index 22487a838..a039ccb31 100644
+--- a/src/modules/zfs/ZfsJob.cpp
++++ b/src/modules/zfs/ZfsJob.cpp
+@@ -202,7 +202,7 @@ ZfsJob::exec()
+         }
+ 
+         // If it isn't a zfs partition, ignore it
+-        if ( pMap[ "fsName" ] != "zfs" )
++        if ( pMap[ "fs" ].toString() != "zfs" )
+         {
+             continue;
+         }

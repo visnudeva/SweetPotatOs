@@ -147,7 +147,7 @@ if (( DO_ISO )); then
 fi
 
 if (( DO_CALAMARES )) && ! need_repo_pkg calamares; then
-  build_aur_pkg calamares https://aur.archlinux.org/calamares.git
+  build_local_pkg calamares "${ROOT}/packaging/calamares"
 elif (( DO_CALAMARES )); then
   echo "[*] calamares already in ${REPO}/ — skipping"
 fi
@@ -238,12 +238,18 @@ PACMAN_CONF="${PROFILE}/pacman.conf"
 PACMAN_BACKUP="$(mktemp)"
 cp "${PACMAN_CONF}" "${PACMAN_BACKUP}"
 sed -i "s|^Server = file://.*|Server = file://${REPO}|" "${PACMAN_CONF}"
-trap 'mv -f "${PACMAN_BACKUP}" "${PACMAN_CONF}"' EXIT
+# Copy back in place so the file keeps its owner and mode.
+restore_pacman_conf() {
+  cat "${PACMAN_BACKUP}" > "${PACMAN_CONF}"
+  rm -f "${PACMAN_BACKUP}"
+}
+trap restore_pacman_conf EXIT
 mkarchiso -v -w "${WORK}" -o "${OUT}" "${PROFILE}"
-mv -f "${PACMAN_BACKUP}" "${PACMAN_CONF}"
+restore_pacman_conf
 trap - EXIT
 
-ISO_FINAL_NAME="${SWEETPOTATOS_ISO_NAME:-Sweetpotatos_2026.10_Fourth_Harvest.iso}"
+ISO_VERSION="$(sed -n 's/^iso_version="\(.*\)"/\1/p' "${PROFILE}/profiledef.sh")"
+ISO_FINAL_NAME="${SWEETPOTATOS_ISO_NAME:-Sweetpotatos_${ISO_VERSION}.iso}"
 if [[ -n "${ISO_FINAL_NAME}" ]]; then
   latest_iso="$(find "${OUT}" -maxdepth 1 -name '*.iso' -type f -printf '%T@ %p\n' 2>/dev/null \
     | sort -rn | head -1 | cut -d' ' -f2-)"

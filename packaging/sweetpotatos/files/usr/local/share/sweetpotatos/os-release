@@ -1,10 +1,10 @@
 NAME="SweetPotatOs"
-PRETTY_NAME="SweetPotatOs 2026.12 Fifth Harvest"
-VERSION_ID=2026.12
-VERSION="2026.12 Fifth Harvest"
+PRETTY_NAME="SweetPotatOs 2027.01 Sixth Harvest"
+VERSION_ID=2027.01
+VERSION="2027.01 Sixth Harvest"
 ID=sweetpotatos
 ID_LIKE=arch
-BUILD_ID=2026.12.1
+BUILD_ID=2027.01.1
 ANSI_COLOR="38;2;167;59;80"
 HOME_URL="https://github.com/visnudeva/SweetPotatOs"
 DOCUMENTATION_URL="https://github.com/visnudeva/SweetPotatOs"

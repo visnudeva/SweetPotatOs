@@ -1,0 +1,17 @@
+# remove from airootfs!
+# fontconfig's install scriptlet caches /usr/share/fonts before most font
+# packages are unpacked. mkarchiso sets SOURCE_DATE_EPOCH, so the stock
+# `fc-cache -s` hook treats that early cache as valid and skips the rescan.
+# The live system would then miss fonts such as Symbols Nerd Font Mono.
+# Force a full rescan once every package is installed.
+
+[Trigger]
+Operation = Install
+Type = Package
+Target = fontconfig
+
+[Action]
+Description = Rebuilding the full fontconfig cache for the ISO...
+When = PostTransaction
+Depends = fontconfig
+Exec = /usr/bin/fc-cache -rs

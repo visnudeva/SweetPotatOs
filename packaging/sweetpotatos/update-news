@@ -1,3 +1,6 @@
+@2026.10.3-400
+What changed: OS branding (os-release) now shows SweetPotatOs 2027.01 Sixth Harvest in fastfetch and system info. sudo sweetpotatos-update.
+
 @2026.10.3-399
 What changed: The Shelly package manager window opens again. The Shelly 3.4.4 package now includes the library it was missing. sudo sweetpotatos-update.
 
