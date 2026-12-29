@@ -1,3 +1,6 @@
+@2026.10.3-399
+What changed: The Shelly package manager window opens again. The Shelly 3.4.4 package now includes the library it was missing. sudo sweetpotatos-update.
+
 @2026.10.3-398
 What changed: Dialogs and other child windows stay on the same workspace as their parent window. Closing the last window on a workspace keeps you on that empty workspace until you switch away. sudo sweetpotatos-update, then log out and back in.
 

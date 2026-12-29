@@ -4,17 +4,19 @@
 # Upstream: https://github.com/Seafoam-Labs/Shelly-ALPM
 pkgname=shelly-bin
 pkgver=3.4.4
-pkgrel=1
+pkgrel=2
 pkgdesc="Shelly: A Modern Arch Package Manager (prebuilt binary)"
 arch=('x86_64')
 url="https://github.com/Seafoam-Labs/Shelly-ALPM"
 license=('GPL-3.0-only')
-provides=('shelly')
-conflicts=('shelly' 'shelly-git')
+options=('!debug')
+provides=('shelly' 'libpearl')
+conflicts=('shelly' 'shelly-git' 'libpearl')
 depends=(
   'pacman'
   'gtk4'
   'glib2'
+  'libpng'
   'sudo'
   'tar'
   'bash'
@@ -23,12 +25,14 @@ depends=(
   'dbus'
   'glibc'
   'libarchive'
+  'curl'
+  'sqlite'
   'dconf'
   'gnupg'
   'zstd'
   'json-glib'
 )
-makedepends=('go-md2man' 'imagemagick')
+makedepends=('go-md2man' 'imagemagick' 'binutils')
 optdepends=(
   'fish: Fish shell completions'
   'zsh: Zsh shell completions'
@@ -45,11 +49,44 @@ sha256sums=('01ca6ca5f57f77c1db8d313399d99a69289e4883f2f4394b2e5029be7a83d64b'
             'cfec9274ece30407404b3c41187c465c68f1a6017394ac31c0be937d06f8a850'
             '27eb0cf269296254f45c68c88a27b0e43817bb6107db8e7edb87ea030730bf25')
 
+# Version bumps only refresh pkgver and checksums, so fail the build when a
+# shipped binary links a library from the tarball that was not installed.
+_check_bundled_libs() {
+  local bin dynamic lib
+  local -A bundled=()
+  while IFS= read -r -d '' lib; do
+    bundled[${lib##*/}]=1
+  done < <(find "$srcdir" -name '*.so*' -print0)
+
+  for bin in "$pkgdir"/usr/bin/* "$pkgdir"/usr/lib/*.so*; do
+    if [[ -L $bin ]]; then
+      continue
+    fi
+    dynamic=$(LC_ALL=C readelf -d "$bin") || return 1
+    while IFS= read -r lib; do
+      if [[ -n ${bundled[$lib]:-} && ! -e $pkgdir/usr/lib/$lib ]]; then
+        echo "${bin##*/} needs bundled ${lib}, which is not installed" >&2
+        return 1
+      fi
+    done < <(sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' <<<"$dynamic")
+  done
+}
+
 package() {
   install -Dm755 "$srcdir/shelly-ui" "$pkgdir/usr/bin/shelly-ui"
   install -Dm755 "$srcdir/shelly-notifications" "$pkgdir/usr/bin/shelly-notifications"
   install -Dm755 "$srcdir/shelly" "$pkgdir/usr/bin/shelly"
   install -Dm755 "$srcdir/shelly-key" "$pkgdir/usr/bin/shelly-key"
+
+  # Since 3.4.4 shelly-ui links the libpearl core bundled in the release tarball.
+  if [[ ! -e $srcdir/lib/libpearl-1.so.0 || ! -d $srcdir/share/libpearl ]]; then
+    echo "Release tarball did not include the libpearl runtime" >&2
+    return 1
+  fi
+  install -d "$pkgdir/usr/lib" "$pkgdir/usr/share"
+  cp -a "$srcdir"/lib/libpearl-1.so* "$pkgdir/usr/lib/"
+  cp -a "$srcdir/share/libpearl" "$pkgdir/usr/share/"
+  _check_bundled_libs || return 1
 
   cat <<'EOF' | install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/com.shellyorg.shelly.desktop"
 [Desktop Entry]
