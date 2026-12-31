@@ -1,0 +1,17 @@
+[Default Applications]
+application/pdf=peel.desktop
+application/epub+zip=peel.desktop
+application/x-mobipocket-ebook=peel.desktop
+application/vnd.amazon.ebook=peel.desktop
+image/vnd.djvu=peel.desktop
+application/vnd.comicbook+zip=peel.desktop
+application/vnd.comicbook-rar=peel.desktop
+application/x-cbz=peel.desktop
+application/x-cbr=peel.desktop
+image/jpeg=peel.desktop
+image/png=peel.desktop
+image/gif=peel.desktop
+image/webp=peel.desktop
+image/tiff=peel.desktop
+image/svg+xml=peel.desktop
+image/bmp=peel.desktop

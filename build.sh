@@ -121,7 +121,7 @@ Usage: sudo ./build.sh [options]
   --build-swirl       Build Swirl compositor into repo/ only
   --build-sweetpotatos  Build sweetpotatos branding package into repo/ only
   --build-laniakea    Build laniakea wallpaper app into repo/ only
-  --build-aur-apps    Build yay-bin + shelly-bin + localsend-bin + spore + tuber + laniakea + swaylock-effects + brave-origin-bin into repo/ only
+  --build-aur-apps    Build yay-bin + shelly-bin + localsend-bin + spore + tuber + peel + laniakea + swaylock-effects + brave-origin-bin into repo/ only
   --build-packages    Build calamares + swirl + sweetpotatos + AUR apps into repo/ only
 EOF
       exit 0
@@ -139,6 +139,7 @@ if (( DO_ISO )); then
   need_repo_pkg localsend-bin || DO_AUR_APPS=1
   need_repo_pkg spore || DO_AUR_APPS=1
   need_repo_pkg tuber || DO_AUR_APPS=1
+  need_repo_pkg peel || DO_AUR_APPS=1
   need_repo_pkg swaylock-effects || DO_AUR_APPS=1
   need_repo_pkg brave-origin-bin || DO_AUR_APPS=1
   need_repo_pkg python-screeninfo || DO_AUR_APPS=1
@@ -178,6 +179,7 @@ if (( DO_AUR_APPS )); then
   need_repo_pkg localsend-bin || build_local_pkg localsend-bin "${ROOT}/packaging/localsend-bin"
   need_repo_pkg spore || build_local_pkg spore "${ROOT}/packaging/spore"
   need_repo_pkg tuber || build_local_pkg tuber "${ROOT}/packaging/tuber"
+  need_repo_pkg peel || build_local_pkg peel "${ROOT}/packaging/peel"
   need_repo_pkg laniakea || build_local_pkg laniakea "${ROOT}/packaging/laniakea"
   # Local PKGBUILD: jirutka fork with clock; replaces Arch swaylock
   need_repo_pkg swaylock-effects || build_local_pkg swaylock-effects "${ROOT}/packaging/swaylock-effects"
@@ -196,6 +198,7 @@ fi
 if ! need_repo_pkg calamares || ! need_repo_pkg swirl || ! need_repo_pkg sweetpotatos \
   || ! need_repo_pkg yay-bin || ! need_repo_pkg shelly-bin \
   || ! need_repo_pkg localsend-bin || ! need_repo_pkg spore || ! need_repo_pkg tuber \
+  || ! need_repo_pkg peel \
   || ! need_repo_pkg swaylock-effects \
   || ! need_repo_pkg brave-origin-bin \
   || ! need_repo_pkg python-screeninfo || ! need_repo_pkg python-imageio-ffmpeg \
@@ -205,7 +208,7 @@ if ! need_repo_pkg calamares || ! need_repo_pkg swirl || ! need_repo_pkg sweetpo
 
 Build them first:
 
-  sudo ./build.sh --build-packages   # builds calamares, swirl, sweetpotatos, yay-bin, shelly-bin, localsend-bin, spore, tuber, laniakea, swaylock-effects, brave-origin-bin, waypaper
+  sudo ./build.sh --build-packages   # builds calamares, swirl, sweetpotatos, yay-bin, shelly-bin, localsend-bin, spore, tuber, peel, laniakea, swaylock-effects, brave-origin-bin, waypaper
 
 EOF
   exit 1

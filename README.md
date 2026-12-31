@@ -124,8 +124,7 @@ Shipped stack (2026.08+): **Spore** (web radio + local music) replaces the earli
 | Shell | fish (the terminal starts fish; login stays bash) |
 | Video | mpv |
 | Music / radio | Spore |
-| PDF EPUB CBZ | mupdf |
-| Images | swayimg |
+| Documents and images | peel |
 | Torrents | tuber |
 | Wallpaper | waypaper |
 | Wallpaper draw | laniakea |

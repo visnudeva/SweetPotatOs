@@ -131,11 +131,9 @@ system-config-printer
 nwg-look
 brave-origin-bin
 geany
-swayimg
 mpv
 mpv-mpris
 ffmpeg
-mupdf
 guvcview
 unzip
 zip
@@ -178,6 +176,11 @@ ayatana-ido
 spore
 # Torrents TUI (local PKGBUILD — replaces transmission-gtk)
 tuber
+# TUI document and image reader (local PKGBUILD)
+python-pillow
+poppler
+djvulibre
+peel
 # Generative flow-field wallpaper (local PKGBUILD)
 laniakea
 # GUI wallpaper picker (AUR)

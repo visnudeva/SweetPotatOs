@@ -72,9 +72,11 @@ check_grep 'bindsym Escape mode "default"' \
   "${ISO}/etc/skel/.config/swirl/config" "resize mode still leaves on Escape"
 check_grep 'Shift\+ampersand move container to workspace number 1' \
   "${ISO}/etc/skel/.config/swirl/config" "French Mod+Shift+1 moves the window"
-check_grep 'swayimg.overlay = false' "${ISO}/etc/skel/.config/swayimg/init.lua" "swayimg tiles instead of floating"
-check_grep 'swayimg.decoration = true' "${ISO}/etc/skel/.config/swayimg/init.lua" "swayimg uses a server border so corners round"
-[[ ! -e "${ISO}/etc/skel/.config/swayimg/config" ]] && ok "no leftover swayimg ini" || bad "swayimg ini still present"
+check_grep 'application/pdf=peel.desktop' "${ISO}/etc/skel/.config/mimeapps.list" "skel opens PDFs with peel"
+check_grep 'image/jpeg=peel.desktop' "${ISO}/etc/skel/.config/mimeapps.list" "skel opens pictures with peel"
+[[ ! -e "${ISO}/etc/skel/.config/swayimg" ]] && ok "no leftover swayimg config" || bad "swayimg config still present"
+check_nogrep '^mupdf$' "${ROOT}/profile/packages.x86_64" "ISO does not list mupdf"
+check_nogrep '^swayimg$' "${ROOT}/profile/packages.x86_64" "ISO does not list swayimg"
 check_grep 'set \$term foot' "${ISO}/home/liveuser/.config/swirl/config" "liveuser Mod+Return → foot"
 check_grep 'sleep 10' "${ISO}/etc/skel/.config/swirl/scripts/status.sh" "status bar every 10s"
 check_grep 'default_input = password' "${ISO}/etc/ly/config.ini" "Ly focuses password"
@@ -96,6 +98,7 @@ else
   ok "no spo-upgrade references in airootfs"
 fi
 check_grep '^spore$' "${ROOT}/profile/packages.x86_64" "spore package listed"
+check_grep '^peel$' "${ROOT}/profile/packages.x86_64" "peel package listed"
 check_grep '^laniakea$' "${ROOT}/profile/packages.x86_64" "laniakea package listed"
 check_grep '^VERSION_ID=' "${PKG_FILES}/usr/local/share/sweetpotatos/os-release" "os-release has VERSION_ID"
 check_grep 'fingerprint' "${ISO}/usr/local/bin/sweetpotatos-sway-xkb-watch" \

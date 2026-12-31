@@ -20,6 +20,7 @@ CANDIDATES=(
   swirl
   spore
   tuber
+  peel
   laniakea
   swaylock-effects
   shelly-bin
@@ -538,6 +539,18 @@ fi
 
 # Replace conflicting Arch packages — --noconfirm will not auto-remove them.
 for t in "${to_touch[@]}"; do
+  if [[ "${t}" == "${REPO_NAME}/peel" ]]; then
+    remove=()
+    for old in mupdf swayimg; do
+      if pacman -Q "${old}" >/dev/null 2>&1; then
+        remove+=("${old}")
+      fi
+    done
+    if ((${#remove[@]} > 0)); then
+      echo "[*] Removing mupdf and swayimg (replaced by peel): ${remove[*]}"
+      pacman -Rdd --noconfirm "${remove[@]}" || true
+    fi
+  fi
   if [[ "${t}" == "${REPO_NAME}/tuber" ]]; then
     remove=()
     for old in transmission-gtk transmission-cli transmission-qt transmission; do

@@ -46,6 +46,18 @@ assert "grep -q 'sweetpotatos$' '${UPD}'" "upgrades sweetpotatos package"
 assert "grep -q 'swirl$' '${UPD}'" "upgrades swirl package"
 assert "grep -q 'sweetpotatos-sprout' '${UPD}'" "runs sprout after upgrade"
 assert "grep -q '^  laniakea$' '${UPD}'" "testing channel can install laniakea"
+assert "grep -q '^  peel$' '${UPD}'" "channel update can install peel"
+assert "grep -q 'replaced by peel' '${UPD}'" "channel update removes mupdf and swayimg"
+assert "grep -q \"conflicts=('mupdf' 'swayimg')\" '${ROOT}/packaging/peel/PKGBUILD'" \
+  "peel package replaces mupdf and swayimg"
+assert "! grep -q '^mupdf$' '${ROOT}/profile/packages.x86_64'" "ISO does not list mupdf"
+assert "! grep -q '^swayimg$' '${ROOT}/profile/packages.x86_64'" "ISO does not list swayimg"
+assert "grep -q '^peel$' '${ROOT}/profile/packages.x86_64'" "ISO lists peel"
+assert "grep -q '^python-pillow$' '${ROOT}/profile/packages.x86_64'" "ISO lists python-pillow"
+assert "grep -q '^poppler$' '${ROOT}/profile/packages.x86_64'" "ISO lists poppler"
+assert "grep -q '^djvulibre$' '${ROOT}/profile/packages.x86_64'" "ISO lists djvulibre"
+assert "grep -q 'ensure_peel_defaults' '${ROOT}/packaging/sweetpotatos/sweetpotatos-sprout'" \
+  "sprout sets peel as the document and picture app"
 assert "grep -q 'pacman -Syu' '${UPD}'" "can run or remind Arch lane Syu"
 assert "grep -q 'arch_upgrade_matches_session' '${UPD}'" \
   "Arch upgrades wait until the desktop libraries still match"

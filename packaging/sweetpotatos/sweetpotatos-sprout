@@ -222,6 +222,36 @@ ensure_gio_terminal_foot() {
 }
 ensure_gio_terminal_foot
 
+# peel replaces mupdf and swayimg for documents and pictures.
+ensure_peel_defaults() {
+  command -v xdg-mime >/dev/null 2>&1 || return 0
+  command -v peel >/dev/null 2>&1 || return 0
+  [[ -f /usr/share/applications/peel.desktop ]] || return 0
+  local mime
+  for mime in \
+    application/pdf \
+    application/epub+zip \
+    application/x-mobipocket-ebook \
+    application/vnd.amazon.ebook \
+    image/vnd.djvu \
+    application/vnd.comicbook+zip \
+    application/vnd.comicbook-rar \
+    application/x-cbz \
+    application/x-cbr \
+    image/jpeg \
+    image/png \
+    image/gif \
+    image/webp \
+    image/tiff \
+    image/svg+xml \
+    image/bmp
+  do
+    xdg-mime default peel.desktop "${mime}" 2>/dev/null || true
+  done
+}
+ensure_peel_defaults
+rm -rf "${DEST}/swayimg"
+
 mv -f "${MANIFEST}.new" "${MANIFEST}"
 # Drop retired Wi‑Fi tray experiments, the Mod+P pin helper, the
 # Escape window-close script, and the Overview wall layout experiment.

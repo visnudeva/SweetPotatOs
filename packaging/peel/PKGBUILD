@@ -1,0 +1,75 @@
+# Maintainer: visnudeva
+pkgname=peel
+pkgver=0.2.8
+pkgrel=1
+pkgdesc='Light terminal reader and viewer for documents and images'
+arch=('any')
+url='https://github.com/visnudeva/peel'
+license=('MIT')
+conflicts=('mupdf' 'swayimg')
+replaces=('mupdf' 'swayimg')
+depends=(
+  'python'
+  'python-pillow'
+  'chafa'
+  'poppler'
+  '7zip'
+  'djvulibre'
+)
+optdepends=(
+  'imagemagick: PostScript, RAW, PSD, and other extra image formats'
+  'librsvg: SVG pictures'
+  'ghostscript: render PostScript and EPS pages'
+  'foot: terminal for the desktop launcher'
+)
+makedepends=()
+
+package() {
+  local src="${PEEL_SRC:-}"
+  if [[ -z "${src}" || ! -d "${src}/peel" ]]; then
+    src="$(cd "${startdir}/../../../peel" && pwd)"
+  fi
+  if [[ ! -d "${src}/peel" ]]; then
+    echo "peel sources not found; set PEEL_SRC" >&2
+    return 1
+  fi
+
+  install -d "${pkgdir}/usr/lib/peel"
+  cp -a "${src}/peel" "${pkgdir}/usr/lib/peel/"
+  find "${pkgdir}/usr/lib/peel" -type d -name '__pycache__' -exec rm -rf {} +
+  find "${pkgdir}/usr/lib/peel" -type f -name '*.pyc' -delete
+
+  install -Dm644 "${src}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+  install -Dm644 "${src}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+
+  cat <<'EOF' | install -Dm755 /dev/stdin "${pkgdir}/usr/bin/peel"
+#!/usr/bin/env bash
+export PYTHONPATH="/usr/lib/peel${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m peel "$@"
+EOF
+
+  cat <<'EOF' | install -Dm755 /dev/stdin "${pkgdir}/usr/bin/peel-open"
+#!/usr/bin/env bash
+term="${TERMINAL:-foot}"
+if [[ $# -eq 0 ]]; then
+  exec "${term}" -e peel
+fi
+exec "${term}" -e peel "$@"
+EOF
+
+  cat <<'EOF' | install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/peel.desktop"
+[Desktop Entry]
+Name=peel
+GenericName=Document reader
+Comment=Light terminal reader and viewer for documents and images
+Exec=peel-open %f
+TryExec=peel
+Icon=text-x-generic
+Type=Application
+Categories=Graphics;Viewer;Office;
+Keywords=pdf;epub;mobi;djvu;cbz;cbr;comic;image;gif;reader;tui;peel;
+Terminal=false
+MimeType=application/pdf;application/epub+zip;application/x-mobipocket-ebook;application/vnd.amazon.ebook;image/vnd.djvu;application/vnd.comicbook+zip;application/vnd.comicbook-rar;image/jpeg;image/png;image/gif;image/webp;image/tiff;image/svg+xml;text/plain;text/html;application/rtf;application/oxps;
+StartupNotify=false
+EOF
+}
