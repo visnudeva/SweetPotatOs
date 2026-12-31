@@ -54,6 +54,7 @@ assert "! grep -q '^mupdf$' '${ROOT}/profile/packages.x86_64'" "ISO does not lis
 assert "! grep -q '^swayimg$' '${ROOT}/profile/packages.x86_64'" "ISO does not list swayimg"
 assert "grep -q '^peel$' '${ROOT}/profile/packages.x86_64'" "ISO lists peel"
 assert "grep -q '^python-pillow$' '${ROOT}/profile/packages.x86_64'" "ISO lists python-pillow"
+assert "grep -q '^python-numpy$' '${ROOT}/profile/packages.x86_64'" "ISO lists python-numpy"
 assert "grep -q '^poppler$' '${ROOT}/profile/packages.x86_64'" "ISO lists poppler"
 assert "grep -q '^djvulibre$' '${ROOT}/profile/packages.x86_64'" "ISO lists djvulibre"
 assert "grep -q 'ensure_peel_defaults' '${ROOT}/packaging/sweetpotatos/sweetpotatos-sprout'" \

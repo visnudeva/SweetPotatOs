@@ -1654,8 +1654,8 @@ ul strong { color: var(--text); }
 .app-grid a.app-tuber:hover { color: #ffc15a; }
 .app-grid a.app-laniakea { color: #6c8cff; font-weight: 700; }
 .app-grid a.app-laniakea:hover { color: #9bb0ff; }
-.app-grid a.app-peel { color: #c46a2d; font-weight: 700; }
-.app-grid a.app-peel:hover { color: #e8a05a; }
+.app-grid a.app-peel { color: #a73b50; font-weight: 700; }
+.app-grid a.app-peel:hover { color: #c85d70; }
 table {
   width: 100%;
   border-collapse: collapse;

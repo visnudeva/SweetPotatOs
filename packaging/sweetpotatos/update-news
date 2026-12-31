@@ -1,3 +1,6 @@
+@2026.10.3-403
+What changed: Peel zooms pictures the way swayimg does, keeps the previous picture until the next zoom is ready, and keeps the margin plain. w fills the view to the sides. sudo sweetpotatos-update, then open a picture.
+
 @2026.10.3-402
 What changed: Peel opens documents and pictures, and it follows the desktop theme colors. mupdf and swayimg are removed. sudo sweetpotatos-update, then open a PDF or a picture.
 

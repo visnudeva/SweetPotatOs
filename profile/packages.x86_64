@@ -178,6 +178,7 @@ spore
 tuber
 # TUI document and image reader (local PKGBUILD)
 python-pillow
+python-numpy
 poppler
 djvulibre
 peel

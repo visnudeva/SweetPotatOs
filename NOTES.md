@@ -118,7 +118,7 @@ After cloning SweetPotatOs elsewhere, fix `profile/pacman.conf` `[sweetpotatos]`
 - `packaging/shelly-bin`: local PKGBUILD wrapping Seafoam Labs release tarball (no Flatpak backend package).
 - `packaging/spore`: local PKGBUILD for visnudeva/spore (Go TUI radio + local files; optional `ffmpeg` for some codecs).
 - `packaging/tuber`: local PKGBUILD for visnudeva/tuber (Go BitTorrent TUI; replaces transmission-gtk; Mod+t).
-- `packaging/peel`: local PKGBUILD for the sibling `GITHUB/peel` TUI reader (PDF, EPUB, MOBI, DjVu, comics, images). It replaces mupdf and swayimg. The ISO lists peel, python-pillow, poppler, and djvulibre.
+- `packaging/peel`: local PKGBUILD for the sibling `GITHUB/peel` TUI reader (PDF, EPUB, MOBI, DjVu, comics, images). It replaces mupdf and swayimg. The ISO lists peel, python-pillow, python-numpy, poppler, and djvulibre.
 - `packaging/laniakea`: generative wallpaper app (sibling `GITHUB/laniakea` / swirl-laniakea). Live draw + masks → PNG → swaybg/waypaper. On the stable channel and ISO package list.
 - `packaging/swaylock-effects`: jirutka fork with lock-screen clock; replaces Arch `swaylock` (ISO + `sweetpotatos-update`).
 

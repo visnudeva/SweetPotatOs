@@ -1,9 +1,9 @@
 # Maintainer: visnudeva
 pkgname=peel
-pkgver=0.2.8
+pkgver=0.2.14
 pkgrel=1
 pkgdesc='Light terminal reader and viewer for documents and images'
-arch=('any')
+arch=('x86_64')
 url='https://github.com/visnudeva/peel'
 license=('MIT')
 conflicts=('mupdf' 'swayimg')
@@ -11,6 +11,7 @@ replaces=('mupdf' 'swayimg')
 depends=(
   'python'
   'python-pillow'
+  'python-numpy'
   'chafa'
   'poppler'
   '7zip'
@@ -22,7 +23,7 @@ optdepends=(
   'ghostscript: render PostScript and EPS pages'
   'foot: terminal for the desktop launcher'
 )
-makedepends=()
+makedepends=('gcc')
 
 package() {
   local src="${PEEL_SRC:-}"
@@ -38,6 +39,8 @@ package() {
   cp -a "${src}/peel" "${pkgdir}/usr/lib/peel/"
   find "${pkgdir}/usr/lib/peel" -type d -name '__pycache__' -exec rm -rf {} +
   find "${pkgdir}/usr/lib/peel" -type f -name '*.pyc' -delete
+  find "${pkgdir}/usr/lib/peel" -type f -name '*.so' -delete
+  cc -O2 -shared -fPIC -o "${pkgdir}/usr/lib/peel/peel/libpeel_mks.so" "${src}/peel/mks.c" -lm
 
   install -Dm644 "${src}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
   install -Dm644 "${src}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
