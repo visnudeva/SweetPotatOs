@@ -83,6 +83,16 @@ assert "grep -q 'overview_highlight_box' '${ROOT}/packaging/swirl/overview-windo
   "window-highlight sizes the drop highlight to the dragged window"
 assert "grep -q 'overview_dragged_window_size' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
   "window-highlight uses the dragged window overview size"
+assert "grep -q 'overview_highlight_on_target' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight sticks the drop highlight to the drop target"
+assert "grep -q 'overview_container_target' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight sticks to the hovered window"
+assert "grep -q 'overview_workspace_target' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight sticks to the hovered desktop stripe"
+assert "! grep -q 'overview_highlight_box(workspace->output,' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight does not center the window drop on the pointer"
+assert "grep -q 'overview_highlight_on_target(workspace->output' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight places the window drop on the hovered target"
 assert "[[ -f '${ROOT}/packaging/swirl/overview-insert-between.patch' ]]" \
   "overview-insert-between patch present"
 assert "grep -q 'overview-insert-between.patch' '${PKGBUILD}'" \
@@ -91,6 +101,8 @@ assert "grep -q 'overview_insert_workspace' '${ROOT}/packaging/swirl/overview-in
   "insert-between creates a workspace in the overview gap"
 assert "grep -q 'layout_overview_workspaces_insert_gap' '${ROOT}/packaging/swirl/overview-insert-between.patch'" \
   "insert-between finds the gap between overview stripes"
+assert "grep -Fq 'gap_box.x + 0.5 * gap_box.width' '${ROOT}/packaging/swirl/overview-insert-between.patch'" \
+  "insert-between sticks the gap highlight to the gap"
 assert "grep -q 'border_colors.focused.indicator' '${ROOT}/packaging/swirl/overview-wallpaper-tint.patch'" \
   "tint uses theme accent indicator (no config command)"
 assert "! grep -q 'overview_wallpaper_tint' '${SKEL_CFG}'" \

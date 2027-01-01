@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=103
+pkgrel=104
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -144,8 +144,8 @@ sha256sums=('SKIP'
             'bd677a195cbb6db0d3945faf96fdbfa2e0265491840cfa7f5cb7117ea693bf60'
             '0005cdf375bc1eae901e68593b6b714ef8239fc035e96dda22046805857d4a9c'
             'a7fff19378599c090d7b013e40a2974b55caadf05355ad1e488369be7068bd1a'
-            '87f200b5fdd891d234bdecff52b564c799969e1afa5e0dfdda92d5008d3381bd'
-            '51e81cb26c493fa4369c58301c3f4822eaf4ae49814948de0fd8a2b2e66635c4')
+            '324044f48d1473e1edc9680c1626f4bb07edf43c1a51d1d46d8c580770a4f6b1'
+            'e70beac57bf91baffb632c70c492687d681b92e3976fdb2b3e8502daede93ac2')
 
 pkgver() {
   cd "${srcdir}/swirl"
@@ -220,7 +220,7 @@ prepare() {
   git apply "${srcdir}/overview-exit-hide.patch"
   # A floating window that grows, including the password dialog, updates its border immediately.
   git apply "${srcdir}/floating-client-resize.patch"
-  # Overview drop highlights match the dragged window instead of a thin stripe.
+  # Overview drop highlights match the dragged window and stick to the drop target.
   git apply "${srcdir}/overview-window-highlight.patch"
   # Dropping a grabbed window in the gap between overview stripes creates a workspace there.
   git apply "${srcdir}/overview-insert-between.patch"
