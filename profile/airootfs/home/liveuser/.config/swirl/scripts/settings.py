@@ -352,6 +352,14 @@ def open_tuber(*_args):
     spawn(term, "-e", "tuber")
 
 
+def open_peel(*_args):
+    if shutil.which("peel-open"):
+        spawn("peel-open")
+        return
+    term = shutil.which("foot") or shutil.which("xterm") or "foot"
+    spawn(term, "-e", "peel")
+
+
 class _HoldSize(Gtk.Bin):
     """Give the child the space it is allocated. Do not ask the window to grow."""
 
@@ -376,7 +384,7 @@ class _HoldSize(Gtk.Bin):
 class Settings(Gtk.Window):
     def __init__(self, initial_page: str | None = None):
         super().__init__(title=TITLE)
-        self.set_default_size(560, 520)
+        self.set_default_size(560, 564)
         self.set_resizable(True)
         self.set_app_paintable(True)
         self._bg = (0x1D / 255, 0x1F / 255, 0x21 / 255)
@@ -649,14 +657,6 @@ class Settings(Gtk.Window):
             )
             walls.pack_start(btn, True, True, 0)
 
-        shell = self._card(inner)
-        self._icon_action_card_row(
-            shell,
-            "Reload shell",
-            "\uf021",
-            reload_shell,
-            tooltip="Reload Swirl so config and theme changes take effect. Same as Mod+Shift+c.",
-        )
         return box
 
     def _level_row(self, parent, title, scale, trailing=None):
@@ -728,7 +728,7 @@ class Settings(Gtk.Window):
 
         desk = self._card(sheet)
         self.sw_frames = self._icon_toggle_card_row(
-            desk, "Corners and gaps", "\uf2d2", self._on_frames,
+            desk, "Rounded corners and gaps", "\uf2d2", self._on_frames,
             tooltip="Round the window corners and keep a gap around windows.",
         )
         self.sw_hot = self._icon_toggle_card_row(
@@ -747,6 +747,23 @@ class Settings(Gtk.Window):
         self.sw_hub_btn = self._icon_toggle_card_row(
             desk, "Hub button on topbar", "\uf0c9", self._on_hub_button,
             tooltip="Show or hide the Hub button on the top bar.",
+        )
+
+        actions = self._card(sheet)
+        self._icon_action_card_row(
+            actions,
+            "Reload shell",
+            "\uf021",
+            reload_shell,
+            tooltip="Reload Swirl so config and theme changes take effect. Same as Mod+Shift+c.",
+        )
+        self._icon_action_card_row(
+            actions,
+            "Update (sudo sweetpotatos-update)",
+            "\uf021",
+            self._close_after(open_updates),
+            css_class="spo-update",
+            tooltip="Run the SweetPotatOs update in a terminal.",
         )
         return box
 
@@ -782,14 +799,6 @@ class Settings(Gtk.Window):
         self._icon_action_card_row(
             maint, "Install software (Shelly)", "\uf1b2", self._close_after(open_shelly),
             tooltip="Open Shelly to install or remove software.",
-        )
-        self._icon_action_card_row(
-            maint,
-            "Update (sudo sweetpotatos-update)",
-            "\uf021",
-            self._close_after(open_updates),
-            css_class="spo-update",
-            tooltip="Run the SweetPotatOs update in a terminal.",
         )
         self._icon_action_card_row(
             maint,
@@ -870,6 +879,13 @@ class Settings(Gtk.Window):
             "\uf019",
             self._close_after(open_tuber),
             tooltip="Sweetpotatos CLI bittorrent client.",
+        )
+        self._icon_action_card_row(
+            proj,
+            "peel",
+            "\uf02d",
+            self._close_after(open_peel),
+            tooltip="Light terminal reader and viewer for documents and images.",
         )
         self._icon_action_card_row(
             proj, "Website", "\uf0ac", self._close_after(open_website),
@@ -1165,6 +1181,14 @@ class Settings(Gtk.Window):
         if self._setting:
             return
         run_script("frame.sh", "on" if switch.get_active() else "off")
+        # frame.sh writes the state file immediately; reload corners without
+        # waiting for the one-second refresh.
+        GLib.timeout_add(200, self._refresh_frame_corners)
+
+    def _refresh_frame_corners(self):
+        if self.get_realized():
+            self._apply_css(spo_ui.theme_mode(ROOT))
+        return False
 
     def _on_hot_corner(self, switch, _pspec):
         if self._setting:

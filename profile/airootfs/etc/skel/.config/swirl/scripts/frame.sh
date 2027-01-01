@@ -35,6 +35,19 @@ write_state() {
   printf '%s\n' "$1" >"${STATE_FILE}"
 }
 
+# Foot padding reads as a gap when the window itself is flush. New windows
+# pick this up; a running terminal keeps the pad it started with.
+write_foot_pad() {
+  local pad="$1"
+  local ini="${ROOT}/foot/foot.ini"
+  [[ -f "${ini}" ]] || return 0
+  if grep -q '^pad=' "${ini}"; then
+    sed -i "s/^pad=.*/pad=${pad}/" "${ini}"
+  else
+    printf 'pad=%s\n' "${pad}" >>"${ini}"
+  fi
+}
+
 # Rewrite the SPO-RADIUS block in the user GTK css. px is 0 or RADIUS_ON.
 write_gtk_radius() {
   local px="$1"
@@ -142,6 +155,12 @@ apply_now() {
   # GTK draws its own corners. Keep them in step with the compositor clip,
   # so a frame-off desktop is square in the theme too.
   write_gtk_radius "${radius}"
+
+  if [[ "${st}" == "on" ]]; then
+    write_foot_pad 8x8
+  else
+    write_foot_pad 0x0
+  fi
 
   # Keep autotile's gap cache in sync with the state file.
   swaymsg "mark --add __spo_gaps" >/dev/null 2>&1 || true

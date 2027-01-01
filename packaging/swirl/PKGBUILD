@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=98
+pkgrel=100
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -101,12 +101,14 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'overview-window-fit.patch'
         'csd-corner-radius.patch'
         'ext-workspace-destroy-guard.patch'
-        'parent-workspace.patch')
+        'parent-workspace.patch'
+        'overview-exit-hide.patch'
+        'floating-client-resize.patch')
 sha256sums=('SKIP'
             '6ffeac6519d077e08cd2f50051fa5a1478ca0ccbd4be4e28be41a8d0ebded806'
             '7f240d2e4a711dd3d4bb390bf90495edea0d15fd9bbf5f10a828338107d9ad1c'
             'dd812d42406916011d49912a9f9dff5e8dfd9c3f4dd78b55399b3268352e1593'
-            '098de0e2100290aa17cba8fa1b7ae7028bed5feade90bdc2d9001fea037d22b3'
+            'a2492c8db2c30cd4c24fa14f6bb334a749845e44954edac634e7d11f8b20610c'
             'a1a1e735673d3189a3db3e0443f7543e20032112a774e66ce1ccda8a19933fda'
             '286bd497e9f73e07c6b9ba690ba303c93a86ad574a05d32614fbb050eadf47af'
             'd47e24936b9e7e485f4c74f039e77a9681cdedaca80e9aa51ae0e2a2a6e2a442'
@@ -117,14 +119,14 @@ sha256sums=('SKIP'
             'a00af1731de153ff92d6b8a3c368483790eb053c109b12347aba51c22cace081'
             '188e737424d4dd90eb9d11177b3acbb2abd5bc5e84abe2cef2c473f01fa9650c'
             'ab1b3534818b11bcd69ab270bc02a7f08f32f7ee0884574cd77b4194d8144536'
-            '9ba4d6289cab1c65d9659730493a0309da2f631965fd225859bda8e7b917fc0f'
+            '36f75d3561b3079eebd04427a272de2d0d7da08058e036afeb029dc1bdd2abd4'
             '66d22925cb86f95be38d6f2187f7d867c2b4924568d07366eaca748c001ca6c7'
             '50841dd1a6e38920391d3197924bdfbaf07e3e6d6816e6d1188c196d13755898'
-            '689d4d0998195d8d9e5e211b13f89952197d9df7eea7f02806c56b8b05c37772'
+            'c05683744dc75b0d763e3c05e76081e97c0a0c2c726da59ae6c4cee4b660114b'
             '20430894c03ff636f9dbdb332f6fc8c80560c2eca52f1ac608c811d532eac36e'
             'b82c0b0779894f9e38153c42d936a64dc8346f9e945ccbdeeb4164075cfd381b'
             'd02bf171159dbb75c799af98e0b55df3614cbf69a555914a3bad2d6bb2cba7a9'
-            '0ae18e79614a14fcce16396ad3b0ac85371faedacc93b16793e3aecb5bb2d63a'
+            '08ddf84e9e82b9cc69dd6555471d6a360c5606e00189498ae256f275973212df'
             '23d183634a0ffee39178ae6e7130c3dadd59fce3bf9724e79174c7722bf265c0'
             '5f95a3a5a10cf4894e8e5264c28bf47f0179938580f2d300c03e516446fc9f75'
             'SKIP'
@@ -137,7 +139,9 @@ sha256sums=('SKIP'
             'd54a15890b5aca2e1bbf855511f9f8cd7a486a478bd4bd9d092b058ef8996339'
             '18b6746f5b592e12c81d29a39f74926c842c5f4afe79d517d92803b01b39d9aa'
             'ea19c184baa9cd9fb4461e37ccbbf2a3d257d7e7de8a5c4a25e168c498ace5b3'
-            'bd677a195cbb6db0d3945faf96fdbfa2e0265491840cfa7f5cb7117ea693bf60')
+            'bd677a195cbb6db0d3945faf96fdbfa2e0265491840cfa7f5cb7117ea693bf60'
+            '0005cdf375bc1eae901e68593b6b714ef8239fc035e96dda22046805857d4a9c'
+            'a7fff19378599c090d7b013e40a2974b55caadf05355ad1e488369be7068bd1a')
 
 pkgver() {
   cd "${srcdir}/swirl"
@@ -208,6 +212,10 @@ prepare() {
   git apply "${srcdir}/ext-workspace-destroy-guard.patch"
   # Dialogs and other child windows stay on the parent window's workspace.
   git apply "${srcdir}/parent-workspace.patch"
+  # Leaving overview: hide the other desktops before their zoom link is cleared.
+  git apply "${srcdir}/overview-exit-hide.patch"
+  # A floating window that grows, including the password dialog, updates its border immediately.
+  git apply "${srcdir}/floating-client-resize.patch"
 
   # App / Wi-Fi / wallpaper menu selection corners match window frames.
   cd "${srcdir}/wmenu"

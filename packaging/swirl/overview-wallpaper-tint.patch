@@ -27,7 +27,7 @@ diff --git a/sway/tree/layout.c b/sway/tree/layout.c
 index 2f5835c0..38a05206 100644
 --- a/sway/tree/layout.c
 +++ b/sway/tree/layout.c
-@@ -386,6 +386,35 @@ bool layout_overview_workspaces_enabled() {
+@@ -386,6 +386,38 @@ bool layout_overview_workspaces_enabled() {
  	return root ? root->overview : false;
  }
  
@@ -39,7 +39,7 @@ index 2f5835c0..38a05206 100644
 +	float color[4];
 +	const float *ind = config->border_colors.focused.indicator;
 +	/* Premultiplied (wlroots requires it). Straight RGB+alpha looked opaque. */
-+	float a = ind[3] * 0.15f;
++	float a = ind[3] * 0.54f;
 +	color[0] = ind[0] * a;
 +	color[1] = ind[1] * a;
 +	color[2] = ind[2] * a;
@@ -54,7 +54,10 @@ index 2f5835c0..38a05206 100644
 +			wlr_scene_rect_set_size(rect, output->width, output->height);
 +			wlr_scene_rect_set_color(rect, color);
 +			wlr_scene_node_set_position(&rect->node, 0, 0);
-+			wlr_scene_node_raise_to_top(&rect->node);
++			/* Wallpaper is on the background layer, below shell_bottom.
++			 * Keep the wash under the bar so overview colors the desktop
++			 * instead of recoloring the top bar. */
++			wlr_scene_node_lower_to_bottom(&rect->node);
 +		}
 +		wlr_scene_node_set_enabled(&rect->node, on);
 +	}
@@ -63,7 +66,7 @@ index 2f5835c0..38a05206 100644
  static void workspace_name_decoration(struct sway_workspace *ws, bool enable) {
  	if (!enable) {
  		if (ws->jump.name) {
-@@ -529,6 +557,7 @@ void layout_overview_workspaces(bool on) {
+@@ -529,6 +560,7 @@ void layout_overview_workspaces(bool on) {
  			output_damage_whole(output);
  		}
  	}

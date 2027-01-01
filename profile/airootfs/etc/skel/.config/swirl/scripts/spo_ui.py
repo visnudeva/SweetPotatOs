@@ -4,6 +4,7 @@ Matches frame.sh chrome: 8px radius, 2px-feel borders, accent switch.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Callable
 
@@ -13,6 +14,17 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
 RADIUS = 8
+
+
+def window_radius() -> int:
+    """Window corners follow ~/.config/sweetpotatos/frame. Missing means on."""
+    frame = Path(os.environ.get("SPO_CONFIG_ROOT", Path.home() / ".config")) / "sweetpotatos" / "frame"
+    try:
+        if frame.is_file() and frame.read_text().strip() == "off":
+            return 0
+    except OSError:
+        pass
+    return RADIUS
 ACCENT_DEFAULT = "a73b50"
 HIGHLIGHT_DEFAULT = "f79b29"
 ON_HIGHLIGHT_DEFAULT = "1d1f21"
@@ -245,17 +257,18 @@ def panel_css(
     # Charcoal panel ink on the orange Update fill (surface in dark, body text in light).
     charcoal = p["fg"] if mode == "light" else p["bg"]
     r = RADIUS
+    wr = window_radius()
     return f"""
             window, decoration.background, .background {{
               background-color: #{p['bg']};
               color: #{p['fg']};
-              border-radius: {r}px;
+              border-radius: {wr}px;
             }}
             label {{ color: #{p['fg']}; }}
             tooltip {{
               background-color: #{p['raised']};
               border: 1px solid #{p['accent']};
-              border-radius: {r}px;
+              border-radius: {wr}px;
             }}
             tooltip label {{
               color: #{p['fg']};
@@ -656,14 +669,18 @@ def panel_css(
 
 
 def paint_window_bg(cr, bg_rgb, width: int, height: int) -> None:
-    """Rounded fill for set_app_paintable windows (matches RADIUS)."""
+    """Fill for set_app_paintable windows. Corners follow the frame setting."""
     import math
 
     r, g, b = bg_rgb
-    rad = float(RADIUS)
+    rad = float(window_radius())
     cr.set_source_rgb(r, g, b)
     w, h = float(width), float(height)
     if w <= 0 or h <= 0:
+        return
+    if rad <= 0:
+        cr.rectangle(0, 0, w, h)
+        cr.fill()
         return
     rad = min(rad, w / 2, h / 2)
     cr.new_sub_path()

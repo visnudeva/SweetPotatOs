@@ -1,3 +1,9 @@
+@2026.10.3-405
+What changed: Hub Controls has Reload shell and Update, and Resources has peel under tuber. The frames button is Rounded corners and gaps, and Hub corners follow that setting. Overview colors the desktop under the top bar, and a single window keeps its focus border when gaps are off. Sweet potato and Ube fastfetch logos use the kanji in dark and light. sudo sweetpotatos-update, reopen Hub, then log out and back in.
+
+@2026.10.3-404
+What changed: In overview, grab a window and drop it on another desktop stripe to move it there, even when that desktop already has windows. sudo sweetpotatos-update, then log out and back in.
+
 @2026.10.3-403
 What changed: Peel zooms pictures the way swayimg does, keeps the previous picture until the next zoom is ready, and keeps the margin plain. w fills the view to the sides. sudo sweetpotatos-update, then open a picture.
 

@@ -165,7 +165,10 @@ assert_eq "${TMP}/fastfetch/SPLogo.png" "$(logo_source)" "lime puts the potato l
 assert_eq "${TMP}/fastfetch/KanjiLogo.png" "$(logo_source)" "ube uses the kanji logo"
 
 "${THEME}" --quiet set sweet-potato-light
-assert_eq "${TMP}/fastfetch/SPLogo.png" "$(logo_source)" "light sweet potato keeps the potato logo"
+assert_eq "${TMP}/fastfetch/KanjiLogo.png" "$(logo_source)" "light sweet potato uses the kanji logo"
+
+"${THEME}" --quiet set ube light
+assert_eq "${TMP}/fastfetch/KanjiLogo.png" "$(logo_source)" "light ube uses the kanji logo"
 
 echo "${PASS} passed, ${FAIL} failed"
 [[ "${FAIL}" -eq 0 ]]

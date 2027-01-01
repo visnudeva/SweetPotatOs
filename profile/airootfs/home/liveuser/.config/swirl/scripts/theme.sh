@@ -678,11 +678,11 @@ EOF
   fi
 
   if [[ -f "${ROOT}/fastfetch/config.jsonc" ]]; then
-    # Dark Sweet potato and Ube swap the potato mark for the designed 芋 PNGs
-    # (KanjiPink / KanjiUbe). Hue sliders recolor those two tones. Other
-    # presets put the potato mark back.
+    # Sweet potato and Ube, dark and light, swap the potato mark for the
+    # designed 芋 PNGs (KanjiPink / KanjiUbe). Hue sliders recolor those
+    # two tones. Other presets put the potato mark back.
     local kanji=0
-    if [[ "${ID}/${MODE}" == "sweet-potato/dark" || "${ID}/${MODE}" == "ube/dark" ]]; then
+    if [[ "${ID}" == "sweet-potato" || "${ID}" == "ube" ]]; then
       kanji=1
     fi
     # foot speaks sixel (not kitty). chafa only paints ~cell-resolution
@@ -810,11 +810,16 @@ def install_kanji(dest, asset, accent_hex, highlight_hex, bg_hex):
             Image.Resampling.LANCZOS,
         )
 
-    # ImageMagick sixel turns transparency into black; paste on the
-    # theme surface so the logo plate matches the terminal background.
-    bg = Image.new("RGBA", im.size, (*rgb(bg_hex), 255))
-    bg.paste(im, mask=im.split()[3])
-    im = bg
+    # Sixel alpha is on or off, so a transparent fringe chips the border.
+    # Blend the edge onto the theme surface and keep those pixels opaque.
+    # A fully opaque plate makes foot paint a band under the logo, so the
+    # plate sits inside a transparent frame and the sixel stays transparent.
+    sr, sg, sb = rgb(bg_hex)
+    plate = Image.new("RGBA", im.size, (sr, sg, sb, 255))
+    plate.alpha_composite(im)
+    framed = Image.new("RGBA", (plate.width + 4, plate.height + 4), (0, 0, 0, 0))
+    framed.paste(plate, (2, 2))
+    im = framed
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     im.save(dest, "PNG")

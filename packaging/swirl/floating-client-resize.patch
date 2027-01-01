@@ -1,0 +1,93 @@
+--- a/include/sway/desktop/transaction.h
++++ b/include/sway/desktop/transaction.h
+@@ -38,6 +38,14 @@
+ void transaction_commit_dirty_client(void);
+ 
+ /*
++ * Same as transaction_commit_dirty_client, but commit even while an
++ * animation is running. A floating window that resizes itself, such as
++ * the password dialog, otherwise keeps the old border until something
++ * else rearranges it.
++ */
++void transaction_commit_dirty_client_now(void);
++
++/*
+  * Same as transaction_commit_dirty, but signalling this transaction can be
+  * delayed until the current animation finishes.
+  */
+--- a/sway/desktop/animation.c
++++ b/sway/desktop/animation.c
+@@ -609,6 +609,17 @@
+ 	}
+ }
+ 
++static bool flushing_delayed = false;
++
++static void flush_delayed_transaction(void) {
++	if (flushing_delayed) {
++		return;
++	}
++	flushing_delayed = true;
++	transaction_commit_delayed();
++	flushing_delayed = false;
++}
++
+ static void stop_animation() {
+ 	if (animation->animating) {
+ 		animation->animating = false;
+@@ -626,6 +637,9 @@
+ 
+ void animation_end() {
+ 	stop_animation();
++	// A client resize can be queued while the animation is stopping.
++	// Apply it now that the animation is no longer running.
++	flush_delayed_transaction();
+ }
+ 
+ void animation_begin() {
+@@ -723,6 +737,10 @@
+ 
+ 	if (!is_animating()) {
+ 		stop_animation();
++		// The last frame commits delayed work before the animation flag
++		// drops. A floating resize that arrived in between is still
++		// pending, so commit it now.
++		flush_delayed_transaction();
+ 	}
+ }
+ 
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -2455,6 +2455,10 @@
+ 	_transaction_commit_dirty(false, true, false);
+ }
+ 
++void transaction_commit_dirty_client_now(void) {
++	_transaction_commit_dirty(false, false, false);
++}
++
+ void transaction_commit_dirty_delayed(void) {
+ 	_transaction_commit_dirty(true, true, false);
+ }
+--- a/sway/desktop/xdg_shell.c
++++ b/sway/desktop/xdg_shell.c
+@@ -354,7 +354,7 @@
+ 				wlr_xdg_toplevel_set_size(view->wlr_xdg_toplevel, view->geometry.width,
+ 					view->geometry.height);
+ 			}
+-			transaction_commit_dirty_client();
++			transaction_commit_dirty_client_now();
+ 		}
+ 
+ 		view_center_and_clip_surface(view);
+--- a/sway/desktop/xwayland.c
++++ b/sway/desktop/xwayland.c
+@@ -551,7 +551,7 @@
+ 		memcpy(&view->geometry, &new_geo, sizeof(struct wlr_box));
+ 		if (container_is_floating(view->container)) {
+ 			view_update_size(view);
+-			transaction_commit_dirty_client();
++			transaction_commit_dirty_client_now();
+ 		}
+ 
+ 		view_center_and_clip_surface(view);

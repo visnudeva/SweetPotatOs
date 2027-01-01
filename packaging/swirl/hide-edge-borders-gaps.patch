@@ -29,3 +29,22 @@ index 3085696e..0188ab54 100644
  		bool left, right, top, bottom;
  		if (config->hide_edge_borders != E_NONE) {
  			view_position(con, &left, &right, &top, &bottom);
+@@ -460,16 +465,8 @@ void view_autoconfigure(struct sway_view *view) {
+ 			con->pending.border_bottom = !bottom;
+ 		}
+ 
+-		bool smart = config->hide_edge_borders_smart == ESMART_ON ||
+-			(config->hide_edge_borders_smart == ESMART_NO_GAPS &&
+-			!gaps_to_edge(view));
+-		if (smart) {
+-			bool show_border = !view_is_only_visible(view);
+-			con->pending.border_left &= show_border;
+-			con->pending.border_right &= show_border;
+-			con->pending.border_top &= show_border;
+-			con->pending.border_bottom &= show_border;
+-		}
++		/* Keep the focus border on a single window. Smart hiding used to
++		 * drop that stroke, and after overview the empty inset reads as a gap. */
+ 	}
+ 
+ 	double x, y, width, height;

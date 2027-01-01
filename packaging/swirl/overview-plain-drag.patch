@@ -56,15 +56,15 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
  	}
  	if (node->type == N_WORKSPACE) {
 -		// Empty workspace
-+		/* Overview: only empty desktops are workspace drop targets.
-+		 * Padding around windows (and gaps between stripes) must not
-+		 * show an accent — drop onto a window instead. */
++		/* Overview: the other desktop stripe is a drop target even when it
++		 * already has windows. Dropping on this window's own stripe padding
++		 * leaves the window where it is. */
 +		if (layout_overview_workspaces_enabled() &&
-+				workspace_num_tiling_views(node->sway_workspace) > 0) {
++				node->sway_workspace == e->con->pending.workspace) {
 +			clear_drop_target(e);
 +			return;
 +		}
-+		// Empty workspace (or stripe padding in overview)
++		// Empty workspace, or another desktop stripe in overview
  		set_target_node(e, node);
  		e->target_edge = WLR_EDGE_NONE;
  

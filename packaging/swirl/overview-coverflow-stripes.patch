@@ -1,7 +1,7 @@
 diff --git a/sway/tree/layout.c b/sway/tree/layout.c
 --- a/sway/tree/layout.c
 +++ b/sway/tree/layout.c
-@@ -410,48 +410,62 @@
+@@ -410,48 +410,70 @@
  }
  
  static void overview_workspaces_recompute_scale(struct sway_output *output) {
@@ -29,7 +29,15 @@ diff --git a/sway/tree/layout.c b/sway/tree/layout.c
 +
 +	/* No workspace numbers/names — stripes only. */
 +	const double label_h = 0.0;
-+	const double gap = 8.0;
++	/* Same gap as the tiled windows. With corners and gaps off, a lone
++	 * window stays flush in overview too. */
++	double gap = 8.0;
++	if (length > 0) {
++		struct sway_workspace *gap_ws = output->workspaces->items[0];
++		if (gap_ws) {
++			gap = gap_ws->gaps_inner > 0 ? (double) gap_ws->gaps_inner : 0.0;
++		}
++	}
 +	const double reserved = gap * (length + 1);
 +	double avail_h = usable_area->height - reserved;
 +	if (avail_h < 48.0) {

@@ -1,0 +1,52 @@
+diff --git a/sway/tree/layout.c b/sway/tree/layout.c
+--- a/sway/tree/layout.c
++++ b/sway/tree/layout.c
+@@ -550,6 +550,30 @@
+ 	}
+ }
+ 
++/* Arrange hides inactive workspaces only after the overview transaction
++ * finishes. Show or hide them now so a stripe does not paint at full size
++ * while the open desktop is still zooming. */
++static void overview_workspace_scene_visible(struct sway_workspace *ws, bool visible) {
++	if (!ws) {
++		return;
++	}
++	if (ws->layers.tiling) {
++		wlr_scene_node_set_enabled(&ws->layers.tiling->node, visible);
++	}
++	if (!visible && ws->layers.fullscreen) {
++		wlr_scene_node_set_enabled(&ws->layers.fullscreen->node, false);
++	}
++	if (!ws->floating) {
++		return;
++	}
++	for (int f = 0; f < ws->floating->length; ++f) {
++		struct sway_container *con = ws->floating->items[f];
++		if (con && con->scene_tree) {
++			wlr_scene_node_set_enabled(&con->scene_tree->node, visible);
++		}
++	}
++}
++
+ /* Pre-jump render box of one window. Tiling pending coordinates are the
+  * arranged scene position. Floating pending coordinates are still logical,
+  * and the scene position is the centered scale around the output. */
+@@ -843,6 +867,7 @@
+ 		}
+ 		overview_stripe_backdrop(child, false);
+ 		child->layers.tiling->node.info.workspace = child;
++		overview_workspace_scene_visible(child, true);
+ 		node_set_dirty(&child->node);
+ 		if (child->fullscreen) {
+ 			container_set_fullscreen(child->fullscreen, FULLSCREEN_NONE);
+@@ -984,6 +1009,9 @@
+ 				if (child->jump.dismiss) {
+ 					continue;
+ 				}
++				if (child != active) {
++					overview_workspace_scene_visible(child, false);
++				}
+ 				child->layers.tiling->node.info.workspace = NULL;
+ 				node_set_dirty(&child->node);
+ 				if (child->layout.fullscreen) {
