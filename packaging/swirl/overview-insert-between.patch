@@ -1,0 +1,311 @@
+diff --git a/include/sway/tree/layout.h b/include/sway/tree/layout.h
+--- a/include/sway/tree/layout.h
++++ b/include/sway/tree/layout.h
+@@ -165,6 +165,10 @@
+ void layout_overview_workspaces(bool on);
+ void overview_wallpaper_tint_apply(void);
+ bool layout_overview_workspaces_map_coordinates(struct sway_workspace **workspace, double *lx, double *ly);
++/* Gap between overview stripes. index is where a new workspace would be
++ * inserted in output->workspaces. box is the highlight, in layout coordinates. */
++bool layout_overview_workspaces_insert_gap(double lx, double ly,
++		struct sway_output **output, int *index, struct wlr_box *box);
+ void layout_overview_workspaces_global_to_local(struct sway_workspace *workspace, double *lx, double *ly);
+ void layout_overview_workspaces_local_to_global(struct sway_workspace *workspace, double *lx, double *ly);
+ struct sway_output;
+diff --git a/sway/tree/layout.c b/sway/tree/layout.c
+--- a/sway/tree/layout.c
++++ b/sway/tree/layout.c
+@@ -1068,6 +1068,98 @@
+ 	return false;
+ }
+ 
++bool layout_overview_workspaces_insert_gap(double lx, double ly,
++		struct sway_output **output_out, int *index_out, struct wlr_box *box_out) {
++	if (!layout_overview_workspaces_enabled() || !root) {
++		return false;
++	}
++	for (int i = 0; i < root->outputs->length; i++) {
++		struct sway_output *output = root->outputs->items[i];
++		if (!output || output->workspaces->length < 1) {
++			continue;
++		}
++		if (lx < output->lx || lx >= output->lx + output->width ||
++				ly < output->ly || ly >= output->ly + output->height) {
++			continue;
++		}
++		const double x = lx - output->lx;
++		const double y = ly - output->ly;
++		const double left = output->usable_area.x;
++		const double right = left + output->usable_area.width;
++		if (x < left || x >= right) {
++			continue;
++		}
++		const int length = output->workspaces->length;
++		/* The drawn gap is thin. Give the insert target a taller band so it
++		 * can be hit, without covering the windows inside a stripe. */
++		const double min_hit = 22.0;
++		for (int gap = 0; gap <= length; ++gap) {
++			double zone_top;
++			double zone_bot;
++			double bar_y;
++			if (gap == 0) {
++				struct sway_workspace *first = output->workspaces->items[0];
++				zone_top = output->usable_area.y;
++				zone_bot = first->jump.y + 6.0;
++				bar_y = first->jump.y - 4.0;
++			} else if (gap == length) {
++				struct sway_workspace *last = output->workspaces->items[length - 1];
++				zone_top = last->jump.y + last->jump.height - 6.0;
++				zone_bot = output->usable_area.y + output->usable_area.height;
++				bar_y = last->jump.y + last->jump.height - 2.0;
++			} else {
++				struct sway_workspace *above = output->workspaces->items[gap - 1];
++				struct sway_workspace *below = output->workspaces->items[gap];
++				double above_bot = above->jump.y + above->jump.height;
++				double below_top = below->jump.y;
++				double mid = 0.5 * (above_bot + below_top);
++				double half = 0.5 * min_hit;
++				if (0.5 * (below_top - above_bot) > half) {
++					half = 0.5 * (below_top - above_bot);
++				}
++				zone_top = mid - half;
++				zone_bot = mid + half;
++				bar_y = mid - 3.0;
++			}
++			if (y < zone_top || y >= zone_bot) {
++				continue;
++			}
++			/* A point still inside a stripe stays a stripe drop, unless it
++			 * sits in the outer 6 px where the insert band overlaps. */
++			bool inside_stripe = false;
++			for (int j = 0; j < length; ++j) {
++				struct sway_workspace *ws = output->workspaces->items[j];
++				if (x >= ws->jump.x && x < ws->jump.x + ws->jump.width &&
++						y >= ws->jump.y + 6.0 &&
++						y < ws->jump.y + ws->jump.height - 6.0) {
++					inside_stripe = true;
++					break;
++				}
++			}
++			if (inside_stripe) {
++				return false;
++			}
++			if (output_out) {
++				*output_out = output;
++			}
++			if (index_out) {
++				*index_out = gap;
++			}
++			if (box_out) {
++				box_out->x = (int) round(output->lx + left + 8.0);
++				box_out->y = (int) round(output->ly + bar_y);
++				box_out->width = (int) round(output->usable_area.width - 16.0);
++				box_out->height = 6;
++				if (box_out->width < 1) {
++					box_out->width = 1;
++				}
++			}
++			return true;
++		}
++	}
++	return false;
++}
++
+ // Map a global point (for example cursor) to a point in the local coordinate system of
+ // the workspace in overview mode
+ void layout_overview_workspaces_global_to_local(struct sway_workspace *workspace, double *x, double *y) {
+diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
+--- a/sway/input/seatop_move_tiling.c
++++ b/sway/input/seatop_move_tiling.c
+@@ -1,4 +1,8 @@
++#include <ctype.h>
+ #include <limits.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
+ #include <wlr/types/wlr_cursor.h>
+ #include <wlr/util/edges.h>
+ #include "sway/desktop/transaction.h"
+@@ -24,6 +28,8 @@
+ 	double ref_lx, ref_ly; // cursor's x/y at start of op
+ 	bool threshold_reached;
+ 	bool insert_after_target;
++	struct sway_output *insert_output;
++	int insert_index; // >= 0 while the gap highlight is the drop target
+ 	struct wlr_scene_rect *indicator_rect;
+ 	struct wl_listener target_node_destroy; // Clears target_node if destroyed mid-drag
+ };
+@@ -144,9 +150,102 @@
+ static void clear_drop_target(struct seatop_move_tiling_event *e) {
+ 	set_target_node(e, NULL);
+ 	e->target_edge = WLR_EDGE_NONE;
++	e->insert_output = NULL;
++	e->insert_index = -1;
+ 	wlr_scene_node_set_enabled(&e->indicator_rect->node, false);
+ }
+ 
++static int workspace_name_number(struct sway_workspace *ws) {
++	if (!ws || !ws->name || !isdigit((unsigned char) ws->name[0])) {
++		return -1;
++	}
++	return (int) strtol(ws->name, NULL, 10);
++}
++
++static const char *workspace_name_suffix(struct sway_workspace *ws) {
++	if (!ws || !ws->name) {
++		return "";
++	}
++	const char *suffix = ws->name;
++	while (isdigit((unsigned char) *suffix)) {
++		suffix++;
++	}
++	return suffix;
++}
++
++static void overview_rename_workspace(struct sway_workspace *ws, const char *name) {
++	if (!ws || !name || strcmp(ws->name, name) == 0) {
++		return;
++	}
++	free(ws->name);
++	ws->name = strdup(name);
++	if (ws->ext_workspace) {
++		wlr_ext_workspace_handle_v1_set_name(ws->ext_workspace, ws->name);
++	}
++	ipc_event_workspace(NULL, ws, "rename");
++}
++
++/* Make room at insert_index and return the new workspace, already in overview. */
++static struct sway_workspace *overview_insert_workspace(struct sway_output *output,
++		int insert_index) {
++	if (!output || insert_index < 0 || insert_index > output->workspaces->length) {
++		return NULL;
++	}
++	struct sway_workspace *neighbor = NULL;
++	if (insert_index < output->workspaces->length) {
++		neighbor = output->workspaces->items[insert_index];
++	} else if (output->workspaces->length > 0) {
++		neighbor = output->workspaces->items[output->workspaces->length - 1];
++	}
++	int new_num = 1;
++	if (insert_index < output->workspaces->length) {
++		new_num = workspace_name_number(neighbor);
++		if (new_num < 1) {
++			new_num = insert_index + 1;
++		}
++		int highest = new_num;
++		for (int i = 0; i < output->workspaces->length; ++i) {
++			int num = workspace_name_number(output->workspaces->items[i]);
++			if (num > highest) {
++				highest = num;
++			}
++		}
++		for (int num = highest; num >= new_num; --num) {
++			for (int i = 0; i < output->workspaces->length; ++i) {
++				struct sway_workspace *ws = output->workspaces->items[i];
++				if (workspace_name_number(ws) != num) {
++					continue;
++				}
++				char renamed[64];
++				snprintf(renamed, sizeof(renamed), "%d%s", num + 1, workspace_name_suffix(ws));
++				overview_rename_workspace(ws, renamed);
++			}
++		}
++	} else {
++		for (int i = 0; i < output->workspaces->length; ++i) {
++			int num = workspace_name_number(output->workspaces->items[i]);
++			if (num >= new_num) {
++				new_num = num + 1;
++			}
++		}
++	}
++	char name[64];
++	snprintf(name, sizeof(name), "%d%s", new_num, workspace_name_suffix(neighbor));
++	if (workspace_by_name(name)) {
++		return NULL;
++	}
++	struct sway_workspace *ws = workspace_create(output, name);
++	if (!ws) {
++		return NULL;
++	}
++	output_sort_workspaces(output);
++	if (layout_overview_mode(ws) == OVERVIEW_DISABLED) {
++		layout_overview_set(ws, OVERVIEW_ALL);
++	}
++	layout_overview_workspaces_recompute_scale();
++	return ws;
++}
++
+ static void handle_motion_postthreshold(struct sway_seat *seat) {
+ 	struct seatop_move_tiling_event *e = seat->seatop_data;
+ 	struct wlr_surface *surface = NULL;
+@@ -155,6 +254,29 @@
+ 	struct sway_node *node = node_at_coords(seat,
+ 			cursor->cursor->x, cursor->cursor->y, &surface, &sx, &sy);
+ 
++	if (layout_overview_workspaces_enabled()) {
++		struct sway_output *gap_output = NULL;
++		int gap_index = -1;
++		struct wlr_box gap_box;
++		if (layout_overview_workspaces_insert_gap(cursor->cursor->x, cursor->cursor->y,
++				&gap_output, &gap_index, &gap_box)) {
++			set_target_node(e, NULL);
++			e->target_edge = WLR_EDGE_NONE;
++			e->insert_output = gap_output;
++			e->insert_index = gap_index;
++			/* Same size as the dragged window in the overview. */
++			double w, h;
++			overview_dragged_window_size(e, &w, &h);
++			overview_highlight_box(gap_output, cursor->cursor->x,
++					gap_box.y + 0.5 * gap_box.height, w, h, &gap_box);
++			update_indicator(e, &gap_box);
++			return;
++		}
++		/* Left the gap. A stripe or window under the cursor is the drop. */
++		e->insert_output = NULL;
++		e->insert_index = -1;
++	}
++
+ 	if (!node) {
+ 		/* Between stripes / off a desktop: no drop target. */
+ 		clear_drop_target(e);
+@@ -338,6 +460,31 @@
+ static void finalize_move(struct sway_seat *seat) {
+ 	struct seatop_move_tiling_event *e = seat->seatop_data;
+ 
++	if (e->insert_index >= 0 && e->insert_output && e->con &&
++			layout_overview_workspaces_enabled()) {
++		struct sway_container *con = e->con;
++		struct sway_workspace *old_workspace = con->pending.workspace;
++		struct sway_workspace *workspace =
++			overview_insert_workspace(e->insert_output, e->insert_index);
++		if (workspace) {
++			layout_drag_container_to_workspace(con, workspace);
++			if (con->view) {
++				ipc_event_window(con, "move");
++			} else {
++				container_for_each_child(con, emit_window_move, NULL);
++			}
++			view_sync_transients(false);
++			seat_set_focus(seat, &con->node);
++			arrange_workspace(workspace);
++			animation_set_type(ANIMATION_WINDOW_MOVE);
++			layout_expand_lone_column(old_workspace);
++			layout_overview_workspaces_recompute_scale();
++			transaction_commit_dirty();
++		}
++		seatop_begin_default(seat);
++		return;
++	}
++
+ 	if (!e->target_node) {
+ 		/* Plain click in overview (threshold never reached): zoom in. */
+ 		if (!e->threshold_reached && layout_overview_workspaces_enabled() &&
+@@ -437,6 +584,8 @@
+ 	}
+ 
+ 	e->con = con;
++	e->insert_index = -1;
++	e->insert_output = NULL;
+ 	e->ref_lx = seat->cursor->cursor->x;
+ 	e->ref_ly = seat->cursor->cursor->y;
+ 	wl_list_init(&e->target_node_destroy.link);

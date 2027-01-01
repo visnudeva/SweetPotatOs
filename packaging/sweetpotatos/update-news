@@ -1,3 +1,6 @@
+@2026.10.3-408
+What changed: In overview, drop a grabbed window in the gap between two desktops to create a new desktop there. sudo sweetpotatos-update, then log out and back in.
+
 @2026.10.3-407
 What changed: Overview drop highlights are the size of the dragged window. sudo sweetpotatos-update, then log out and back in.
 

@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=102
+pkgrel=103
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -104,7 +104,8 @@ source=("git+https://github.com/visnudeva/swirl.git#commit=cd070469"
         'parent-workspace.patch'
         'overview-exit-hide.patch'
         'floating-client-resize.patch'
-        'overview-window-highlight.patch')
+        'overview-window-highlight.patch'
+        'overview-insert-between.patch')
 sha256sums=('SKIP'
             '6ffeac6519d077e08cd2f50051fa5a1478ca0ccbd4be4e28be41a8d0ebded806'
             '7f240d2e4a711dd3d4bb390bf90495edea0d15fd9bbf5f10a828338107d9ad1c'
@@ -143,7 +144,8 @@ sha256sums=('SKIP'
             'bd677a195cbb6db0d3945faf96fdbfa2e0265491840cfa7f5cb7117ea693bf60'
             '0005cdf375bc1eae901e68593b6b714ef8239fc035e96dda22046805857d4a9c'
             'a7fff19378599c090d7b013e40a2974b55caadf05355ad1e488369be7068bd1a'
-            '87f200b5fdd891d234bdecff52b564c799969e1afa5e0dfdda92d5008d3381bd')
+            '87f200b5fdd891d234bdecff52b564c799969e1afa5e0dfdda92d5008d3381bd'
+            '51e81cb26c493fa4369c58301c3f4822eaf4ae49814948de0fd8a2b2e66635c4')
 
 pkgver() {
   cd "${srcdir}/swirl"
@@ -220,6 +222,8 @@ prepare() {
   git apply "${srcdir}/floating-client-resize.patch"
   # Overview drop highlights match the dragged window instead of a thin stripe.
   git apply "${srcdir}/overview-window-highlight.patch"
+  # Dropping a grabbed window in the gap between overview stripes creates a workspace there.
+  git apply "${srcdir}/overview-insert-between.patch"
 
   # App / Wi-Fi / wallpaper menu selection corners match window frames.
   cd "${srcdir}/wmenu"

@@ -83,6 +83,14 @@ assert "grep -q 'overview_highlight_box' '${ROOT}/packaging/swirl/overview-windo
   "window-highlight sizes the drop highlight to the dragged window"
 assert "grep -q 'overview_dragged_window_size' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
   "window-highlight uses the dragged window overview size"
+assert "[[ -f '${ROOT}/packaging/swirl/overview-insert-between.patch' ]]" \
+  "overview-insert-between patch present"
+assert "grep -q 'overview-insert-between.patch' '${PKGBUILD}'" \
+  "PKGBUILD applies insert-between"
+assert "grep -q 'overview_insert_workspace' '${ROOT}/packaging/swirl/overview-insert-between.patch'" \
+  "insert-between creates a workspace in the overview gap"
+assert "grep -q 'layout_overview_workspaces_insert_gap' '${ROOT}/packaging/swirl/overview-insert-between.patch'" \
+  "insert-between finds the gap between overview stripes"
 assert "grep -q 'border_colors.focused.indicator' '${ROOT}/packaging/swirl/overview-wallpaper-tint.patch'" \
   "tint uses theme accent indicator (no config command)"
 assert "! grep -q 'overview_wallpaper_tint' '${SKEL_CFG}'" \
