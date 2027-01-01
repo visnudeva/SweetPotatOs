@@ -1,7 +1,7 @@
 diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 --- a/sway/input/seatop_move_tiling.c
 +++ b/sway/input/seatop_move_tiling.c
-@@ -85,6 +85,62 @@
+@@ -85,6 +85,100 @@
  	wlr_scene_rect_set_size(e->indicator_rect, box->width, box->height);
  }
  
@@ -28,7 +28,7 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 +	}
 +}
 +
-+/* Window-sized highlight centered on (cx, cy), kept inside the output. */
++/* Window-sized highlight stuck to a drop target, kept inside the output. */
 +static void overview_highlight_box(struct sway_output *output, double cx, double cy,
 +		double w, double h, struct wlr_box *box) {
 +	const double left = output->lx + output->usable_area.x;
@@ -61,10 +61,48 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 +	box->height = round(h);
 +}
 +
++/* Stripe box as drawn in the overview. */
++static void overview_workspace_target(struct sway_workspace *ws, struct wlr_box *target) {
++	struct sway_output *output = ws->output;
++	target->x = round(output->lx + ws->jump.x);
++	target->y = round(output->ly + ws->jump.y);
++	target->width = round(ws->jump.width);
++	target->height = round(ws->jump.height);
++}
++
++/* Hovered window box as drawn in the overview. */
++static void overview_container_target(struct sway_container *con, struct wlr_box *target) {
++	struct sway_workspace *workspace = con->pending.workspace;
++	node_get_box(&con->node, target);
++	if (workspace && layout_scale_enabled(workspace)) {
++		float scale = layout_scale_get(workspace);
++		target->width *= scale;
++		target->height *= scale;
++	}
++	if (workspace) {
++		double x = target->x;
++		double y = target->y;
++		layout_overview_workspaces_global_to_local(workspace, &x, &y);
++		target->x = round(x);
++		target->y = round(y);
++		target->width *= workspace->jump.sx > 0.0 ? workspace->jump.sx : workspace->jump.scale;
++		target->height *= workspace->jump.scale;
++	}
++}
++
++/* Place the window-sized highlight on the drop target, not the pointer. */
++static void overview_highlight_on_target(struct sway_output *output,
++		const struct wlr_box *target, double w, double h, struct wlr_box *box) {
++	overview_highlight_box(output,
++			target->x + 0.5 * target->width,
++			target->y + 0.5 * target->height,
++			w, h, box);
++}
++
  static void clear_drop_target(struct seatop_move_tiling_event *e) {
  	set_target_node(e, NULL);
  	e->target_edge = WLR_EDGE_NONE;
-@@ -119,45 +175,12 @@
+@@ -119,45 +213,13 @@
  
  		struct wlr_box drop_box;
  		if (layout_overview_workspaces_enabled()) {
@@ -109,14 +147,15 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 -			drop_box.height = round(h);
 +			/* Same window-sized highlight as the other overview drop targets. */
 +			double w, h;
++			struct wlr_box target;
 +			overview_dragged_window_size(e, &w, &h);
-+			overview_highlight_box(node->sway_workspace->output,
-+					seat->cursor->cursor->x, seat->cursor->cursor->y,
-+					w, h, &drop_box);
++			overview_workspace_target(node->sway_workspace, &target);
++			overview_highlight_on_target(node->sway_workspace->output,
++					&target, w, h, &drop_box);
  		} else {
  			workspace_get_box(node->sway_workspace, &drop_box);
  		}
-@@ -265,8 +288,7 @@
+@@ -265,8 +327,7 @@
  	}
  	/* Overview: never nest windows into a column (that stuck grabs together).
  	 * Keep swap + before/after reorder so you can still rearrange a stripe
@@ -126,7 +165,7 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
  	if (layout_overview_workspaces_enabled()) {
  		if (layout == L_HORIZ) {
  			if (edge == WLR_EDGE_TOP || edge == WLR_EDGE_BOTTOM) {
-@@ -277,48 +299,16 @@
+@@ -277,48 +338,35 @@
  				edge = WLR_EDGE_NONE;
  			}
  		}
@@ -138,33 +177,48 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 -			win.height *= scale;
 -		}
 -		box = win;
--		switch (edge) {
--		case WLR_EDGE_LEFT:
++	}
++	set_target_node(e, &con->node);
++	e->target_edge = edge;
++	if (layout_overview_workspaces_enabled()) {
++		/* Window-sized highlight stuck to the hovered window or insert edge. */
++		double w, h;
++		struct wlr_box target;
++		overview_dragged_window_size(e, &w, &h);
++		overview_container_target(con, &target);
+ 		switch (edge) {
+ 		case WLR_EDGE_LEFT:
 -			box.width = drop_layout_border;
--			break;
--		case WLR_EDGE_RIGHT:
++			target.width = 0;
+ 			break;
+ 		case WLR_EDGE_RIGHT:
 -			box.x = win.x + win.width - drop_layout_border;
 -			box.width = drop_layout_border;
--			break;
--		case WLR_EDGE_TOP:
++			target.x += target.width;
++			target.width = 0;
+ 			break;
+ 		case WLR_EDGE_TOP:
 -			box.height = drop_layout_border;
--			break;
--		case WLR_EDGE_BOTTOM:
++			target.height = 0;
+ 			break;
+ 		case WLR_EDGE_BOTTOM:
 -			box.y = win.y + win.height - drop_layout_border;
 -			box.height = drop_layout_border;
--			break;
--		case WLR_EDGE_NONE:
--		default:
++			target.y += target.height;
++			target.height = 0;
+ 			break;
+ 		case WLR_EDGE_NONE:
+ 		default:
 -			box.x = win.x + drop_layout_border;
 -			box.y = win.y + drop_layout_border;
 -			box.width = win.width - 2 * drop_layout_border;
 -			box.height = win.height - 2 * drop_layout_border;
--			break;
--		}
- 	}
- 	set_target_node(e, &con->node);
- 	e->target_edge = edge;
- 	if (layout_overview_workspaces_enabled()) {
+ 			break;
+ 		}
+-	}
+-	set_target_node(e, &con->node);
+-	e->target_edge = edge;
+-	if (layout_overview_workspaces_enabled()) {
 -		double x = box.x;
 -		double y = box.y;
 -		layout_overview_workspaces_global_to_local(workspace, &x, &y);
@@ -172,12 +226,7 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 -		box.y = round(y);
 -		box.width *= workspace->jump.sx > 0.0 ? workspace->jump.sx : workspace->jump.scale;
 -		box.height *= workspace->jump.scale;
-+		/* Window-sized highlight. Edge drops used to draw a thin stripe. */
-+		double w, h;
-+		overview_dragged_window_size(e, &w, &h);
-+		overview_highlight_box(workspace->output,
-+				seat->cursor->cursor->x, seat->cursor->cursor->y,
-+				w, h, &box);
++		overview_highlight_on_target(workspace->output, &target, w, h, &box);
  	}
  	update_indicator(e, &box);
  	// Set focus on container so we can scroll the view

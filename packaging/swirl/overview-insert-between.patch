@@ -238,7 +238,7 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
  static void handle_motion_postthreshold(struct sway_seat *seat) {
  	struct seatop_move_tiling_event *e = seat->seatop_data;
  	struct wlr_surface *surface = NULL;
-@@ -155,6 +254,29 @@
+@@ -155,6 +254,30 @@
  	struct sway_node *node = node_at_coords(seat,
  			cursor->cursor->x, cursor->cursor->y, &surface, &sx, &sy);
  
@@ -252,10 +252,11 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
 +			e->target_edge = WLR_EDGE_NONE;
 +			e->insert_output = gap_output;
 +			e->insert_index = gap_index;
-+			/* Same size as the dragged window in the overview. */
++			/* Same size as the dragged window in the overview, stuck to the gap. */
 +			double w, h;
 +			overview_dragged_window_size(e, &w, &h);
-+			overview_highlight_box(gap_output, cursor->cursor->x,
++			overview_highlight_box(gap_output,
++					gap_box.x + 0.5 * gap_box.width,
 +					gap_box.y + 0.5 * gap_box.height, w, h, &gap_box);
 +			update_indicator(e, &gap_box);
 +			return;
@@ -268,7 +269,7 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
  	if (!node) {
  		/* Between stripes / off a desktop: no drop target. */
  		clear_drop_target(e);
-@@ -338,6 +460,31 @@
+@@ -338,6 +461,31 @@
  static void finalize_move(struct sway_seat *seat) {
  	struct seatop_move_tiling_event *e = seat->seatop_data;
  
@@ -300,7 +301,7 @@ diff --git a/sway/input/seatop_move_tiling.c b/sway/input/seatop_move_tiling.c
  	if (!e->target_node) {
  		/* Plain click in overview (threshold never reached): zoom in. */
  		if (!e->threshold_reached && layout_overview_workspaces_enabled() &&
-@@ -437,6 +584,8 @@
+@@ -437,6 +585,8 @@
  	}
  
  	e->con = con;
