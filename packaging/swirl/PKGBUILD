@@ -1,7 +1,7 @@
 # Maintainer: visnudeva
 pkgname=swirl
 pkgver=1.13.0.r8567.gcd070469
-pkgrel=100
+pkgrel=101
 pkgdesc='Scrolling tiling Wayland compositor with a ready session'
 arch=('x86_64')
 url='https://github.com/visnudeva/swirl'
@@ -126,7 +126,7 @@ sha256sums=('SKIP'
             '20430894c03ff636f9dbdb332f6fc8c80560c2eca52f1ac608c811d532eac36e'
             'b82c0b0779894f9e38153c42d936a64dc8346f9e945ccbdeeb4164075cfd381b'
             'd02bf171159dbb75c799af98e0b55df3614cbf69a555914a3bad2d6bb2cba7a9'
-            '08ddf84e9e82b9cc69dd6555471d6a360c5606e00189498ae256f275973212df'
+            'f2f08e4b0db7cbfcb5a4f72f4256afbfdef98b9da77860dadfad7406a6106561'
             '23d183634a0ffee39178ae6e7130c3dadd59fce3bf9724e79174c7722bf265c0'
             '5f95a3a5a10cf4894e8e5264c28bf47f0179938580f2d300c03e516446fc9f75'
             'SKIP'

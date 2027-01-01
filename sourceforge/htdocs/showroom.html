@@ -161,7 +161,7 @@
 
     <h2 data-i18n="showroom.themes">Themes</h2>
     <p data-i18n-html="showroom.themes.p">
-      <code>Mod+Ctrl+t</code> opens SweetPotato themer: the dark and light presets, plus sliders for the accent and highlight. Apply commits the choice.
+      <code>Mod+Ctrl+t</code> opens SweetPotato themer: Sweet potato, Ube, Lime, Dragon fruit, Blueberry, and Monochrome share one list, and Dark or Light changes the version of the selected theme. Sliders set the accent and highlight. Apply commits the choice.
       The same controls are below. A slider keeps that preset’s lightness and saturation and changes the hue.
       On the desktop, windows that are already open refresh their accents. The surface stays until those windows are closed and opened again.
     </p>
@@ -378,6 +378,39 @@
       <span class="coverflow-count"></span>
     </p>
     </div>
+
+    <h2 data-i18n="showroom.sky">Sky</h2>
+    <p data-i18n-html="showroom.sky.p">
+      Four sky photographs. Rest the pointer on either side to move through them. The one in front opens here, and you can save the original from that view.
+    </p>
+    <div class="coverflow" data-coverflow>
+    <div class="coverflow-stage" tabindex="0" aria-label="Sky coverflow">
+    <div class="wall-grid">
+        <figure>
+          <a href="sky/sky1.jpg"><img src="showroom/sky1.jpg" alt="Sunset over the beach"></a>
+          <figcaption>Sky 1</figcaption>
+        </figure>
+        <figure>
+          <a href="sky/sky2.jpg"><img src="showroom/sky2.jpg" alt="Blue sky over the trees"></a>
+          <figcaption>Sky 2</figcaption>
+        </figure>
+        <figure>
+          <a href="sky/sky3.jpg"><img src="showroom/sky3.jpg" alt="Palm leaf against blue sky"></a>
+          <figcaption>Sky 3</figcaption>
+        </figure>
+        <figure>
+          <a href="sky/sky4.jpg"><img src="showroom/sky4.jpg" alt="Clouds over the trees"></a>
+          <figcaption>Sky 4</figcaption>
+        </figure>
+    </div>
+    </div>
+    <button type="button" class="coverflow-nav coverflow-prev" data-i18n-aria="showroom.prev" aria-label="Previous wallpaper">‹</button>
+    <button type="button" class="coverflow-nav coverflow-next" data-i18n-aria="showroom.next" aria-label="Next wallpaper">›</button>
+    <p class="coverflow-meta">
+      <span class="coverflow-caption"></span>
+      <span class="coverflow-count"></span>
+    </p>
+    </div>
   </main>
 
   <footer>
@@ -402,15 +435,24 @@
       var root = document.querySelector("[data-themer]");
       if (!root) return;
       var presets = [
-        { id: "sweet-potato", name: "Sweet potato", mode: "dark", surface: "1d1f21", text: "f5e6e8", textLabel: "Text", accent: "a73b50", highlight: "f79b29" },
-        { id: "ube", name: "Ube", mode: "dark", surface: "1d1f21", text: "f4f0f8", textLabel: "Text", accent: "9346c8", highlight: "c9a0f5" },
-        { id: "lime", name: "Lime", mode: "dark", surface: "1d1f21", text: "f2f6f1", textLabel: "Text", accent: "2bd45a", highlight: "d2ff4a" },
-        { id: "cyberpunk", name: "Cyberpunk", mode: "dark", surface: "1d1f21", text: "f3f7f8", textLabel: "Bar", accent: "51bad9", highlight: "ffef00" },
-        { id: "monochrome", name: "Monochrome", mode: "dark", surface: "1d1f21", text: "f2f2f2", textLabel: "Text", accent: "f2f2f2", highlight: "9aa0a6" },
-        { id: "dragon-fruit", name: "Dragon fruit", mode: "light", surface: "f4f1ec", text: "241e20", textLabel: "Text", accent: "c2256a", highlight: "3a3336" },
-        { id: "sweet-potato-light", name: "Sweet potato", mode: "light", surface: "f4f1ec", text: "241e20", textLabel: "Text", accent: "a73b50", highlight: "f79b29" },
-        { id: "blueberry", name: "Blueberry", mode: "light", surface: "f4f1ec", text: "1c1b19", textLabel: "Text", accent: "2a3f86", highlight: "738bbf" },
-        { id: "monochrome-light", name: "Monochrome", mode: "light", surface: "f4f1ec", text: "1d1f21", textLabel: "Text", accent: "1d1f21", highlight: "6e7378" }
+        { id: "sweet-potato", name: "Sweet potato",
+          dark: { surface: "1d1f21", text: "f5e6e8", accent: "a73b50", highlight: "f79b29" },
+          light: { surface: "f4f1ec", text: "241e20", accent: "a73b50", highlight: "f79b29" } },
+        { id: "ube", name: "Ube",
+          dark: { surface: "1d1f21", text: "f4f0f8", accent: "9346c8", highlight: "c9a0f5" },
+          light: { surface: "f4f1ec", text: "211c26", accent: "6c2f96", highlight: "a46ddf" } },
+        { id: "lime", name: "Lime",
+          dark: { surface: "1d1f21", text: "f2f6f1", accent: "2bd45a", highlight: "d2ff4a" },
+          light: { surface: "f4f1ec", text: "1b221c", accent: "0f702a", highlight: "7da407" } },
+        { id: "dragon-fruit", name: "Dragon fruit",
+          dark: { surface: "1d1f21", text: "f6f0f3", accent: "da2474", highlight: "dcced4" },
+          light: { surface: "f4f1ec", text: "241e20", accent: "c2256a", highlight: "3a3336" } },
+        { id: "blueberry", name: "Blueberry",
+          dark: { surface: "1d1f21", text: "f0f2f8", accent: "4c69cb", highlight: "aabce3" },
+          light: { surface: "f4f1ec", text: "1c1b19", accent: "2a3f86", highlight: "738bbf" } },
+        { id: "monochrome", name: "Monochrome",
+          dark: { surface: "1d1f21", text: "f2f2f2", accent: "f2f2f2", highlight: "9aa0a6" },
+          light: { surface: "f4f1ec", text: "1d1f21", accent: "1d1f21", highlight: "6e7378" } }
       ];
       var presetBox = root.querySelector(".themer-presets");
       var accentScale = root.querySelector("[data-accent]");
@@ -494,6 +536,10 @@
         return presets[0];
       }
 
+      function colors() {
+        return preset()[mode()];
+      }
+
       function swatch(label, hex) {
         var item = document.createElement("span");
         item.className = "swatch";
@@ -513,9 +559,10 @@
 
       function render() {
         var row = preset();
-        var accent = shift(row.accent, Number(accentScale.value));
-        var highlight = shift(row.highlight, Number(highlightScale.value));
-        var panel = row.mode === "light"
+        var tone = colors();
+        var accent = shift(tone.accent, Number(accentScale.value));
+        var highlight = shift(tone.highlight, Number(highlightScale.value));
+        var panel = mode() === "light"
           ? { bg: "f4f1ec", fg: "241e20" }
           : { bg: "1d1f21", fg: "f5e6e8" };
         root.style.setProperty("--panel-bg", "#" + panel.bg);
@@ -529,24 +576,24 @@
           paint(pair[0], accent);
           paint(pair[1], highlight);
         }
-        stage.style.background = "#" + row.surface;
+        stage.style.background = "#" + tone.surface;
         stageTitle.textContent = row.name;
-        stageTitle.style.color = "#" + row.text;
+        stageTitle.style.color = "#" + tone.text;
         paint(stageAccent, accent);
         paint(stageHighlight, highlight);
-        stageAccent.style.borderColor = "#" + row.text;
-        stageHighlight.style.borderColor = "#" + row.text;
+        stageAccent.style.borderColor = "#" + tone.text;
+        stageHighlight.style.borderColor = "#" + tone.text;
         previewSwatches.textContent = "";
-        previewSwatches.appendChild(swatch("Surface", row.surface));
-        previewSwatches.appendChild(swatch(row.textLabel, row.text));
+        previewSwatches.appendChild(swatch("Surface", tone.surface));
+        previewSwatches.appendChild(swatch("Text", tone.text));
         previewSwatches.appendChild(swatch("Accent", accent));
         previewSwatches.appendChild(swatch("Second", highlight));
       }
 
       function showPresetHues() {
-        var row = preset();
-        accentScale.value = String(hueOf(row.accent));
-        highlightScale.value = String(hueOf(row.highlight));
+        var tone = colors();
+        accentScale.value = String(hueOf(tone.accent));
+        highlightScale.value = String(hueOf(tone.highlight));
         render();
       }
 
@@ -558,7 +605,7 @@
         var first = null;
         var chosen = null;
         presets.forEach(function (row) {
-          if (row.mode !== mode()) return;
+          var tone = row[mode()];
           var line = document.createElement("div");
           line.className = "themer-preset";
           var label = document.createElement("label");
@@ -574,8 +621,8 @@
           var highlight = document.createElement("i");
           accent.className = "themer-dot";
           highlight.className = "themer-dot";
-          paint(accent, row.accent);
-          paint(highlight, row.highlight);
+          paint(accent, tone.accent);
+          paint(highlight, tone.highlight);
           chips[row.id] = [accent, highlight];
           dots.appendChild(accent);
           dots.appendChild(highlight);
@@ -602,7 +649,7 @@
       Array.prototype.forEach.call(root.querySelectorAll('input[name="spo-mode"]'), function (input) {
         input.addEventListener("change", function () {
           if (!input.checked) return;
-          rebuild(mode() === "light" ? "sweet-potato-light" : "sweet-potato");
+          rebuild(currentId);
         });
       });
       accentScale.addEventListener("input", render);
@@ -611,8 +658,7 @@
       rebuild(currentId);
     }());
     (function () {
-      var root = document.querySelector("[data-coverflow]");
-      if (!root) return;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-coverflow]"), function (root) {
       var figures = Array.prototype.slice.call(root.querySelectorAll(".wall-grid figure"));
       var stage = root.querySelector(".coverflow-stage");
       var caption = root.querySelector(".coverflow-caption");
@@ -735,6 +781,7 @@
       });
       window.addEventListener("resize", render);
       render();
+      });
     }());
   </script>
 
