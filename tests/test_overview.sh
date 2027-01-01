@@ -75,6 +75,14 @@ assert "[[ -f '${ROOT}/packaging/swirl/overview-wallpaper-tint.patch' ]]" \
   "overview-wallpaper-tint patch present"
 assert "grep -q 'overview-wallpaper-tint.patch' '${PKGBUILD}'" \
   "PKGBUILD applies wallpaper-tint"
+assert "[[ -f '${ROOT}/packaging/swirl/overview-window-highlight.patch' ]]" \
+  "overview-window-highlight patch present"
+assert "grep -q 'overview-window-highlight.patch' '${PKGBUILD}'" \
+  "PKGBUILD applies window-highlight"
+assert "grep -q 'overview_highlight_box' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight sizes the drop highlight to the dragged window"
+assert "grep -q 'overview_dragged_window_size' '${ROOT}/packaging/swirl/overview-window-highlight.patch'" \
+  "window-highlight uses the dragged window overview size"
 assert "grep -q 'border_colors.focused.indicator' '${ROOT}/packaging/swirl/overview-wallpaper-tint.patch'" \
   "tint uses theme accent indicator (no config command)"
 assert "! grep -q 'overview_wallpaper_tint' '${SKEL_CFG}'" \
